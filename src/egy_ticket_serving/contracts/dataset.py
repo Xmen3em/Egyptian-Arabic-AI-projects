@@ -1,0 +1,113 @@
+"""Dataset records, raw content identity, and scenario-level leakage checks."""
+
+from collections import defaultdict
+from collections.abc import Sequence
+from enum import StrEnum
+import hashlib
+import unicodedata
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from egy_ticket_serving.contracts.manifest import DatasetManifest
+from egy_ticket_serving.contracts.policy import ReviewStatus, RoutingLabel, UrgencyLabel
+
+
+class Split(StrEnum):
+    TRAIN = "train"
+    VALIDATION = "validation"
+    TEST = "test"
+
+
+class Script(StrEnum):
+    EGYPTIAN_ARABIC = "egyptian_arabic"
+    MSA = "msa"
+    CODE_SWITCH = "code_switch"
+    ARABIZI = "arabizi"
+
+
+class Provenance(StrEnum):
+    ORIGINAL_SYNTHETIC = "original_synthetic"
+    INTERNET_DERIVED = "internet_derived"
+    PUBLIC_BENCHMARK = "public_benchmark"
+
+
+def content_hash(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def normalize_for_duplicate(text: str) -> str:
+    return " ".join(unicodedata.normalize("NFC", text).split()).casefold()
+
+
+class ScenarioRecord(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    scenario_id: str = Field(pattern=r"^[a-z][a-z0-9_]+$")
+    surface_id: str = Field(pattern=r"^[a-z][a-z0-9_]+$")
+    text: str
+    script: Script
+    dialect: str = Field(min_length=1)
+    routing: RoutingLabel
+    urgency: UrgencyLabel
+    needs_review: bool
+    review_reason: str
+    split: Split
+    provenance: Provenance
+    generation_method: str = Field(min_length=1)
+    reviewer_status: ReviewStatus
+    reviewer_id: str | None = None
+    policy_version: str
+    source_id: str | None = None
+    content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+    @model_validator(mode="after")
+    def validate_identity_and_review(self):
+        if not self.text.strip():
+            raise ValueError("text must not be empty")
+        if self.content_sha256 != content_hash(self.text):
+            raise ValueError("content_sha256 must hash the exact raw text")
+        if self.reviewer_status is ReviewStatus.REVIEWED and not self.reviewer_id:
+            raise ValueError("reviewed records require reviewer_id")
+        if self.provenance is Provenance.ORIGINAL_SYNTHETIC and self.source_id:
+            raise ValueError("original synthetic records must not claim an Internet source")
+        if self.provenance is not Provenance.ORIGINAL_SYNTHETIC and not self.source_id:
+            raise ValueError("external records require source_id")
+        return self
+
+
+def validate_records(
+    records: Sequence[ScenarioRecord],
+    *,
+    manifest: DatasetManifest | None = None,
+    known_source_ids: set[str] | None = None,
+) -> list[str]:
+    errors: list[str] = []
+    surfaces: dict[str, ScenarioRecord] = {}
+    groups: dict[str, Split] = {}
+    normalized: dict[str, ScenarioRecord] = {}
+    variants: dict[str, set[Script]] = defaultdict(set)
+
+    for record in records:
+        variants[record.scenario_id].add(record.script)
+        if record.surface_id in surfaces:
+            errors.append(f"duplicate surface_id: {record.surface_id}")
+        surfaces[record.surface_id] = record
+        previous_split = groups.setdefault(record.scenario_id, record.split)
+        if previous_split is not record.split:
+            errors.append(f"scenario split mismatch: {record.scenario_id}")
+        key = normalize_for_duplicate(record.text)
+        previous = normalized.get(key)
+        if previous and previous.scenario_id != record.scenario_id and previous.split is not record.split:
+            errors.append(
+                f"normalized duplicate across splits: {previous.surface_id} / {record.surface_id}"
+            )
+        normalized.setdefault(key, record)
+        if record.source_id and known_source_ids is not None and record.source_id not in known_source_ids:
+            errors.append(f"unknown source_id: {record.source_id}")
+
+    if manifest and "test" in manifest.complete_splits:
+        expected = set(Script)
+        for scenario_id, scripts in variants.items():
+            if groups[scenario_id] is Split.TEST and scripts != expected:
+                errors.append(f"test scenario missing script variants: {scenario_id}")
+    return errors

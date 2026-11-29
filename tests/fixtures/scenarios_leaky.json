@@ -1,0 +1,40 @@
+[
+  {
+    "scenario_id": "scenario_delivery_01",
+    "surface_id": "surface_eg_01",
+    "text": "أنا عايز أعرف الشحنة فين",
+    "script": "egyptian_arabic",
+    "dialect": "egyptian",
+    "routing": "DELIVERY",
+    "urgency": "LOW",
+    "needs_review": false,
+    "review_reason": "",
+    "split": "train",
+    "provenance": "original_synthetic",
+    "generation_method": "human_authored_fixture",
+    "reviewer_status": "draft",
+    "reviewer_id": null,
+    "policy_version": "1.0.0",
+    "source_id": null,
+    "content_sha256": "79e7bb60fd19f01b2dd9df2652fdd1408d5dad313fc77e49738af0f55b88aa09"
+  },
+  {
+    "scenario_id": "scenario_delivery_01",
+    "surface_id": "surface_msa_02",
+    "text": "أريد معرفة مكان الشحنة",
+    "script": "msa",
+    "dialect": "msa",
+    "routing": "DELIVERY",
+    "urgency": "LOW",
+    "needs_review": false,
+    "review_reason": "",
+    "split": "test",
+    "provenance": "original_synthetic",
+    "generation_method": "human_authored_fixture",
+    "reviewer_status": "draft",
+    "reviewer_id": null,
+    "policy_version": "1.0.0",
+    "source_id": null,
+    "content_sha256": "ba6e7dbb886a2332b76d407fddee5099efff73084408c44e60e26f360f52f0cf"
+  }
+]

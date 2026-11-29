@@ -1,0 +1,14 @@
+dataset_version: 0.1.0
+policy_version: 1.0.0
+status: planning
+reviewer_count: 0
+target_scenarios:
+  train: 400
+  validation: 100
+  test: 100
+complete_splits: []
+test_variants:
+  - egyptian_arabic
+  - msa
+  - code_switch
+  - arabizi
