@@ -1,0 +1,31 @@
+version: 1.0.0
+seed: 42
+do_sample: false
+tuning_split: validation
+paired_unit: scenario_id
+split_unit: scenario_id
+bootstrap_seed: 2026
+bootstrap_resamples: 10000
+test_reporting: aggregate_only
+preserve_full_baseline_on_adapter_failure: true
+smoke_prompts: evaluation/smoke_prompts.json
+test_manifest: artifacts/private/test-manifest-v1.json
+metrics:
+  routing_macro_f1:
+    numerator: macro_average_of_per_route_f1_over_all_surface_forms
+    denominator: five_policy_route_classes_with_zero_division_reported
+  urgency_macro_f1:
+    numerator: macro_average_of_per_urgency_f1_over_all_surface_forms
+    denominator: three_policy_urgency_classes_with_zero_division_reported
+  high_recall:
+    numerator: correctly_predicted_high_on_reviewed_gold_high
+    denominator: reviewed_gold_urgency_high
+  json_validity:
+    numerator: responses_valid_against_exact_task_json_schema
+    denominator: all_evaluated_surface_forms
+  review_coverage:
+    numerator: predicted_needs_review_true
+    denominator: all_evaluated_surface_forms
+success_criteria:
+  adapter_quality: paired_scenario_bootstrap_evidence_against_best_frozen_validation_prompt
+  serving_performance: repeated_matched_environment_evidence_against_full_baseline

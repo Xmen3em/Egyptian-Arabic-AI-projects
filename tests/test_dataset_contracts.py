@@ -1,4 +1,3 @@
-import copy
 import hashlib
 import json
 from pathlib import Path
@@ -54,6 +53,16 @@ def test_duplicate_surface_id_is_rejected():
     assert any("duplicate surface_id" in error for error in errors)
 
 
+def test_exact_duplicate_scenario_id_across_unrelated_scenarios_is_rejected():
+    records = load("scenarios_valid.json")
+    duplicate = records[0].model_copy(update={
+        "scenario_id": "scenario_billing_02", "surface_id": "surface_new_04",
+        "split": Split.TRAIN,
+    })
+    errors = validate_records([records[2], duplicate])
+    assert any("duplicate scenario_id" in error for error in errors)
+
+
 def test_unknown_source_is_rejected():
     records = load("scenarios_valid.json")
     internet = records[0].model_copy(update={"source_id": "unregistered"})
@@ -99,6 +108,18 @@ def test_incomplete_test_forms_require_explicit_declaration():
     assert validate_records(records, manifest=incomplete) == []
     complete = incomplete.model_copy(update={"complete_splits": ["test"]})
     assert any("missing script variants" in error for error in validate_records(records, manifest=complete))
+    other_split = incomplete.model_copy(update={"complete_splits": ["validation"]})
+    assert validate_records(records, manifest=other_split) == []
+
+
+def test_review_reason_must_follow_policy_vocabulary():
+    raw = json.loads((FIXTURES / "scenarios_valid.json").read_text(encoding="utf-8"))[0]
+    raw["review_reason"] = "free form explanation"
+    with pytest.raises(ValidationError, match="review_reason"):
+        ScenarioRecord.model_validate(raw)
+    raw["review_reason"] = "insufficient_information"
+    with pytest.raises(ValidationError, match="needs_review=false"):
+        ScenarioRecord.model_validate(raw)
 
 
 def test_reviewed_record_requires_reviewer():

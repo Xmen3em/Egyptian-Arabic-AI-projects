@@ -7,12 +7,12 @@ from pathlib import Path
 import time
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 import torch
 import yaml
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from egy_ticket_serving.contracts.policy import RoutingLabel, UrgencyLabel
+from egy_ticket_serving.contracts.policy import ReviewReason, RoutingLabel, UrgencyLabel
 
 
 ROUTING_SYSTEM = """You classify a customer ticket for an Egyptian e-commerce support team.
@@ -38,20 +38,25 @@ class SmokeCase(BaseModel):
     text: str = Field(min_length=1, max_length=500)
 
 
-class RoutingOutput(BaseModel):
+class ReviewDecision(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    needs_review: bool
+    review_reason: ReviewReason
+
+    @model_validator(mode="after")
+    def validate_review_consistency(self):
+        if self.needs_review == (self.review_reason is ReviewReason.NONE):
+            raise ValueError("review flag and reason are inconsistent")
+        return self
+
+
+class RoutingOutput(ReviewDecision):
     route: RoutingLabel
-    needs_review: bool
-    review_reason: str
 
 
-class UrgencyOutput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
+class UrgencyOutput(ReviewDecision):
     urgency: UrgencyLabel
-    needs_review: bool
-    review_reason: str
 
 
 def _strict_json(text: str) -> dict:

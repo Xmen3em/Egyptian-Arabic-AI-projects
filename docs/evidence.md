@@ -1,0 +1,103 @@
+# Project evidence tracker
+
+**Last updated:** 2026-11-30. Every item requires its output link and verification command/result before it can be Verified. Status values are Planned, In progress, Needs evidence, Verified, and Blocked. Initial data review is single-reviewer; reviewer acceptance is not inferred from schema validation.
+
+## P0 — Scope and reproducibility
+
+| Item | Status | Output and verification | Owner / completion |
+|---|---|---|---|
+| P0-01 Support policy and initial 30 cases | Needs evidence — user review | [Policy](support-policy.md), [cases](../data/policy_cases.json). `python -m evaluation.validate_policy data/policy_cases.json` → `cases=30 reviewed=0 draft=30 rejected=0`. | User review pending / 2026-11-30 |
+| P0-02 Pin model/environment and smoke | Needs evidence — task adequacy not established | [Manifest](../configs/model-manifest.json), [environment](../artifacts/public/environment.json), [smoke](smoke-results.md). Actual run: **17 / 20 valid JSON**, canonical example misclassified; no quality claim. | Project / 2026-11-30 |
+| P0-03 API/runtime boundary | Verified — initial design contract | [Design](superpowers/specs/2026-11-29-egy-ticket-serving-design.md), [runtime](../configs/runtime-v1.yaml). API implementation belongs to P2. | Project / 2026-11-30 |
+| P0-04 Repository skeleton and attribution | Verified | [README](../README.md), [NOTICE](../NOTICE.md), [locks](../requirements-dev.lock). Tests `31 passed` before final contract tests; final suite recorded below. | Project / 2026-11-30 |
+| P0-05 Freeze comparison rules | Verified | [Contract](evaluation-contract.md), [configuration](../configs/evaluation-v1.yaml), [workloads](../configs/workloads-v1.yaml). `python -m evaluation.validate_contract configs/evaluation-v1.yaml`. | Project / 2026-11-30 |
+
+## P1 — Egyptian Arabic dataset and evaluation
+
+| Item | Status | Output / next evidence |
+|---|---|---|
+| P1-01 Scenario groups | Planned | Target 400 train / 100 validation / 100 test groups. Only two toy schema-fixture groups currently exist; not a dataset release. |
+| P1-02 Matched language variants | Planned | Four forms per test scenario; count independent scenarios separately from surface forms. |
+| P1-03 Difficult constructions | In progress | Some policy/smoke cases cover negation, code-switching, Arabizi, ambiguity, and safety; full construction coverage not yet measured. |
+| P1-04 Labels/language review | Needs evidence — user review | All claimed reviewed train/validation/test forms require user review; double-labeling is optional future work. |
+| P1-05 Provenance/leakage | In progress | [Dataset contracts](../src/egy_ticket_serving/contracts/dataset.py), empty [source registry](../configs/sources-v1.yaml); 11 contract tests passed. Internet collection remains unapproved per-source. |
+| P1-06 Quality baselines | Planned | Majority/keyword, TF-IDF, frozen zero/few-shot comparisons with per-variant metrics. |
+
+## P2 — Autoregressive generation and KV cache
+
+| Item | Status | Output / next evidence |
+|---|---|---|
+| P2-01 Full-context greedy decoding | Planned | Implement and compare with `generate` under the pinned configuration. |
+| P2-02 Prefill/cached decode | Planned | Validate the installed Transformers 5.24.1 cache API, masks, positions, and timing. |
+| P2-03 Correctness | Planned | EOS/boundary/cached-logit/tie evidence. |
+| P2-04 Timing | Planned | Queue, prefill, TTFT, inter-token, latency, tokens, RSS. |
+
+## P3 — Static and continuous batching
+
+| Item | Status | Output / next evidence |
+|---|---|---|
+| P3-01 Static batches | Planned | Left-padding and isolated-vs-batched parity. |
+| P3-02 Token-step scheduling | Planned | Pending/active/completed state and row alignment. |
+| P3-03 Explicit cache merge | Planned | Prefill joining decode, valid lengths, compaction, accounting. |
+| P3-04 Overload/cancellation | Planned | Queue/active/context limits, disconnects, errors, cleanup. |
+| P3-05 Interleaving/fairness | Planned | C joins after A finishes while B continues. |
+
+## P4 — Quantization experiment
+
+| Item | Status | Output / next evidence |
+|---|---|---|
+| P4-01 Supported backend | Planned | Verify Torch/TorchAO actual Windows/x86 operators before choosing a configuration. |
+| P4-02 Memory measurement | Planned | Serialized weights, process/RSS peaks, conversion peak, KV memory separately. |
+| P4-03 Quality/performance | Planned | Same revision/CPU FP32/INT8 comparison; negative results preserved. |
+| P4-04 INT8 + adapters | Blocked — depends on FP32 Multi-LoRA | Backend and isolated/mixed parity evidence required. |
+
+## P5 — Two trained LoRA adapters
+
+| Item | Status | Output / next evidence |
+|---|---|---|
+| P5-01 Bounded training config | Planned | Rank 8, alpha 16, dropout .05, q/v projections, 256-token cap; validation only. |
+| P5-02 Tiny local training verification | Planned | Overfit fixture, frozen-base check, reload parity. |
+| P5-03 Credit-funded job review | Planned | Exact command/rate/revisions/timeout/destination/cost approval before any billable Job. |
+| P5-04 Train adapters | Planned | Pilot first; preserve actual usage and failed costs within $5 total. |
+| P5-05 Strong-prompt comparison | Planned | Held-out paired scenario bootstrap and per-script error analysis. |
+| P5-06 Model cards | Planned | Reproducibility, source, limitations, config, and upstream attribution. |
+
+## P6 — Multi-LoRA serving and correctness
+
+| Item | Status | Output / next evidence |
+|---|---|---|
+| P6-01 Adapter registry | Planned | Immutable IDs/checksums/base compatibility validation. |
+| P6-02 Per-row adapters | Planned | Validate PEFT mixed-adapter cached inference on the pinned version. |
+| P6-03 Vectorization exercise | Planned | Separate per-row LoRA vs gathered batched-matrix evidence. |
+| P6-04 Concurrency isolation | Planned | Repeated base/routing/urgency interleavings; zero wrong-adapter selections. |
+| P6-05 Mixed-batch traces | Planned | IDs/adapters/active sizes/queue/forward counts and backend behavior. |
+
+## P7 — Reproducible benchmark and demo
+
+| Item | Status | Output / next evidence |
+|---|---|---|
+| P7-01 Deterministic workloads | Verified — contract only | [Workloads](../configs/workloads-v1.yaml) defines grids; runner/results pending. |
+| P7-02 Task/stress workloads | Verified — contract only | Distinct workload definitions; no measured results yet. |
+| P7-03 Repeated experiments | Planned | Five repetitions, alternating order, isolated processes. |
+| P7-04 Raw records/uncertainty | Planned | Raw JSONL, p50/p95, variability, counts, reliability. |
+| P7-05 RTL demo | Planned | Gradio/ZeroGPU compatibility test, labeled replay fallback. |
+| P7-06 Verification/reproduction | Planned | Full tests, clean install, independent benchmark reproduction. |
+
+## P8 — Portfolio release and production exercise
+
+| Item | Status | Output / next evidence |
+|---|---|---|
+| P8-01 Case study | Planned | Problem, architecture, six-lesson mapping, measured results, errors, limitations, course credit. |
+| P8-02 Release package | Planned | Docs/cards/locks/runner/results/troubleshooting/recording/artifact inventory. |
+| P8-03 Hosting mode | Planned | ZeroGPU-first; static replay fallback; paid Docker only after approval. |
+| P8-04 Production behavior | Planned | Health/readiness, bounded queues, errors, overload, restart, rollback. |
+| P8-05 Optional vLLM | Planned | Only on separately approved compatible Linux/GPU resources. |
+| P8-06 Release/rollback rehearsal | Planned | Validation gates, synthetic shadow traffic, restoring known versions. |
+
+## Verification record
+
+- Repository tests before final contract: `31 passed`.
+- Policy validator: `cases=30 reviewed=0 draft=30 rejected=0`.
+- Dataset fixture validator: `surface_forms=3 scenarios=2`; the leaky fixture is deliberately rejected in tests.
+- Model smoke: 20 preserved records, 17 valid task JSON; task adequacy not established.
+- Final full-suite and contract verification results are recorded after the final P0 commit.

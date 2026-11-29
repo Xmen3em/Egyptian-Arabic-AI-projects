@@ -124,6 +124,14 @@ def test_smoke_forces_greedy_eos_and_records_actual_tokens():
     assert record["error"] is None
 
 
+def test_output_rejects_uncontrolled_review_reason_and_inconsistent_flag():
+    with pytest.raises((ValueError, ValidationError)):
+        parse_routing('{"route":"BILLING","needs_review":false,"review_reason":"order history"}')
+    with pytest.raises((ValueError, ValidationError)):
+        parse_urgency('{"urgency":"HIGH","needs_review":true,"review_reason":""}')
+    assert parse_urgency('{"urgency":"HIGH","needs_review":true,"review_reason":"safety_hazard"}')["needs_review"] is True
+
+
 def test_eos_on_first_step_is_an_invalid_empty_response_not_a_crash():
     model = StubModel([torch.tensor([[1, 2, 11]])])
     [record] = run_smoke(model, StubTokenizer(), cases(), config())

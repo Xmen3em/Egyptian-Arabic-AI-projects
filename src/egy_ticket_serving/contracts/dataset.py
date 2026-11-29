@@ -9,7 +9,7 @@ import unicodedata
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from egy_ticket_serving.contracts.manifest import DatasetManifest
-from egy_ticket_serving.contracts.policy import ReviewStatus, RoutingLabel, UrgencyLabel
+from egy_ticket_serving.contracts.policy import ReviewReason, ReviewStatus, RoutingLabel, UrgencyLabel
 
 
 class Split(StrEnum):
@@ -50,7 +50,7 @@ class ScenarioRecord(BaseModel):
     routing: RoutingLabel
     urgency: UrgencyLabel
     needs_review: bool
-    review_reason: str
+    review_reason: ReviewReason
     split: Split
     provenance: Provenance
     generation_method: str = Field(min_length=1)
@@ -66,6 +66,10 @@ class ScenarioRecord(BaseModel):
             raise ValueError("text must not be empty")
         if self.content_sha256 != content_hash(self.text):
             raise ValueError("content_sha256 must hash the exact raw text")
+        if self.needs_review and self.review_reason is ReviewReason.NONE:
+            raise ValueError("needs_review=true requires a policy review_reason")
+        if not self.needs_review and self.review_reason is not ReviewReason.NONE:
+            raise ValueError("needs_review=false requires an empty review_reason")
         if self.reviewer_status is ReviewStatus.REVIEWED and not self.reviewer_id:
             raise ValueError("reviewed records require reviewer_id")
         if self.provenance is Provenance.ORIGINAL_SYNTHETIC and self.source_id:
@@ -95,6 +99,7 @@ def validate_records(
         previous_split = groups.setdefault(record.scenario_id, record.split)
         if previous_split is not record.split:
             errors.append(f"scenario split mismatch: {record.scenario_id}")
+            errors.append(f"duplicate scenario_id across splits: {record.scenario_id}")
         key = normalize_for_duplicate(record.text)
         previous = normalized.get(key)
         if previous and previous.scenario_id != record.scenario_id and previous.split is not record.split:

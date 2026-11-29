@@ -17,6 +17,14 @@ class RoutingLabel(StrEnum):
     OTHER = "OTHER"
 
 
+class ReviewReason(StrEnum):
+    NONE = ""
+    MULTIPLE_INTENTS = "multiple_intents"
+    INSUFFICIENT_INFORMATION = "insufficient_information"
+    OUTSIDE_POLICY = "outside_policy"
+    SAFETY_HAZARD = "safety_hazard"
+
+
 class UrgencyLabel(StrEnum):
     LOW = "LOW"
     NORMAL = "NORMAL"
@@ -37,7 +45,7 @@ class PolicyCase(BaseModel):
     routing: RoutingLabel
     urgency: UrgencyLabel
     needs_review: bool
-    review_reason: str
+    review_reason: ReviewReason
     rationale: str
     counterexample_of: str | None = None
     coverage: list[str] = Field(default_factory=list)
@@ -51,11 +59,14 @@ class PolicyCase(BaseModel):
             raise ValueError("must not be empty")
         return value
 
-    @field_validator("review_reason")
+    @field_validator("review_reason", mode="after")
     @classmethod
-    def validate_review_reason(cls, value: str, info) -> str:
-        if info.data.get("needs_review") and not value.strip():
+    def validate_review_reason(cls, value: ReviewReason, info) -> ReviewReason:
+        needs_review = info.data.get("needs_review")
+        if needs_review and value is ReviewReason.NONE:
             raise ValueError("needs_review=true requires a reason")
+        if not needs_review and value is not ReviewReason.NONE:
+            raise ValueError("needs_review=false requires an empty reason")
         return value
 
     def model_post_init(self, __context) -> None:
