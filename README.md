@@ -23,7 +23,14 @@ python -m venv .venv
 .venv\Scripts\python -m pytest -v
 ```
 
-The optional model environment is installed later from `requirements-model.lock`, once that lock is generated and reviewed.
+The model environment uses hash-locked third-party dependencies, followed by the local package installed without hash checking:
+
+```powershell
+.venv\Scripts\python -m pip install -r requirements-model.lock
+.venv\Scripts\python -m pip install --no-deps -e .
+```
+
+The lock is generated for Python 3.12 and pins the model-serving candidate stack. Do not use global Python packages.
 
 ## Evidence and documentation
 
