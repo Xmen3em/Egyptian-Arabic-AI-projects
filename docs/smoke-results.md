@@ -17,6 +17,10 @@ This is a **20-prompt loading/formatting smoke run**, not a held-out benchmark, 
 - Prompts hash: `89c61f6631c0f7f2e51b0744bafd089d39c13fe03c664321cc50514b2d6ff1cd`
 - Model/tokenizer metadata hashes: `configs/model-manifest.json`
 
+## Parser-version note
+
+The 17/20 count is the **original smoke-run parser result**, preserved exactly. A later P0 guard fix added the bounded review-reason vocabulary and flag/reason consistency check; it did not change or regenerate these historical outputs. A future evaluation must report its parser/contract version and must not silently substitute the old 85% count for the stricter contract.
+
 ## Observed outcomes
 
 | Measure | Observed |

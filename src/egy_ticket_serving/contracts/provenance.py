@@ -1,7 +1,6 @@
 """Source-approval contracts; no network collection is implemented here."""
 
 from enum import StrEnum
-from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 

@@ -9,7 +9,7 @@
 | P0-01 Support policy and initial 30 cases | Needs evidence — user review | [Policy](support-policy.md), [cases](../data/policy_cases.json). `python -m evaluation.validate_policy data/policy_cases.json` → `cases=30 reviewed=0 draft=30 rejected=0`. | User review pending / 2026-11-30 |
 | P0-02 Pin model/environment and smoke | Needs evidence — task adequacy not established | [Manifest](../configs/model-manifest.json), [environment](../artifacts/public/environment.json), [smoke](smoke-results.md). Actual run: **17 / 20 valid JSON**, canonical example misclassified; no quality claim. | Project / 2026-11-30 |
 | P0-03 API/runtime boundary | Verified — initial design contract | [Design](superpowers/specs/2026-11-29-egy-ticket-serving-design.md), [runtime](../configs/runtime-v1.yaml). API implementation belongs to P2. | Project / 2026-11-30 |
-| P0-04 Repository skeleton and attribution | Verified | [README](../README.md), [NOTICE](../NOTICE.md), [locks](../requirements-dev.lock). Tests `31 passed` before final contract tests; final suite recorded below. | Project / 2026-11-30 |
+| P0-04 Repository skeleton and attribution | Verified | [README](../README.md), [NOTICE](../NOTICE.md), [locks](../requirements-dev.lock). Tests `40 passed` in the final P0 suite; contract and guard-regression checks recorded below. | Project / 2026-11-30 |
 | P0-05 Freeze comparison rules | Verified | [Contract](evaluation-contract.md), [configuration](../configs/evaluation-v1.yaml), [workloads](../configs/workloads-v1.yaml). `python -m evaluation.validate_contract configs/evaluation-v1.yaml`. | Project / 2026-11-30 |
 
 ## P1 — Egyptian Arabic dataset and evaluation
@@ -99,5 +99,7 @@
 - Repository tests before final contract: `31 passed`.
 - Policy validator: `cases=30 reviewed=0 draft=30 rejected=0`.
 - Dataset fixture validator: `surface_forms=3 scenarios=2`; the leaky fixture is deliberately rejected in tests.
-- Model smoke: 20 preserved records, 17 valid task JSON; task adequacy not established.
-- Final full-suite and contract verification results are recorded after the final P0 commit.
+- Model smoke: 20 preserved records, 17 valid task JSON under the original smoke parser; task adequacy not established. Later review-reason validation is stricter; see `smoke-results.md`.
+- Final full suite: `40 passed in 3.66s` on 2026-11-30.
+- Contract validator: `evaluation_contract=1.0.0 seed=42 test_reporting=aggregate_only`.
+- Guard fixes: duplicate-scenario and bounded review-reason regression tests added; original smoke artifact unchanged.

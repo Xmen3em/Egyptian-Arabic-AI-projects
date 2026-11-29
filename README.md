@@ -2,7 +2,7 @@
 
 An open-source, evidence-driven playground for **Egyptian Arabic e-commerce ticket triage** and educational LLM serving. It studies task-specific routing and policy-based urgency, then measures the serving cost of producing those outputs.
 
-> **Status: P0 in progress.** No trained adapters, quality improvement, production readiness, or Hugging Face deployment is claimed yet.
+> **Status: P0 implemented and verified; task adequacy is not established.** The original pinned smoke run produced 17/20 schema-valid responses under its initial parser but misclassified the canonical example. A later guard fix tightened review-reason validation; the historical output is unchanged. No trained adapters, quality improvement, production readiness, or Hugging Face deployment is claimed yet.
 
 ## Why this project
 
@@ -38,5 +38,8 @@ The lock is generated for Python 3.12 and pins the model-serving candidate stack
 - [P0 implementation plan](docs/superpowers/plans/2026-11-29-p0-scope-and-reproducibility.md)
 - [Research notes](docs/research.md)
 - [Commands](docs/commands.md)
+- [P0 evidence and results](docs/evidence.md)
+- [Smoke results and limitations](docs/smoke-results.md)
+- [Evaluation contract](docs/evaluation-contract.md)
 
 Later phases remain pending until their artifacts and verification commands/results exist. See `NOTICE.md` for model and DeepLearning.AI course attribution. Original code is MIT-licensed; model/data terms are separate.
