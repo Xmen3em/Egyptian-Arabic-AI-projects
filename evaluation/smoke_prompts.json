@@ -1,0 +1,102 @@
+[
+  {
+    "id": "smoke_01",
+    "task": "routing",
+    "text": "الفلوس اتخصمت مرتين والـ order لسه مش ظاهر"
+  },
+  {
+    "id": "smoke_02",
+    "task": "urgency",
+    "text": "الفلوس اتخصمت مرتين والـ order لسه مش ظاهر"
+  },
+  {
+    "id": "smoke_03",
+    "task": "routing",
+    "text": "الشحنة متأخرة يومين والـ tracking واقف"
+  },
+  {
+    "id": "smoke_04",
+    "task": "urgency",
+    "text": "الشحنة متأخرة يومين والـ tracking واقف"
+  },
+  {
+    "id": "smoke_05",
+    "task": "routing",
+    "text": "عايز أرجع البنطلون لأن المقاس صغير"
+  },
+  {
+    "id": "smoke_06",
+    "task": "urgency",
+    "text": "عايز أرجع البنطلون لأن المقاس صغير"
+  },
+  {
+    "id": "smoke_07",
+    "task": "routing",
+    "text": "الموبايل ده بيدعم شريحتين؟"
+  },
+  {
+    "id": "smoke_08",
+    "task": "urgency",
+    "text": "الموبايل ده بيدعم شريحتين؟"
+  },
+  {
+    "id": "smoke_09",
+    "task": "routing",
+    "text": "مش عايز ألغي الطلب، عايز أعرف هو فين"
+  },
+  {
+    "id": "smoke_10",
+    "task": "urgency",
+    "text": "مش عايز ألغي الطلب، عايز أعرف هو فين"
+  },
+  {
+    "id": "smoke_11",
+    "task": "routing",
+    "text": "el floos etkhasamet marriten"
+  },
+  {
+    "id": "smoke_12",
+    "task": "urgency",
+    "text": "el floos etkhasamet marriten"
+  },
+  {
+    "id": "smoke_13",
+    "task": "routing",
+    "text": "ممكن فاتورة الشراء؟"
+  },
+  {
+    "id": "smoke_14",
+    "task": "urgency",
+    "text": "ممكن فاتورة الشراء؟"
+  },
+  {
+    "id": "smoke_15",
+    "task": "routing",
+    "text": "البطارية سخنة وبتنفخ، أعمل إيه؟"
+  },
+  {
+    "id": "smoke_16",
+    "task": "urgency",
+    "text": "البطارية سخنة وبتنفخ، أعمل إيه؟"
+  },
+  {
+    "id": "smoke_17",
+    "task": "routing",
+    "text": "عندكم وظايف في فرع المعادي؟"
+  },
+  {
+    "id": "smoke_18",
+    "task": "urgency",
+    "text": "عندكم وظايف في فرع المعادي؟"
+  },
+  {
+    "id": "smoke_19",
+    "task": "routing",
+    "text": "أنا كنت عايز أعرف حاجة بس مش لاقي الرقم"
+  },
+  {
+    "id": "smoke_20",
+    "task": "urgency",
+    "text": "أنا كنت عايز أعرف حاجة بس مش لاقي الرقم"
+  }
+]
