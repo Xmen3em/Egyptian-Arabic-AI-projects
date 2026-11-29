@@ -7,6 +7,7 @@ from pydantic import ValidationError
 
 from evaluation.smoke import (
     SmokeCase,
+    preflight_smoke,
     parse_routing,
     parse_urgency,
     render_prompt,
@@ -49,7 +50,7 @@ class StubModel:
     def generate(self, **kwargs):
         self.kwargs.append(kwargs)
         output = self.outputs.__next__()
-        if isinstance(output, Exception):
+        if isinstance(output, BaseException):
             raise output
         return output
 
@@ -63,10 +64,42 @@ def config():
         "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
         "revision": "a" * 40,
         "seed": 42,
+        "dtype": "float32",
+        "device": "cpu",
+        "do_sample": False,
+        "eos_token_id": [151645, 151643],
         "max_new_tokens": 64,
         "max_input_characters": 500,
         "max_prompt_tokens": 256,
+        "environment_sha256": "e" * 64,
+        "model_manifest_sha256": "m" * 64,
+        "smoke_prompts_sha256": "p" * 64,
+        "smoke_config_sha256": "c" * 64,
     }
+
+
+def test_changed_model_revision_fails_preflight(tmp_path):
+    manifest = {
+        "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+        "revision": "b" * 40,
+        "dtype": "float32", "device": "cpu", "do_sample": False,
+        "eos_token_id": [151645, 151643], "trust_remote_code": False,
+        "file_sha256": {name: "a" * 64 for name in ("config.json", "generation_config.json", "tokenizer_config.json", "tokenizer.json")},
+    }
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ValueError, match="revision"):
+        preflight_smoke(config(), manifest_path)
+    manifest["revision"] = config()["revision"]
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    assert preflight_smoke(config(), manifest_path)["revision"] == config()["revision"]
+
+
+def test_missing_template_fails_before_generation():
+    tokenizer = StubTokenizer()
+    tokenizer.chat_template = None
+    with pytest.raises(ValueError, match="chat template"):
+        render_prompt(tokenizer, "routing", "ticket")
 
 
 def test_twenty_smoke_cases_have_explicit_tasks():
@@ -132,6 +165,19 @@ def test_output_rejects_uncontrolled_review_reason_and_inconsistent_flag():
     assert parse_urgency('{"urgency":"HIGH","needs_review":true,"review_reason":"safety_hazard"}')["needs_review"] is True
 
 
+def test_completed_records_flush_before_cancellation(tmp_path):
+    output = tmp_path / "partial.jsonl"
+    model = StubModel([torch.tensor([[1, 2, 12, 11]]), KeyboardInterrupt()])
+    two_cases = [SmokeCase(id="smoke_01", task="routing", text="one"), SmokeCase(id="smoke_02", task="routing", text="two")]
+    with pytest.raises(KeyboardInterrupt):
+        run_smoke(model, StubTokenizer(), two_cases, config(), output)
+    rows = [json.loads(line) for line in output.read_text(encoding="utf-8").splitlines()]
+    assert len(rows) == 1
+    assert rows[0]["id"] == "smoke_01"
+    assert rows[0]["parser_version"] == "review-reason-v2"
+    assert "environment_sha256" in rows[0]
+
+
 def test_eos_on_first_step_is_an_invalid_empty_response_not_a_crash():
     model = StubModel([torch.tensor([[1, 2, 11]])])
     [record] = run_smoke(model, StubTokenizer(), cases(), config())
@@ -151,7 +197,7 @@ def test_output_cap_is_forwarded_and_actual_length_is_not_cap():
 def test_generation_error_is_recorded_per_prompt():
     model = StubModel([RuntimeError("model failed")])
     [record] = run_smoke(model, StubTokenizer(), cases(), config())
-    assert record["new_tokens"] == 0
+    assert record["new_tokens"] is None
     assert record["parsed"] is None
     assert record["error"] == "RuntimeError: model failed"
     assert record["latency_seconds"] >= 0

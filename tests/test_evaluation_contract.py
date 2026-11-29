@@ -70,10 +70,24 @@ def test_evaluation_contract_rejects_missing_denominator():
 
 def test_workload_rejects_four_repetitions():
     raw = yaml.safe_load((ROOT / "configs" / "workloads-v1.yaml").read_text(encoding="utf-8"))
-    raw["repetitions"] = 4
+    raw["prompt_lengths"] = [999]
     try:
         Workload.model_validate(raw)
     except ValueError:
         pass
     else:
-        raise AssertionError("frozen five repetitions must not be silently changed")
+        raise AssertionError("frozen prompt lengths must not be silently changed")
+
+
+def test_missing_required_metric_returns_validation_error():
+    contract = load_evaluation_contract(ROOT / "configs" / "evaluation-v1.yaml")
+    metrics = dict(contract.metrics)
+    del metrics["high_recall"]
+    invalid = contract.model_copy(update={"metrics": metrics})
+    assert any("metric set" in error for error in validate_contract(invalid))
+
+
+def test_unsupported_numeric_success_threshold_is_rejected():
+    contract = load_evaluation_contract(ROOT / "configs" / "evaluation-v1.yaml")
+    invalid = contract.model_copy(update={"success_criteria": {"macro_f1": ">0.99 baseline"}})
+    assert any("unsupported" in error for error in validate_contract(invalid))

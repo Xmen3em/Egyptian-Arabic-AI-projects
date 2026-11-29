@@ -6,7 +6,7 @@ Python 3.12 on the local Windows CPU, with `float32` inference. The local CUDA G
 
 ## Locks
 
-`requirements-dev.lock` contains lightweight test/schema dependencies. `requirements-model.lock` adds the pinned model stack and package hashes. Both are generated with pip-tools for Python 3.12. The local editable project is installed separately with `--no-deps`, because an editable local directory has no distributable hash and should not appear as an absolute path in a lockfile.
+`requirements-dev.lock` contains lightweight test/schema dependencies. `requirements-model.lock` adds the pinned model stack and package hashes. Both are generated with pip-tools for Python 3.12 using `--allow-unsafe` to include the required hashed `setuptools` package; pip-tools otherwise comments it out and a fresh hash-enforcing install fails. The local editable project is installed separately with `--no-deps`, because an editable local directory has no distributable hash and should not appear as an absolute path in a lockfile.
 
 Model candidate versions resolved for P0:
 

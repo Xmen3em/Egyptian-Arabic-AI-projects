@@ -102,9 +102,9 @@ def validate_records(
             errors.append(f"duplicate scenario_id across splits: {record.scenario_id}")
         key = normalize_for_duplicate(record.text)
         previous = normalized.get(key)
-        if previous and previous.scenario_id != record.scenario_id and previous.split is not record.split:
+        if previous and previous.scenario_id != record.scenario_id:
             errors.append(
-                f"normalized duplicate across splits: {previous.surface_id} / {record.surface_id}"
+                f"normalized duplicate across scenarios: {previous.surface_id} / {record.surface_id}"
             )
         normalized.setdefault(key, record)
         if record.source_id and known_source_ids is not None and record.source_id not in known_source_ids:
@@ -115,4 +115,15 @@ def validate_records(
         for scenario_id, scripts in variants.items():
             if groups[scenario_id] is Split.TEST and scripts != expected:
                 errors.append(f"test scenario missing script variants: {scenario_id}")
+        test_records = [record for record in records if record.split is Split.TEST]
+        by_group: dict[str, list[ScenarioRecord]] = defaultdict(list)
+        for record in test_records:
+            by_group[record.scenario_id].append(record)
+        for scenario_id, group in by_group.items():
+            surfaces = {(record.script, record.surface_id) for record in group}
+            if len(surfaces) != len(group) or len(group) != len(expected):
+                errors.append(f"test scenario requires exactly one surface per script: {scenario_id}")
+            labels = {(record.routing, record.urgency, record.needs_review, record.review_reason) for record in group}
+            if len(labels) > 1:
+                errors.append(f"test scenario inconsistent labels: {scenario_id}")
     return errors

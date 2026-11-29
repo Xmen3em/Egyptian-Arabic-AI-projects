@@ -6,9 +6,13 @@ This is a **20-prompt loading/formatting smoke run**, not a held-out benchmark, 
 
 ## Reproduction
 
+The reproduction command below uses a new output path, so it cannot overwrite the preserved historical artifact:
+
 ```powershell
-.venv\Scripts\python -m evaluation.smoke --config configs/smoke-v1.yaml --output artifacts/public/smoke-v1.jsonl
+.venv\Scripts\python -m evaluation.smoke --config configs/smoke-v1.yaml --output artifacts/public/smoke-v2.jsonl
 ```
+
+The future runner writes `review-reason-v2` records, verifies the model manifest, requires a chat template before generation, and flushes every completed record to preserve partial results on cancellation. It was unit-tested but no second expensive model run was made for the review fix.
 
 - Model: `Qwen/Qwen2.5-0.5B-Instruct`
 - Revision: `7ae557604adf67be50417f59c2c2f167def9a775`
@@ -21,14 +25,22 @@ This is a **20-prompt loading/formatting smoke run**, not a held-out benchmark, 
 
 The 17/20 count is the **original smoke-run parser result**, preserved exactly. A later P0 guard fix added the bounded review-reason vocabulary and flag/reason consistency check; it did not change or regenerate these historical outputs. A future evaluation must report its parser/contract version and must not silently substitute the old 85% count for the stricter contract.
 
+A separate no-generation revalidation report is stored at `artifacts/public/smoke-v1-revalidation.json`. Under `review-reason-v1`, **0/20** of these raw responses are valid: all 17 originally accepted records have uncontrolled or inconsistent review reasons, alongside the original three failures. The original JSONL is intentionally unchanged; these are different parser-version results, not a claim that the model was rerun. The future smoke runner uses `review-reason-v2` and records its parser/config/environment hashes.
+
+```powershell
+.venv\Scripts\python -m evaluation.revalidate_smoke
+```
+
+The historical table below describes the initial parser, **not** the current frozen schema.
+
 ## Observed outcomes
 
 | Measure | Observed |
 |---|---:|
 | Records | 20 |
-| Schema-valid task JSON | 17 / 20 (85%) |
-| Valid routing responses | 8 / 10 |
-| Valid urgency responses | 9 / 10 |
+| Initial-parser schema-valid task JSON | 17 / 20 (85%) |
+| Initial-parser valid routing responses | 8 / 10 |
+| Initial-parser valid urgency responses | 9 / 10 |
 | Invalid enum (`RETURN` rather than `RETURNS`) | 1 |
 | Truncated / non-JSON outputs | 2 |
 | Responses hitting 64-token cap | 2 |

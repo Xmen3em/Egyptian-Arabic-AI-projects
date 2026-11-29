@@ -88,56 +88,80 @@ def render_prompt(tokenizer, task: str, text: str) -> str:
     )
 
 
-def run_smoke(model, tokenizer, cases: list[SmokeCase], config: dict) -> list[dict]:
+def preflight_smoke(config: dict, manifest_path: Path) -> dict:
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("model_id") != config.get("model_id"):
+        raise ValueError("model_id does not match pinned manifest")
+    if manifest.get("revision") != config.get("revision") or len(config["revision"]) != 40:
+        raise ValueError("revision does not match complete pinned manifest")
+    for field in ("dtype", "device", "do_sample", "eos_token_id"):
+        if manifest.get(field) != config.get(field):
+            raise ValueError(f"{field} does not match pinned manifest")
+    if manifest.get("trust_remote_code") is not False:
+        raise ValueError("remote model code must remain disabled")
+    required = {"config.json", "generation_config.json", "tokenizer_config.json", "tokenizer.json"}
+    if not required.issubset(manifest.get("file_sha256", {})):
+        raise ValueError("manifest is missing required model/tokenizer hashes")
+    if config.get("do_sample") is not False or config.get("eos_token_id") != [151645, 151643]:
+        raise ValueError("smoke requires pinned greedy decoding and both Qwen EOS IDs")
+    if config.get("dtype") != "float32" or config.get("device") != "cpu":
+        raise ValueError("smoke requires FP32 CPU")
+    return manifest
+
+
+def run_smoke(model, tokenizer, cases: list[SmokeCase], config: dict, output_path: Path | None = None) -> list[dict]:
+    if not getattr(tokenizer, "chat_template", None):
+        raise ValueError("pinned tokenizer has no chat template")
     records = []
-    for case in cases:
-        started = time.perf_counter()
-        new_tokens = 0
-        raw_text = ""
-        parsed = None
-        error = None
-        try:
-            if len(case.text) > config["max_input_characters"]:
-                raise ValueError("input exceeds max_input_characters")
-            prompt = render_prompt(tokenizer, case.task, case.text)
-            inputs = tokenizer(
-                prompt, return_tensors="pt", add_special_tokens=False, truncation=False
-            )
-            if inputs["input_ids"].shape[1] > config["max_prompt_tokens"]:
-                raise ValueError("prompt exceeds max_prompt_tokens")
-            torch.manual_seed(config["seed"])
-            with torch.inference_mode():
-                generated = model.generate(
-                    **inputs,
-                    max_new_tokens=config["max_new_tokens"],
-                    do_sample=False,
-                    temperature=None,
-                    top_p=None,
-                    top_k=None,
-                    repetition_penalty=1.0,
-                    eos_token_id=[151645, 151643],
-                    pad_token_id=151643,
-                )
-            new_ids = generated[0][inputs["input_ids"].shape[1]:]
-            new_tokens = len(new_ids)
-            raw_text = tokenizer.decode(new_ids, skip_special_tokens=True).strip()
-            parsed = parse_routing(raw_text) if case.task == "routing" else parse_urgency(raw_text)
-        except Exception as exc:
-            error = f"{type(exc).__name__}: {exc}"
-        records.append({
-            "id": case.id,
-            "task": case.task,
-            "text": case.text,
-            "raw_text": raw_text,
-            "parsed": parsed,
-            "error": error,
-            "new_tokens": new_tokens,
-            "latency_seconds": round(time.perf_counter() - started, 4),
-            "model_revision": config["revision"],
-            "seed": config["seed"],
-            "kind": "smoke_not_benchmark",
-        })
+    output = output_path.open("w", encoding="utf-8", newline="\n") if output_path else None
+    try:
+        for case in cases:
+            started = time.perf_counter()
+            new_tokens = None
+            raw_text = ""
+            parsed = None
+            error = None
+            try:
+                if len(case.text) > config["max_input_characters"]:
+                    raise ValueError("input exceeds max_input_characters")
+                prompt = render_prompt(tokenizer, case.task, case.text)
+                inputs = tokenizer(prompt, return_tensors="pt", add_special_tokens=False, truncation=False)
+                if inputs["input_ids"].shape[1] > config["max_prompt_tokens"]:
+                    raise ValueError("prompt exceeds max_prompt_tokens")
+                torch.manual_seed(config["seed"])
+                with torch.inference_mode():
+                    generated = model.generate(
+                        **inputs, max_new_tokens=config["max_new_tokens"], do_sample=False,
+                        temperature=None, top_p=None, top_k=None, repetition_penalty=1.0,
+                        eos_token_id=[151645, 151643], pad_token_id=151643,
+                    )
+                new_ids = generated[0][inputs["input_ids"].shape[1]:]
+                new_tokens = len(new_ids)
+                raw_text = tokenizer.decode(new_ids, skip_special_tokens=True).strip()
+                parsed = parse_routing(raw_text) if case.task == "routing" else parse_urgency(raw_text)
+            except Exception as exc:
+                error = f"{type(exc).__name__}: {exc}"
+            record = {
+                "id": case.id, "task": case.task, "text": case.text,
+                "raw_text": raw_text, "parsed": parsed, "error": error,
+                "new_tokens": new_tokens,
+                "latency_seconds": round(time.perf_counter() - started, 4),
+                "model_revision": config["revision"], "seed": config["seed"],
+                "kind": "smoke_not_benchmark", "parser_version": "review-reason-v2",
+                "environment_sha256": config["environment_sha256"],
+                "model_manifest_sha256": config["model_manifest_sha256"],
+                "smoke_prompts_sha256": config["smoke_prompts_sha256"],
+                "smoke_config_sha256": config["smoke_config_sha256"],
+            }
+            records.append(record)
+            if output:
+                output.write(json.dumps(record, ensure_ascii=False) + "\n")
+                output.flush()
+    finally:
+        if output:
+            output.close()
     return records
+
 
 
 def main() -> None:
@@ -148,26 +172,29 @@ def main() -> None:
     config = yaml.safe_load(args.config.read_text(encoding="utf-8"))
     if config.get("do_sample") is not False or config.get("eos_token_id") != [151645, 151643]:
         raise ValueError("smoke requires pinned greedy decoding and both Qwen EOS IDs")
-    if len(config["revision"]) != 40:
-        raise ValueError("smoke requires a complete immutable model revision")
+    manifest_path = args.config.parent / "model-manifest.json"
+    manifest = preflight_smoke(config, manifest_path)
+    config["model_manifest_sha256"] = sha256(manifest_path.read_bytes()).hexdigest()
+    environment_path = args.config.parent.parent / "artifacts" / "public" / "environment.json"
+    config["environment_sha256"] = sha256(environment_path.read_bytes()).hexdigest()
+    config["smoke_config_sha256"] = sha256(args.config.read_bytes()).hexdigest()
     prompts_path = args.config.parent.parent / "evaluation" / "smoke_prompts.json"
     prompts_text = prompts_path.read_text(encoding="utf-8")
     cases = [SmokeCase.model_validate(row) for row in json.loads(prompts_text)]
     if len(cases) != 20:
         raise ValueError("smoke fixture must contain exactly 20 cases")
+    config["smoke_prompts_sha256"] = sha256(prompts_text.encode("utf-8")).hexdigest()
     tokenizer = AutoTokenizer.from_pretrained(
         config["model_id"], revision=config["revision"], trust_remote_code=False
     )
+    if not getattr(tokenizer, "chat_template", None):
+        raise ValueError("pinned tokenizer has no chat template")
     model = AutoModelForCausalLM.from_pretrained(
         config["model_id"], revision=config["revision"], dtype=torch.float32,
         trust_remote_code=False,
     ).to("cpu").eval()
-    records = run_smoke(model, tokenizer, cases, config)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    with args.output.open("w", encoding="utf-8", newline="\n") as output:
-        for record in records:
-            record["smoke_prompts_sha256"] = sha256(prompts_text.encode("utf-8")).hexdigest()
-            output.write(json.dumps(record, ensure_ascii=False) + "\n")
+    records = run_smoke(model, tokenizer, cases, config, args.output)
+
     valid = sum(record["parsed"] is not None for record in records)
     print(f"smoke_cases={len(records)} valid_json={valid} failed={len(records) - valid}")
     print(f"output written: {args.output}")

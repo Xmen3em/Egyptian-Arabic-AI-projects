@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from egy_ticket_serving.contracts.dataset import ScenarioRecord, Split, validate_records
+from egy_ticket_serving.contracts.dataset import ScenarioRecord, Script, Split, validate_records
 from egy_ticket_serving.contracts.manifest import DatasetManifest
 from egy_ticket_serving.contracts.provenance import SourceApproval, approved_for_fetch
 
@@ -37,7 +37,7 @@ def test_normalized_duplicate_across_splits_is_rejected():
         "content_sha256": hashlib.sha256("  أنا عايز أعرف الشحنة فين  ".encode()).hexdigest(),
     })
     errors = validate_records([records[0], records[1], changed])
-    assert any("normalized duplicate across splits" in error for error in errors)
+    assert any("normalized duplicate across scenarios" in error for error in errors)
 
 
 def test_same_group_variant_with_new_id_is_allowed():
@@ -63,6 +63,13 @@ def test_exact_duplicate_scenario_id_across_unrelated_scenarios_is_rejected():
     assert any("duplicate scenario_id" in error for error in errors)
 
 
+def test_same_split_duplicate_scenarios_are_rejected():
+    records = load("scenarios_valid.json")
+    duplicate = records[0].model_copy(update={"scenario_id": "scenario_unrelated", "surface_id": "surface_unrelated"})
+    errors = validate_records([records[0], duplicate])
+    assert any("normalized duplicate across scenarios" in error for error in errors)
+
+
 def test_unknown_source_is_rejected():
     records = load("scenarios_valid.json")
     internet = records[0].model_copy(update={"source_id": "unregistered"})
@@ -82,6 +89,7 @@ def test_source_approval_is_explicit():
     )
     assert approved_for_fetch(source) is False
     assert approved_for_fetch(source.model_copy(update={"approved": True})) is True
+    assert approved_for_fetch(source.model_copy(update={"license": "unknown", "approved": True})) is False
 
 
 def test_incomplete_test_forms_require_explicit_declaration():
@@ -104,12 +112,16 @@ def test_incomplete_test_forms_require_explicit_declaration():
         "split": Split.TEST,
         "content_sha256": hashlib.sha256(test_text.encode()).hexdigest(),
     })
-    records = [*records, test_record]
+    records = [test_record]
     assert validate_records(records, manifest=incomplete) == []
     complete = incomplete.model_copy(update={"complete_splits": ["test"]})
     assert any("missing script variants" in error for error in validate_records(records, manifest=complete))
     other_split = incomplete.model_copy(update={"complete_splits": ["validation"]})
     assert validate_records(records, manifest=other_split) == []
+    duplicate_script = records[0].model_copy(update={"surface_id": "surface_test_04"})
+    assert any("exactly one" in error for error in validate_records([*records, duplicate_script], manifest=complete))
+    mismatched = records[0].model_copy(update={"script": Script.MSA, "surface_id": "surface_test_msa", "urgency": "HIGH"})
+    assert any("inconsistent labels" in error for error in validate_records([records[0], mismatched], manifest=complete))
 
 
 def test_review_reason_must_follow_policy_vocabulary():

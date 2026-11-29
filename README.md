@@ -2,7 +2,7 @@
 
 An open-source, evidence-driven playground for **Egyptian Arabic e-commerce ticket triage** and educational LLM serving. It studies task-specific routing and policy-based urgency, then measures the serving cost of producing those outputs.
 
-> **Status: P0 implemented and verified; task adequacy is not established.** The original pinned smoke run produced 17/20 schema-valid responses under its initial parser but misclassified the canonical example. A later guard fix tightened review-reason validation; the historical output is unchanged. No trained adapters, quality improvement, production readiness, or Hugging Face deployment is claimed yet.
+> **Status: P0 engineering checks; task adequacy is not established.** The original pinned smoke run produced 17/20 schema-valid responses under its initial parser but misclassified the canonical example. Under the later `review-reason-v1` parser, cheap revalidation of the same raw outputs yields **0/20 valid**. The historical JSONL is unchanged. No trained adapters, quality improvement, production readiness, or Hugging Face deployment is claimed yet.
 
 ## Why this project
 
@@ -12,23 +12,20 @@ The serving work will cover full-context and KV-cached decoding, static and cont
 
 ## Current candidate
 
-`Qwen/Qwen2.5-0.5B-Instruct`, to be pinned by immutable commit and tokenizer/template hashes after the P0 smoke test. The initial local target is Python 3.12, FP32 CPU inference, and a clean `.venv`.
+`Qwen/Qwen2.5-0.5B-Instruct`, pinned at `7ae557604adf67be50417f59c2c2f167def9a775` with tokenizer/metadata hashes in `configs/model-manifest.json`. The initial local target is Python 3.12, FP32 CPU inference, and a clean `.venv`. The baseline is preserved for comparison; task adequacy is not established.
 
 ## Setup (P0)
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python -m pip install --upgrade pip pip-tools
-.venv\Scripts\python -m pip install -e ".[dev]"
+.venv\Scripts\python -m pip install --upgrade pip
+.venv\Scripts\python -m pip install -r requirements-dev.lock
+.venv\Scripts\python -m pip install -r requirements-model.lock
+.venv\Scripts\python -m pip install --no-deps -e .
 .venv\Scripts\python -m pytest -v
 ```
 
-The model environment uses hash-locked third-party dependencies, followed by the local package installed without hash checking:
-
-```powershell
-.venv\Scripts\python -m pip install -r requirements-model.lock
-.venv\Scripts\python -m pip install --no-deps -e .
-```
+The two lockfiles install hash-verified third-party dependencies; the local editable package is installed separately because a local directory has no distributable hash. The model lock contains Torch, Transformers, and Hub; the dev lock contains pytest and schema tooling.
 
 The lock is generated for Python 3.12 and pins the model-serving candidate stack. Do not use global Python packages.
 

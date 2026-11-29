@@ -36,9 +36,9 @@ class EvaluationContract(BaseModel):
 class Workload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    prompt_lengths: list[int]
-    output_budgets: list[int]
-    concurrency: list[int]
+    prompt_lengths: Literal[[32, 128, 256]]
+    output_budgets: Literal[[8, 32, 64]]
+    concurrency: Literal[[1, 2, 4, 8]]
     repetitions: Literal[5]
     cold_start_separate: Literal[True]
     task_workload: str
@@ -68,9 +68,12 @@ def validate_contract(contract: EvaluationContract) -> list[str]:
     }
     if set(contract.metrics) != required:
         errors.append(f"metric set must be exactly {sorted(required)}")
-    if contract.metrics["high_recall"].denominator != "reviewed_gold_urgency_high":
+    if set(contract.metrics) == required and contract.metrics["high_recall"].denominator != "reviewed_gold_urgency_high":
         errors.append("HIGH recall denominator must be reviewed gold HIGH examples")
-    for name, criterion in contract.success_criteria.items():
-        if "baseline" not in criterion and "evidence" not in criterion:
-            errors.append(f"unsupported success threshold without baseline evidence: {name}")
+    expected_criteria = {
+        "adapter_quality": "paired_scenario_bootstrap_evidence_against_best_frozen_validation_prompt",
+        "serving_performance": "repeated_matched_environment_evidence_against_full_baseline",
+    }
+    if contract.success_criteria != expected_criteria:
+        errors.append("unsupported success criteria without frozen baseline evidence")
     return errors
