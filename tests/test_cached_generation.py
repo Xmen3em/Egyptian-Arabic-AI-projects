@@ -71,6 +71,9 @@ def test_cached_decode_appends_real_mask_and_position_not_physical_length():
     assert model.calls[1]["position_ids"].tolist() == [[2]]
     assert model.calls[1]["attention_mask"].shape == (1, 5)
     assert model.calls[1]["cache"] is model.calls[0]["cache"]
+    assert trace.prefill_seconds >= 0
+    assert trace.ttft_seconds >= trace.prefill_seconds
+    assert trace.total_decode_seconds >= trace.ttft_seconds
 
 
 def test_left_padded_and_unpadded_stub_decode_match():

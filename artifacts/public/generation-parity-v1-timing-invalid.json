@@ -1,0 +1,271 @@
+{
+  "kind": "development_generation_parity_not_benchmark",
+  "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+  "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "trust_remote_code": false,
+  "model_manifest_sha256": "f2d7b04a310f59151a331cfe49b8f2f8c93e81eb3de9e7d833a442726a158d15",
+  "config_sha256": "88818e4a1be96b60ecc0466b645025bf63d2cc7de34bdc2d3498d08e2d87edc1",
+  "packages": {
+    "torch": "2.15.0",
+    "transformers": "5.24.1",
+    "huggingface_hub": "2.5.0",
+    "safetensors": "0.8.0"
+  },
+  "attn_implementation": "eager",
+  "cold_load_seconds": 5.675086700008251,
+  "timing_unit": "wall_seconds",
+  "records": [
+    {
+      "full_context_tokens": [
+        515,
+        220,
+        330,
+        8966,
+        788,
+        330,
+        30267,
+        756
+      ],
+      "cached_tokens": [
+        515,
+        220,
+        330,
+        8966,
+        788,
+        330,
+        30267,
+        756
+      ],
+      "generate_tokens": [
+        515,
+        220,
+        330,
+        8966,
+        788,
+        330,
+        30267,
+        756
+      ],
+      "generate_stop_reason": "max_new_tokens",
+      "model_error": null,
+      "logit_tolerance": {
+        "atol": 0.0001,
+        "rtol": 0.0001
+      },
+      "full_context_forward_count": 8,
+      "cached_forward_count": 8,
+      "full_context_timing": {
+        "total_decode_seconds": 6.5438990000402555
+      },
+      "cached_timing": {
+        "prefill_seconds": 0.0006074000266380608,
+        "ttft_seconds": 0.0006074000266380608,
+        "inter_token_seconds": [
+          0.11387640004977584,
+          0.11192689999006689,
+          0.12933349999366328,
+          0.12477880000369623,
+          0.11840049998136237,
+          0.10658830002648756,
+          0.1084322000388056
+        ],
+        "total_decode_seconds": 0.8139440001104958
+      },
+      "cached_total_seconds": 2.6068964000442065,
+      "full_context_cached_max_logit_difference": 3.719329833984375e-05,
+      "sequence_parity": true,
+      "id": "parity_billing",
+      "task": "routing",
+      "elapsed_seconds": 6.599258599977475
+    },
+    {
+      "full_context_tokens": [
+        515,
+        220,
+        330,
+        5556,
+        2251,
+        788,
+        330,
+        9441
+      ],
+      "cached_tokens": [
+        515,
+        220,
+        330,
+        5556,
+        2251,
+        788,
+        330,
+        9441
+      ],
+      "generate_tokens": [
+        515,
+        220,
+        330,
+        5556,
+        2251,
+        788,
+        330,
+        9441
+      ],
+      "generate_stop_reason": "max_new_tokens",
+      "model_error": null,
+      "logit_tolerance": {
+        "atol": 0.0001,
+        "rtol": 0.0001
+      },
+      "full_context_forward_count": 8,
+      "cached_forward_count": 8,
+      "full_context_timing": {
+        "total_decode_seconds": 7.09878480003681
+      },
+      "cached_timing": {
+        "prefill_seconds": 0.0009162999922409654,
+        "ttft_seconds": 0.0009162999922409654,
+        "inter_token_seconds": [
+          0.12533449998591095,
+          0.10767719999421388,
+          0.10649350000312552,
+          0.11362769996048883,
+          0.12966889998642728,
+          0.1385205999831669,
+          0.12972279998939484
+        ],
+        "total_decode_seconds": 0.8519614998949692
+      },
+      "cached_total_seconds": 3.0089267999865115,
+      "full_context_cached_max_logit_difference": 6.198883056640625e-05,
+      "sequence_parity": true,
+      "id": "parity_delivery",
+      "task": "urgency",
+      "elapsed_seconds": 7.10185909998836
+    },
+    {
+      "full_context_tokens": [
+        515,
+        220,
+        330,
+        8966,
+        788,
+        330,
+        30267,
+        756
+      ],
+      "cached_tokens": [
+        515,
+        220,
+        330,
+        8966,
+        788,
+        330,
+        30267,
+        756
+      ],
+      "generate_tokens": [
+        515,
+        220,
+        330,
+        8966,
+        788,
+        330,
+        30267,
+        756
+      ],
+      "generate_stop_reason": "max_new_tokens",
+      "model_error": null,
+      "logit_tolerance": {
+        "atol": 0.0001,
+        "rtol": 0.0001
+      },
+      "full_context_forward_count": 8,
+      "cached_forward_count": 8,
+      "full_context_timing": {
+        "total_decode_seconds": 6.127064700005576
+      },
+      "cached_timing": {
+        "prefill_seconds": 0.0006288999575190246,
+        "ttft_seconds": 0.0006288999575190246,
+        "inter_token_seconds": [
+          0.11989170004380867,
+          0.12458239996340126,
+          0.11537680000765249,
+          0.10886440001195297,
+          0.10455519997049123,
+          0.1079475000151433,
+          0.1074215000262484
+        ],
+        "total_decode_seconds": 0.7892683999962173
+      },
+      "cached_total_seconds": 2.52225629996974,
+      "full_context_cached_max_logit_difference": 4.863739013671875e-05,
+      "sequence_parity": true,
+      "id": "parity_arabizi",
+      "task": "routing",
+      "elapsed_seconds": 6.146127299987711
+    },
+    {
+      "full_context_tokens": [
+        515,
+        220,
+        330,
+        5556,
+        2251,
+        788,
+        330,
+        9441
+      ],
+      "cached_tokens": [
+        515,
+        220,
+        330,
+        5556,
+        2251,
+        788,
+        330,
+        9441
+      ],
+      "generate_tokens": [
+        515,
+        220,
+        330,
+        5556,
+        2251,
+        788,
+        330,
+        9441
+      ],
+      "generate_stop_reason": "max_new_tokens",
+      "model_error": null,
+      "logit_tolerance": {
+        "atol": 0.0001,
+        "rtol": 0.0001
+      },
+      "full_context_forward_count": 8,
+      "cached_forward_count": 8,
+      "full_context_timing": {
+        "total_decode_seconds": 6.858076200005598
+      },
+      "cached_timing": {
+        "prefill_seconds": 0.0005519000114873052,
+        "ttft_seconds": 0.0005519000114873052,
+        "inter_token_seconds": [
+          0.10660090000601485,
+          0.12105890002567321,
+          0.11379789997590706,
+          0.11129019997315481,
+          0.10932980000507087,
+          0.11082339996937662,
+          0.10764689999632537
+        ],
+        "total_decode_seconds": 0.7810998999630101
+      },
+      "cached_total_seconds": 2.6805264000431634,
+      "full_context_cached_max_logit_difference": 4.8160552978515625e-05,
+      "sequence_parity": true,
+      "id": "parity_product",
+      "task": "urgency",
+      "elapsed_seconds": 6.9041245999978855
+    }
+  ]
+}

@@ -13,6 +13,8 @@ class DecodeConfig(BaseModel):
     max_new_tokens: int = Field(default=64, ge=1, le=64)
     eos_token_ids: tuple[int, int] = (151645, 151643)
     pad_token_id: int = 151643
+    logits_atol: float = Field(default=0.0001, gt=0)
+    logits_rtol: float = Field(default=0.0001, ge=0)
 
 
 class TokenStep(BaseModel):
@@ -30,6 +32,9 @@ class DecodeTrace:
     steps: list[TokenStep]
     forward_count: int
     stop_reason: str
+    prefill_seconds: float | None
+    ttft_seconds: float | None
+    total_decode_seconds: float
 
 
 def validate_inputs(input_ids: torch.Tensor, attention_mask: torch.Tensor) -> None:
@@ -55,14 +60,20 @@ def decode_full_context(
     steps = []
     forward_count = 0
     stop_reason = "max_new_tokens"
+    decode_started = time.perf_counter()
+    prefill_seconds = None
+    ttft_seconds = None
     with torch.inference_mode():
         for sequence in range(config.max_new_tokens):
             started = time.perf_counter()
+            position_ids = (current_mask.long().cumsum(-1) - 1).clamp_min(0)
             outputs = model(
                 input_ids=current_ids, attention_mask=current_mask,
-                use_cache=False, logits_to_keep=1,
+                position_ids=position_ids, use_cache=False, logits_to_keep=1,
             )
             forward_count += 1
+            if sequence == 0:
+                prefill_seconds = time.perf_counter() - started
             last_positions = current_mask.sum(dim=-1) - 1
             if outputs.logits.shape[1] == 1:
                 next_logits = outputs.logits[:, -1]
@@ -78,6 +89,11 @@ def decode_full_context(
                 elapsed_seconds=time.perf_counter() - started,
                 logits=next_logits[0].detach().cpu().clone(),
             ))
+            if sequence == 0:
+                ttft_seconds = time.perf_counter() - decode_started
             current_ids = torch.cat([current_ids, torch.tensor([[next_token]], dtype=current_ids.dtype)], dim=1)
             current_mask = torch.cat([current_mask, torch.ones((current_mask.shape[0], 1), dtype=current_mask.dtype)], dim=1)
-    return DecodeTrace(tokens, steps, forward_count, stop_reason)
+    return DecodeTrace(
+        tokens, steps, forward_count, stop_reason, prefill_seconds, ttft_seconds,
+        time.perf_counter() - decode_started,
+    )

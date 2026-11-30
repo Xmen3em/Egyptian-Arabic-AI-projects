@@ -39,19 +39,25 @@ def decode_cached(
 ) -> DecodeTrace:
     if input_ids.shape[0] != 1:
         raise ValueError("P2 cached decoder accepts one request at a time")
+    decode_started = time.perf_counter()
     state = prefill(model, input_ids, attention_mask)
+    prefill_seconds = time.perf_counter() - decode_started
     tokens = []
     steps = []
     stop_reason = "max_new_tokens"
     forward_count = 1
+    ttft_seconds = None
     with torch.inference_mode():
         for sequence in range(config.max_new_tokens):
             started = time.perf_counter()
             if sequence == 0:
                 logits = state.next_logits
+                elapsed_seconds = time.perf_counter() - decode_started
+                ttft_seconds = elapsed_seconds
             else:
                 logits = _next_token(model, state, tokens[-1])
                 forward_count += 1
+                elapsed_seconds = time.perf_counter() - started
             next_token = int(logits[0].argmax(dim=-1).item())
             if next_token in config.eos_token_ids:
                 stop_reason = "eos"
@@ -59,7 +65,10 @@ def decode_cached(
             tokens.append(next_token)
             steps.append(TokenStep(
                 token_id=next_token, sequence=sequence,
-                elapsed_seconds=time.perf_counter() - started,
+                elapsed_seconds=elapsed_seconds,
                 logits=logits[0].detach().cpu().clone(),
             ))
-    return DecodeTrace(tokens, steps, forward_count, stop_reason)
+    return DecodeTrace(
+        tokens, steps, forward_count, stop_reason, prefill_seconds, ttft_seconds,
+        time.perf_counter() - decode_started,
+    )

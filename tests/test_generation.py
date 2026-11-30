@@ -13,14 +13,14 @@ class PrefixModel:
         self.vocab_size = vocab_size
         self.calls = []
 
-    def __call__(self, input_ids, attention_mask, use_cache, logits_to_keep):
+    def __call__(self, input_ids, attention_mask, use_cache, logits_to_keep, position_ids=None):
         self.calls.append({
             "input_ids": input_ids.clone(), "attention_mask": attention_mask.clone(),
+            "position_ids": None if position_ids is None else position_ids.clone(),
             "use_cache": use_cache, "logits_to_keep": logits_to_keep,
         })
         logits = torch.full((input_ids.shape[0], 1, self.vocab_size), -1000.0)
         index = input_ids.shape[1] - 1 if attention_mask[0, 0].item() == 0 else len(self.calls) - 1
-        token = self.tokens[min(index, len(self.tokens) - 1)]
         token = self.tokens[min(index, len(self.tokens) - 1)]
         logits[0, 0, token] = 1000.0
         return SimpleNamespace(logits=logits, cache=None)
@@ -43,6 +43,9 @@ def test_full_context_appends_each_selected_token_and_respects_cap():
     assert all(call["logits_to_keep"] == 1 for call in model.calls)
     assert [step.sequence for step in trace.steps] == [0, 1]
     assert trace.steps[-1].logits.shape == torch.Size([151700])
+    assert trace.prefill_seconds >= 0
+    assert trace.ttft_seconds >= 0
+    assert trace.total_decode_seconds >= sum(step.elapsed_seconds for step in trace.steps)
 
 
 def test_eos_on_first_step_is_empty_and_not_visible():
@@ -70,6 +73,7 @@ def test_padding_selects_last_real_position_not_physical_last_position():
     trace = decode_full_context(model, ids, mask, DecodeConfig(max_new_tokens=1))
     assert trace.token_ids == [20]
     assert model.calls[0]["attention_mask"].tolist() == [[0, 1, 1]]
+    assert model.calls[0]["position_ids"].tolist() == [[0, 0, 1]]
 
 
 @pytest.mark.parametrize(("ids", "mask", "config"), [

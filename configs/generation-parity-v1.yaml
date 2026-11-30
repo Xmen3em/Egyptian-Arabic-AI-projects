@@ -1,0 +1,26 @@
+model_id: Qwen/Qwen2.5-0.5B-Instruct
+revision: 7ae557604adf67be50417f59c2c2f167def9a775
+dtype: float32
+device: cpu
+do_sample: false
+eos_token_id: [151645, 151643]
+seed: 42
+max_input_characters: 500
+max_prompt_tokens: 256
+max_new_tokens: 8
+attn_implementation: eager
+logits_atol: 0.0001
+logits_rtol: 0.0001
+cases:
+  - id: parity_billing
+    task: routing
+    text: الفاتورة فيها مبلغ زيادة عن المعروض.
+  - id: parity_delivery
+    task: urgency
+    text: الشحنة لسه متأخرة عن الموعد.
+  - id: parity_arabizi
+    task: routing
+    text: el shipment lessa fel branch?
+  - id: parity_product
+    task: urgency
+    text: الموبايل ده بيدعم الشريحتين؟

@@ -1,0 +1,176 @@
+from pathlib import Path
+
+from transformers.cache_utils import DynamicCache
+from transformers.models.qwen2.configuration_qwen2 import Qwen2Config
+
+from types import SimpleNamespace
+import time
+
+import pytest
+import torch
+
+from egy_ticket_serving.engine.generation import DecodeConfig
+from evaluation.check_generation_parity import (
+    GenerationParityConfig,
+    build_generation_report,
+    compare_generation_paths,
+    validate_environment,
+    validate_pinned_files,
+)
+
+class ParityStub:
+    config = Qwen2Config(
+        hidden_size=8, intermediate_size=16, num_hidden_layers=1,
+        num_attention_heads=1, num_key_value_heads=1, vocab_size=151700,
+    )
+
+    def __init__(self):
+        self.generate_kwargs = []
+
+    def __call__(self, input_ids, attention_mask, use_cache, logits_to_keep, position_ids=None, cache=None):
+        if cache is None:
+            cache = DynamicCache(config=self.config)
+        length = input_ids.shape[1]
+        cache.update(torch.zeros((1, 1, length, 8)), torch.zeros((1, 1, length, 8)), 0)
+        logits = torch.full((1, 1, 151700), -1000.0)
+        logits[0, 0, 20 if length == 2 else 151645] = 1000.0
+        return SimpleNamespace(logits=logits, cache=cache)
+
+    def generate(self, **kwargs):
+        self.generate_kwargs.append(kwargs)
+        return torch.tensor([[11, 12, 20, 151645]])
+
+
+def test_parity_runner_forwards_exact_greedy_settings_and_counts():
+    model = ParityStub()
+    result = compare_generation_paths(
+        model, torch.tensor([[11, 12]]), torch.tensor([[1, 1]]),
+        DecodeConfig(max_new_tokens=2, logits_atol=0.0001, logits_rtol=0.0001),
+    )
+    assert result["generate_tokens"] == [20]
+    assert result["generate_stop_reason"] == "eos"
+    kwargs = model.generate_kwargs[0]
+    assert kwargs["do_sample"] is False
+    assert kwargs["temperature"] is None
+    assert kwargs["top_p"] is None
+    assert kwargs["top_k"] is None
+    assert kwargs["repetition_penalty"] == 1.0
+    assert kwargs["eos_token_id"] == [151645, 151643]
+    assert kwargs["pad_token_id"] == 151643
+    assert kwargs["max_new_tokens"] == 2
+    assert result["full_context_tokens"] == result["cached_tokens"]
+    assert result["logit_tolerance"]["atol"] == 0.0001
+    assert "prefill_seconds" in result["cached_timing"]
+    assert "ttft_seconds" in result["cached_timing"]
+    assert "inter_token_seconds" in result["cached_timing"]
+    assert result["model_error"] is None
+    assert result["sequence_parity"] is True
+    assert result["logits_within_tolerance"] is True
+    assert result["cached_total_seconds"] >= result["cached_timing"]["total_decode_seconds"]
+    assert result["generate_timing"]["total_decode_seconds"] >= 0
+    assert result["rss_bytes_before"] >= 0
+    assert result["rss_bytes_after"] >= result["rss_bytes_before"]
+
+
+def test_failed_comparison_preserves_error_and_null_counts():
+    class FailedModel(ParityStub):
+        def __call__(self, **kwargs):
+            raise RuntimeError("controlled model failure")
+
+    comparison = compare_generation_paths(
+        FailedModel(), torch.tensor([[11, 12]]), torch.tensor([[1, 1]]),
+        DecodeConfig(max_new_tokens=2),
+    )
+    assert comparison["model_error"] == "RuntimeError: controlled model failure"
+    assert comparison["sequence_parity"] is None
+    assert comparison["full_context_forward_count"] is None
+    assert comparison["cached_forward_count"] is None
+
+
+def test_generation_time_is_not_included_in_cached_total():
+    class TimingStub(ParityStub):
+        def generate(self, **kwargs):
+            self.generate_kwargs.append(kwargs)
+            start = time.perf_counter()
+            while time.perf_counter() - start < 0.03:
+                pass
+            return torch.tensor([[11, 12, 20, 151645]])
+
+    comparison = compare_generation_paths(
+        TimingStub(), torch.tensor([[11, 12]]), torch.tensor([[1, 1]]),
+        DecodeConfig(max_new_tokens=2),
+    )
+    assert comparison["model_error"] is None
+    assert comparison["cached_total_seconds"] < comparison["generate_timing"]["total_decode_seconds"]
+
+
+def test_report_binds_config_prompts_environment_and_actual_tokenizer():
+    config = GenerationParityConfig.model_validate({
+        "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+        "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+        "dtype": "float32", "device": "cpu", "do_sample": False,
+        "eos_token_id": [151645, 151643], "seed": 42,
+        "max_input_characters": 500, "max_prompt_tokens": 256,
+        "max_new_tokens": 8, "attn_implementation": "eager",
+        "logits_atol": 0.0001, "logits_rtol": 0.0001,
+        "cases": [{"id": "one", "task": "routing", "text": "original synthetic ticket"}],
+    })
+    report = build_generation_report(
+        config,
+        Path("configs/generation-parity-v1.yaml"),
+        Path("configs/model-manifest.json"),
+        Path.cwd(),
+    )
+    assert report["model_manifest_sha256"]
+    assert report["config_sha256"]
+    assert report["prompt_config_sha256"]
+    assert report["environment_sha256"]
+    assert report["file_sha256"]["tokenizer.json"]
+    assert report["file_sha256"]["tokenizer_config.json"]
+    assert report["file_sha256"]["generation_config.json"]
+    assert report["file_sha256"]["config.json"]
+    assert report["routing_system_sha256"]
+    assert report["urgency_system_sha256"]
+    assert report["chat_template_sha256"]
+    assert report["seed"] == 42
+    assert report["decode_config"]["eos_token_ids"] == [151645, 151643]
+    assert report["records"] == []
+    assert "text" not in report
+
+
+def test_pinned_file_mismatch_is_rejected(tmp_path):
+    manifest = {
+        "file_sha256": {"config.json": "a" * 64},
+    }
+    actual_path = tmp_path / "config.json"
+    actual_path.write_text("{}", encoding="utf-8")
+    with pytest.raises(ValueError, match="config.json"):
+        validate_pinned_files(manifest, {"config.json": actual_path})
+
+
+def test_logit_tolerance_rejects_meaningful_difference():
+    class DifferentLogitsStub(ParityStub):
+        def __call__(self, input_ids, attention_mask, use_cache, **kwargs):
+            output = super().__call__(
+                input_ids=input_ids, attention_mask=attention_mask,
+                use_cache=use_cache, **kwargs,
+            )
+            if use_cache:
+                output.logits[0, 0, 100] += 0.01
+            return output
+
+    comparison = compare_generation_paths(
+        DifferentLogitsStub(), torch.tensor([[11, 12]]), torch.tensor([[1, 1]]),
+        DecodeConfig(max_new_tokens=2, logits_atol=0.0001, logits_rtol=0),
+    )
+    assert comparison["sequence_parity"] is True
+    assert comparison["logits_within_tolerance"] is False
+    assert comparison["full_context_cached_max_logit_difference"] == pytest.approx(0.01, abs=1e-5)
+
+
+def test_environment_mismatch_invalidates_reproducibility_claim():
+    with pytest.raises(ValueError, match="python does not match"):
+        validate_environment({
+            "python": "0.0.0",
+            "packages": {"torch": "0.0.0"},
+        })
