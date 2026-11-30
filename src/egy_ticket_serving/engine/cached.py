@@ -1,0 +1,65 @@
+"""Single-request KV prefill and one-token greedy decode."""
+
+import time
+
+import torch
+
+from egy_ticket_serving.engine.cache import CacheState, new_cache
+from egy_ticket_serving.engine.generation import DecodeConfig, DecodeTrace, TokenStep, validate_inputs
+
+
+def prefill(model, input_ids: torch.Tensor, attention_mask: torch.Tensor) -> CacheState:
+    validate_inputs(input_ids, attention_mask)
+    cache = new_cache(model)
+    position_ids = (attention_mask.long().cumsum(-1) - 1).clamp_min(0)
+    outputs = model(
+        input_ids=input_ids, attention_mask=attention_mask,
+        position_ids=position_ids, cache=cache, use_cache=True, logits_to_keep=1,
+    )
+    return CacheState(outputs.cache, attention_mask, attention_mask.sum(dim=-1) - 1, outputs.logits[:, -1])
+
+
+def _next_token(model, state: CacheState, token_id: int) -> torch.Tensor:
+    next_input = torch.tensor([[token_id]], dtype=state.attention_mask.dtype)
+    state.attention_mask = torch.cat([
+        state.attention_mask, torch.ones((state.attention_mask.shape[0], 1), dtype=state.attention_mask.dtype),
+    ], dim=1)
+    state.next_position = state.attention_mask.sum(dim=-1) - 1
+    outputs = model(
+        input_ids=next_input, attention_mask=state.attention_mask,
+        position_ids=state.next_position.unsqueeze(-1), cache=state.cache,
+        use_cache=True, logits_to_keep=1,
+    )
+    state.cache = outputs.cache
+    return outputs.logits[:, -1]
+
+
+def decode_cached(
+    model, input_ids: torch.Tensor, attention_mask: torch.Tensor, config: DecodeConfig
+) -> DecodeTrace:
+    if input_ids.shape[0] != 1:
+        raise ValueError("P2 cached decoder accepts one request at a time")
+    state = prefill(model, input_ids, attention_mask)
+    tokens = []
+    steps = []
+    stop_reason = "max_new_tokens"
+    forward_count = 1
+    with torch.inference_mode():
+        for sequence in range(config.max_new_tokens):
+            started = time.perf_counter()
+            if sequence == 0:
+                logits = state.next_logits
+            else:
+                logits = _next_token(model, state, tokens[-1])
+                forward_count += 1
+            next_token = int(logits[0].argmax(dim=-1).item())
+            if next_token in config.eos_token_ids:
+                stop_reason = "eos"
+                break
+            tokens.append(next_token)
+            steps.append(TokenStep(
+                token_id=next_token, sequence=sequence,
+                elapsed_seconds=time.perf_counter() - started,
+                logits=logits[0].detach().cpu().clone(),
+            ))
+    return DecodeTrace(tokens, steps, forward_count, stop_reason)
