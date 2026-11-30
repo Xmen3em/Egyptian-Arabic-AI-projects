@@ -1,0 +1,4 @@
+ngram_min: 1
+ngram_max: 2
+lowercase: false
+max_iter: 1000
