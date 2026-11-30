@@ -28,6 +28,10 @@ from evaluation.smoke import (
 )
 
 
+class ParityCase(SmokeCase):
+    left_pad_tokens: int = Field(default=0, ge=0, le=8)
+
+
 class GenerationParityConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -42,9 +46,11 @@ class GenerationParityConfig(BaseModel):
     max_prompt_tokens: Literal[256]
     max_new_tokens: int = Field(ge=1, le=64)
     attn_implementation: Literal["eager"]
+    pad_left: Literal[True]
+    include_eos_case: Literal[True]
     logits_atol: float = Field(gt=0)
     logits_rtol: float = Field(ge=0)
-    cases: list[SmokeCase] = Field(min_length=1, max_length=8)
+    cases: list[ParityCase] = Field(min_length=1, max_length=8)
 
 
 def _trace_timing(trace) -> dict:
@@ -75,6 +81,35 @@ def _generate_greedily(model, input_ids, attention_mask, config):
         )
 
 
+def normalize_generated_ids(generated_ids, eos_token_ids, pad_token_id):
+    first_eos = next((index for index, token in enumerate(generated_ids) if token in eos_token_ids), None)
+    if first_eos is None:
+        return list(generated_ids), "max_new_tokens"
+    if any(token != pad_token_id for token in generated_ids[first_eos + 1:]):
+        raise ValueError("generate returned non-padding content after EOS")
+    return list(generated_ids[:first_eos]), "eos"
+
+
+def validate_parity_records(records):
+    failures = [
+        record.get("id", "<unknown>") for record in records
+        if record["model_error"] is not None
+        or record["sequence_parity"] is not True
+        or record["logits_within_tolerance"] is not True
+        or (record["id"] == "parity_eos_probe" and record["generate_stop_reason"] != "eos")
+        or (record["id"] == "parity_billing_left_pad" and (
+            record.get("left_pad_tokens", 0) < 1
+            or record.get("padded_isolated_parity") is not True
+        ))
+    ]
+    if failures:
+        raise ValueError("parity gate failed: " + ", ".join(failures))
+    required = {"parity_eos_probe", "parity_billing_left_pad"}
+    missing = required - {record["id"] for record in records}
+    if missing:
+        raise ValueError("parity gate failed: missing " + ", ".join(sorted(missing)))
+
+
 def compare_generation_paths(
     model, input_ids: torch.Tensor, attention_mask: torch.Tensor, config: DecodeConfig
 ) -> dict:
@@ -95,14 +130,16 @@ def compare_generation_paths(
         generated = _generate_greedily(model, input_ids, attention_mask, config)
         generate_seconds = time.perf_counter() - generate_started
         generated_ids = generated[0][input_ids.shape[1]:].tolist()
-        visible_ids = [token for token in generated_ids if token not in config.eos_token_ids]
+        visible_ids, generate_stop_reason = normalize_generated_ids(
+            generated_ids, config.eos_token_ids, config.pad_token_id,
+        )
         difference = _max_logit_difference(full, cached)
         tolerance = comparison["logit_tolerance"]
         comparison.update({
             "full_context_tokens": full.token_ids,
             "cached_tokens": cached.token_ids,
             "generate_tokens": visible_ids,
-            "generate_stop_reason": "eos" if generated_ids and generated_ids[-1] in config.eos_token_ids else "max_new_tokens",
+            "generate_stop_reason": generate_stop_reason,
             "full_context_forward_count": full.forward_count,
             "cached_forward_count": cached.forward_count,
             "full_context_timing": _trace_timing(full),
@@ -117,7 +154,10 @@ def compare_generation_paths(
                 )
                 for first, second in zip(full.steps, cached.steps, strict=True)
             ),
-            "sequence_parity": full.token_ids == cached.token_ids == visible_ids,
+            "sequence_parity": (
+                full.token_ids == cached.token_ids == visible_ids
+                and full.stop_reason == cached.stop_reason == generate_stop_reason
+            ),
         })
     except Exception as exc:
         comparison["model_error"] = f"{type(exc).__name__}: {exc}"
@@ -125,7 +165,7 @@ def compare_generation_paths(
     return comparison
 
 
-def _file_hashes(manifest: dict, config: GenerationParityConfig) -> dict[str, str]:
+def verify_pinned_files(manifest: dict, config: GenerationParityConfig) -> dict[str, str]:
     snapshot_path = snapshot_download(
         config.model_id, revision=config.revision, local_files_only=True,
         allow_patterns=list(manifest["file_sha256"]),
@@ -183,7 +223,7 @@ def build_generation_report(
         "routing_system_sha256": sha256(ROUTING_SYSTEM.encode("utf-8")).hexdigest(),
         "urgency_system_sha256": sha256(URGENCY_SYSTEM.encode("utf-8")).hexdigest(),
         "chat_template_sha256": sha256(tokenizer.chat_template.encode("utf-8")).hexdigest(),
-        "file_sha256": _file_hashes(manifest, config),
+        "file_sha256": verify_pinned_files(manifest, config),
         "packages": {
             package: version(package)
             for package in ("torch", "transformers", "huggingface_hub", "safetensors", "psutil")
@@ -201,6 +241,18 @@ def build_generation_report(
         "timing_note": "Independent in-process paths, sequential runs without warmup; not a speedup benchmark.",
         "records": [],
     }
+
+
+def tokenize_case(tokenizer, case, decode_config, max_prompt_tokens):
+    prompt = render_prompt(tokenizer, case.task, case.text)
+    inputs = tokenizer(prompt, return_tensors="pt", add_special_tokens=False, truncation=False)
+    if case.left_pad_tokens:
+        pads = torch.full((1, case.left_pad_tokens), decode_config.pad_token_id, dtype=inputs["input_ids"].dtype)
+        inputs["input_ids"] = torch.cat([pads, inputs["input_ids"]], dim=1)
+        inputs["attention_mask"] = torch.cat([torch.zeros_like(pads), inputs["attention_mask"]], dim=1)
+    if inputs["input_ids"].shape[1] > max_prompt_tokens:
+        raise ValueError("parity prompt exceeds configured token limit")
+    return prompt, inputs
 
 
 def main() -> None:
@@ -232,25 +284,38 @@ def main() -> None:
     )
     for case in config.cases:
         torch.manual_seed(config.seed)
-        prompt = render_prompt(tokenizer, case.task, case.text)
-        inputs = tokenizer(prompt, return_tensors="pt", add_special_tokens=False, truncation=False)
-        if inputs["input_ids"].shape[1] > config.max_prompt_tokens:
-            raise ValueError("parity prompt exceeds configured token limit")
+        prompt, inputs = tokenize_case(tokenizer, case, decode_config, config.max_prompt_tokens)
         comparison = compare_generation_paths(
             model, inputs["input_ids"], inputs["attention_mask"], decode_config,
         )
         comparison.update({
-            "id": case.id, "task": case.task,
+            "id": case.id, "task": case.task, "left_pad_tokens": case.left_pad_tokens,
             "prompt_tokens": inputs["input_ids"].shape[1],
             "prompt_sha256": sha256(prompt.encode("utf-8")).hexdigest(),
         })
+        if case.left_pad_tokens:
+            _, isolated_inputs = tokenize_case(
+                tokenizer, case.model_copy(update={"left_pad_tokens": 0}), decode_config, config.max_prompt_tokens,
+            )
+            isolated = compare_generation_paths(
+                model, isolated_inputs["input_ids"], isolated_inputs["attention_mask"], decode_config,
+            )
+            comparison["isolated_comparison"] = {
+                "tokens": isolated["full_context_tokens"],
+                "stop_reason": isolated["generate_stop_reason"],
+                "model_error": isolated["model_error"],
+            }
+            comparison["padded_isolated_parity"] = (
+                comparison["full_context_tokens"] == isolated["full_context_tokens"]
+                and comparison["generate_stop_reason"] == isolated["generate_stop_reason"]
+            )
         report["records"].append(comparison)
         print(f"{case.id}: parity={comparison['sequence_parity']} error={comparison['model_error']}", flush=True)
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     parity = sum(record["sequence_parity"] is True for record in report["records"])
     print(f"cases={len(report['records'])} parity={parity}")
     print(f"report written: {args.output}")
-
+    validate_parity_records(report["records"])
 
 if __name__ == "__main__":
     main()

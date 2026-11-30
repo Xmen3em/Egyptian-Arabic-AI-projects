@@ -30,6 +30,23 @@ def parse_sse(response_text: str) -> list[dict]:
     return events
 
 
+def validate_stream_events(events: list[dict]) -> None:
+    terminal = [event for event in events if event["event"] in {"completed", "cancelled", "error"}]
+    if len(terminal) != 1:
+        raise RuntimeError("stream must contain exactly one terminal event")
+    token_events = [event["data"] for event in events if event["event"] == "token"]
+    sequences = [event["sequence"] for event in token_events]
+    if sequences != sorted(sequences) or len(sequences) != len(set(sequences)):
+        raise RuntimeError("stream token sequences are not strictly increasing")
+    if any(event.get("token_id") is None for event in token_events):
+        raise RuntimeError("token event is missing token ID")
+    if terminal[0]["event"] == "completed":
+        raw_text = terminal[0]["data"].get("raw_text", "")
+        streamed_text = "".join(event.get("text", "") for event in token_events)
+        if streamed_text != raw_text:
+            raise RuntimeError("stream deltas do not reconstruct raw text")
+
+
 def run_streaming_smoke(output_path: Path) -> dict:
     worker = load_runtime_worker(Path("configs/runtime-v1.yaml"))
     worker.start()
@@ -44,6 +61,19 @@ def run_streaming_smoke(output_path: Path) -> dict:
     terminal = [event for event in events if event["event"] in {"completed", "cancelled", "error"}]
     if len(terminal) != 1 or response.status_code != 200:
         raise RuntimeError("stream must have HTTP 200 and exactly one terminal event")
+    try:
+        validate_stream_events(events)
+    except RuntimeError:
+        failed_report = {
+            "kind": "failed_local_real_model_sse_smoke",
+            "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+            "input_sha256": sha256(CASE["text"].encode("utf-8")).hexdigest(),
+            "health": health.json(), "readiness": ready.json(),
+            "events": events,
+            "error": "stream event validation failed",
+        }
+        output_path.write_text(json.dumps(failed_report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        raise
     report = {
         "kind": "local_real_model_sse_smoke_not_benchmark",
         "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
@@ -67,7 +97,7 @@ def main():
     args = parser.parse_args()
     report = run_streaming_smoke(args.output)
     terminal = report["events"][-1]
-    print(f"events={len(report['events'])} terminal={terminal['event']} valid_json={terminal['data']['valid_json']}")
+    print(f"events={len(report['events'])} terminal={terminal['event']} valid_json={terminal['data'].get('valid_json')}")
     print(f"report written: {args.output}")
 
 

@@ -9,12 +9,15 @@ import time
 import pytest
 import torch
 
-from egy_ticket_serving.engine.generation import DecodeConfig
+from egy_ticket_serving.engine.cached import decode_cached
+from egy_ticket_serving.engine.generation import DecodeConfig, decode_full_context
 from evaluation.check_generation_parity import (
     GenerationParityConfig,
     build_generation_report,
     compare_generation_paths,
+    normalize_generated_ids,
     validate_environment,
+    validate_parity_records,
     validate_pinned_files,
 )
 
@@ -112,6 +115,7 @@ def test_report_binds_config_prompts_environment_and_actual_tokenizer():
         "eos_token_id": [151645, 151643], "seed": 42,
         "max_input_characters": 500, "max_prompt_tokens": 256,
         "max_new_tokens": 8, "attn_implementation": "eager",
+        "pad_left": True, "include_eos_case": True,
         "logits_atol": 0.0001, "logits_rtol": 0.0001,
         "cases": [{"id": "one", "task": "routing", "text": "original synthetic ticket"}],
     })
@@ -166,6 +170,46 @@ def test_logit_tolerance_rejects_meaningful_difference():
     assert comparison["sequence_parity"] is True
     assert comparison["logits_within_tolerance"] is False
     assert comparison["full_context_cached_max_logit_difference"] == pytest.approx(0.01, abs=1e-5)
+
+
+def test_eos_normalization_keeps_only_tokens_before_first_eos():
+    visible, stop = normalize_generated_ids([20, 151645, 151643], (151645, 151643), 151643)
+    assert visible == [20]
+    assert stop == "eos"
+    with pytest.raises(ValueError, match="after EOS"):
+        normalize_generated_ids([20, 151645, 21], (151645, 151643), 151645)
+
+
+def test_parity_gate_rejects_errors_mismatches_and_logit_violations():
+    base = {"id": "ordinary_case", "model_error": None, "sequence_parity": True, "logits_within_tolerance": True}
+    validate_parity_records([
+        base | {"id": "parity_eos_probe", "generate_stop_reason": "eos"},
+        base | {"id": "parity_billing_left_pad", "left_pad_tokens": 3, "padded_isolated_parity": True},
+    ])
+    for field, failure in (
+        ("model_error", "RuntimeError: forward failed"),
+        ("sequence_parity", False),
+        ("logits_within_tolerance", False),
+        ("sequence_parity", None),
+    ):
+        with pytest.raises(ValueError, match="parity gate failed"):
+            validate_parity_records([base | {field: failure}])
+
+
+def test_required_eos_and_padding_evidence_is_enforced():
+    base = {"model_error": None, "sequence_parity": True, "logits_within_tolerance": True}
+    with pytest.raises(ValueError, match="parity_eos_probe"):
+        validate_parity_records([
+            base | {"id": "parity_eos_probe", "generate_stop_reason": "max_new_tokens"},
+        ])
+    with pytest.raises(ValueError, match="parity_billing_left_pad"):
+        validate_parity_records([
+            base | {"id": "parity_billing_left_pad", "left_pad_tokens": 0},
+        ])
+    validate_parity_records([
+        base | {"id": "parity_eos_probe", "generate_stop_reason": "eos"},
+        base | {"id": "parity_billing_left_pad", "left_pad_tokens": 3, "padded_isolated_parity": True},
+    ])
 
 
 def test_environment_mismatch_invalidates_reproducibility_claim():

@@ -53,6 +53,8 @@ def validate_inputs(input_ids: torch.Tensor, attention_mask: torch.Tensor) -> No
 def decode_full_context(
     model, input_ids: torch.Tensor, attention_mask: torch.Tensor, config: DecodeConfig
 ) -> DecodeTrace:
+    if input_ids.shape[0] != 1:
+        raise ValueError("P2 full-context decoder accepts one request at a time")
     validate_inputs(input_ids, attention_mask)
     current_ids = input_ids
     current_mask = attention_mask

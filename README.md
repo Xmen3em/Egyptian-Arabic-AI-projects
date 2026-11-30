@@ -31,7 +31,7 @@ The lock is generated for Python 3.12 and pins the model-serving candidate stack
 
 ## P2 generation and local streaming
 
-Four original development prompts matched full-context, KV-cached, and Transformers `generate` token sequences exactly under the pinned CPU FP32 configuration. This is a small correctness comparison, not a quality or speed benchmark. [Generation results](docs/generation-results.md) include actual timings, numerical tolerance, and superseded timing evidence.
+Six original development prompts matched full-context, KV-cached, and Transformers `generate` token sequences exactly under the pinned CPU FP32 configuration. The set includes a real left-padded case and a synthetic EOS probe; the padded case matched its isolated run and the EOS probe stopped on EOS. This is a small correctness comparison, not a quality or speed benchmark. [Generation results](docs/generation-results.md) include actual timings, numerical tolerance, and superseded timing evidence.
 
 The local FastAPI service accepts one explicit task (`routing` or `urgency`) with `adapter_id=base`; other adapters are rejected before generation. One worker owns model/cache state, with a bounded pending queue and cancellation between model forwards. Prompt logging is disabled. SSE completion distinguishes invalid model JSON from a model/transport error.
 
@@ -42,7 +42,7 @@ The local FastAPI service accepts one explicit task (`routing` or `urgency`) wit
 The server binds `127.0.0.1:8000` with one Uvicorn worker and loads the pinned model from the local Hugging Face cache. Use synthetic tickets only; do not enter customer, order, or payment data. `POST /v1/triage:stream` accepts `request_id?`, `text`, `task`, `adapter_id`, `max_output_tokens`, and `policy_version`. `POST /v1/requests/{request_id}:cancel` requests cancellation. `/healthz`, `/readyz`, and `/v1/versions` expose service metadata.
 
 ```powershell
-.venv\Scripts\python -m evaluation.check_generation_parity --config configs/generation-parity-v1.yaml --output artifacts/public/generation-parity-v3.json
+.venv\Scripts\python -m evaluation.check_generation_parity --config configs/generation-parity-v1.yaml --output artifacts/public/generation-parity-v4.json
 .venv\Scripts\python -m evaluation.check_streaming --output artifacts/public/streaming-real-smoke-v1.json
 ```
 

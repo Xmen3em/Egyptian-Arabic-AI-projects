@@ -29,7 +29,7 @@
       "data": {
         "event": "prefill_started",
         "request_id": "real_smoke",
-        "queue_seconds": 0.0007036000024527311
+        "queue_seconds": 0.00037679995875805616
       }
     },
     {
@@ -117,14 +117,14 @@
       "data": {
         "event": "completed",
         "request_id": "real_smoke",
-        "raw_text": "{\n  \"route\": \"OTHER\",",
+        "raw_text": "{\n  \"route\": \"OTHER\",\n",
         "valid_json": false,
         "generated_tokens": 8,
         "stop_reason": "max_new_tokens",
-        "queue_seconds": 0.0006997999735176563,
-        "prefill_seconds": 1.2241199999116361,
-        "ttft_seconds": 1.2251190999522805,
-        "total_seconds": 2.3647396999876946
+        "queue_seconds": 0.000372899929061532,
+        "prefill_seconds": 0.5008287000237033,
+        "ttft_seconds": 0.5008361000800505,
+        "total_seconds": 1.1944953000638634
       }
     }
   ],

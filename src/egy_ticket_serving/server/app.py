@@ -14,19 +14,12 @@ import yaml
 
 from egy_ticket_serving.contracts.api import AdmissionError, RuntimeConfig, TriageRequest, encode_sse
 from egy_ticket_serving.server.worker import GenerationWorker
-from evaluation.smoke import preflight_smoke, render_prompt
+from evaluation.check_generation_parity import GenerationParityConfig
+from evaluation.smoke import preflight_smoke
 
 
 MODEL_ID = "Qwen/Qwen2.5-0.5B-Instruct"
 MODEL_REVISION = "7ae557604adf67be50417f59c2c2f167def9a775"
-
-
-def tokenize_request(tokenizer, request: TriageRequest, max_prompt_tokens: int):
-    prompt = render_prompt(tokenizer, request.task, request.text)
-    tensors = tokenizer(prompt, return_tensors="pt", add_special_tokens=False, truncation=False)
-    if tensors["input_ids"].shape[1] > max_prompt_tokens:
-        raise AdmissionError("prompt_too_long", "prompt exceeds 256 tokens")
-    return tensors
 
 
 def create_app(worker: GenerationWorker) -> FastAPI:
@@ -34,7 +27,6 @@ def create_app(worker: GenerationWorker) -> FastAPI:
         yaml.safe_load(Path("configs/runtime-v1.yaml").read_text(encoding="utf-8"))
     ).model_dump()
     model = worker.model
-    tokenizer = worker.tokenizer
 
     @asynccontextmanager
     async def lifespan(app):
@@ -47,7 +39,6 @@ def create_app(worker: GenerationWorker) -> FastAPI:
     app = FastAPI(title="Egy Ticket Serving", version="0.1.0", lifespan=lifespan)
     app.state.worker = worker
     app.state.model = model
-    app.state.tokenizer = tokenizer
     app.state.runtime = runtime
 
     @app.exception_handler(RequestValidationError)
@@ -91,8 +82,7 @@ def create_app(worker: GenerationWorker) -> FastAPI:
     @app.post("/v1/triage:stream")
     async def stream(triage: TriageRequest, request: Request):
         try:
-            tensors = tokenize_request(app.state.tokenizer, triage, runtime["max_prompt_tokens"])
-            request_id = app.state.worker.submit(triage, tensors)
+            request_id = app.state.worker.submit(triage)
         except AdmissionError as exc:
             status = {"duplicate_request_id": 409, "queue_full": 429, "worker_stopped": 503, "prompt_too_long": 422}[exc.code]
             return JSONResponse(status_code=status, content={"error": {
@@ -120,7 +110,13 @@ def load_runtime_worker(runtime_path: Path) -> GenerationWorker:
     root = runtime_path.parent
     model_config = yaml.safe_load((root / "model-candidate.yaml").read_text(encoding="utf-8"))
     model_config["revision"] = MODEL_REVISION
-    preflight_smoke(model_config, root / "model-manifest.json")
+    from evaluation.check_generation_parity import verify_pinned_files
+
+    parity_config = GenerationParityConfig.model_validate(
+        yaml.safe_load((root / "generation-parity-v1.yaml").read_text(encoding="utf-8"))
+    )
+    manifest = preflight_smoke(parity_config.model_dump(), root / "model-manifest.json")
+    verify_pinned_files(manifest, parity_config)
     tokenizer = AutoTokenizer.from_pretrained(
         MODEL_ID, revision=MODEL_REVISION, trust_remote_code=False, local_files_only=True,
     )
@@ -128,7 +124,7 @@ def load_runtime_worker(runtime_path: Path) -> GenerationWorker:
         MODEL_ID, revision=MODEL_REVISION, dtype=torch.float32,
         trust_remote_code=False, local_files_only=True, attn_implementation="eager",
     ).to("cpu").eval()
-    return GenerationWorker(model, tokenizer, runtime["queue_capacity"])
+    return GenerationWorker(model, tokenizer, runtime["queue_capacity"], runtime["max_prompt_tokens"])
 
 
 def main():

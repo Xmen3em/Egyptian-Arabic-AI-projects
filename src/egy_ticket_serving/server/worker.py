@@ -15,6 +15,10 @@ from egy_ticket_serving.engine.generation import DecodeConfig, TokenStep
 TERMINAL_EVENTS = {"completed", "cancelled", "error"}
 
 
+class WorkerStoppedError(RuntimeError):
+    pass
+
+
 @dataclass
 class RequestState:
     request: TriageRequest
@@ -27,13 +31,59 @@ class RequestState:
     terminal: bool = False
     cleaned_at: float | None = None
     response: StreamEvent | None = None
+    closed: threading.Event = field(default_factory=threading.Event)
+    drained: threading.Event = field(default_factory=threading.Event)
+    settled: threading.Event = field(default_factory=threading.Event)
+    reader_started: threading.Event = field(default_factory=threading.Event)
+
+
+class TokenTextDecoder:
+    """Delay one token so text is never sliced from a changing decoded prefix."""
+
+    def __init__(self, tokenizer):
+        self.tokenizer = tokenizer
+        self.token_ids = []
+        self.emitted_text = ""
+
+    def decode(self, step: TokenStep) -> tuple[int, int, str] | None:
+        if not self.token_ids:
+            self.token_ids.append(step.token_id)
+            return None
+        previous_id = self.token_ids[-1]
+        previous_sequence = len(self.token_ids) - 1
+        self.token_ids.append(step.token_id)
+        prefix = self.tokenizer.decode(self.token_ids[:-1], skip_special_tokens=False)
+        if prefix.endswith("�"):
+            return previous_id, previous_sequence, ""
+        if not prefix.startswith(self.emitted_text):
+            raise ValueError("decoded token prefix is not append-only")
+        delta = prefix[len(self.emitted_text):]
+        self.emitted_text = prefix
+        return previous_id, previous_sequence, delta
+
+    def finish(self) -> tuple[str, tuple[int, int, str] | None]:
+        raw_text = self.tokenizer.decode(self.token_ids, skip_special_tokens=False)
+        if not raw_text.startswith(self.emitted_text):
+            raise ValueError("decoded token prefix is not append-only")
+        if not self.token_ids:
+            return raw_text, None
+        final_delta = raw_text[len(self.emitted_text):]
+        return raw_text, (self.token_ids[-1], len(self.token_ids) - 1, final_delta)
+
+
+def tokenize_request(tokenizer, request: TriageRequest, max_prompt_tokens: int):
+    prompt = render_prompt(tokenizer, request.task, request.text)
+    tensors = tokenizer(prompt, return_tensors="pt", add_special_tokens=False, truncation=False)
+    if tensors["input_ids"].shape[1] > max_prompt_tokens:
+        raise AdmissionError("prompt_too_long", f"prompt exceeds {max_prompt_tokens} tokens")
+    return tensors
 
 
 class GenerationWorker:
-    def __init__(self, model, tokenizer, queue_capacity=32):
+    def __init__(self, model, tokenizer, queue_capacity=32, max_prompt_tokens=256):
         self.model = model
         self.tokenizer = tokenizer
-        self.queue_capacity = queue_capacity
+        self.max_prompt_tokens = max_prompt_tokens
         self._pending = queue.Queue(maxsize=queue_capacity)
         self._requests = {}
         self._lock = threading.RLock()
@@ -43,21 +93,26 @@ class GenerationWorker:
 
     @property
     def is_alive(self):
-        return self._thread is not None and self._thread.is_alive()
+        with self._lock:
+            return not self._stopping and self._thread is not None and self._thread.is_alive()
 
     def start(self):
         with self._lock:
             if self._stopping:
                 raise AdmissionError("worker_stopped", "worker is shutting down")
+            if self._thread is not None and not self._thread.is_alive():
+                self._stopping = True
+                raise AdmissionError("worker_stopped", "model worker stopped; restart the service")
             if self._thread is None:
                 self._thread = threading.Thread(target=self._run, name="generation-worker", daemon=True)
                 self._thread.start()
 
     @property
     def active_request_id(self):
-        return self._active_request_id
+        with self._lock:
+            return self._active_request_id
 
-    def submit(self, request: TriageRequest, tensors=None) -> str:
+    def submit(self, request: TriageRequest) -> str:
         request_id = request.request_id or uuid4().hex
         with self._lock:
             if self._stopping:
@@ -69,14 +124,11 @@ class GenerationWorker:
             }
             if request_id in self._requests:
                 raise AdmissionError("duplicate_request_id", "duplicate active request ID")
-            if tensors is None:
-                prompt = render_prompt(self.tokenizer, request.task, request.text)
-                tensors = self.tokenizer(
-                    prompt, return_tensors="pt", add_special_tokens=False, truncation=False,
-                )
-            state = RequestState(request, tensors["input_ids"], tensors["attention_mask"])
-            state.events.put(StreamEvent(event="accepted", request_id=request_id))
+            tensors = tokenize_request(self.tokenizer, request, self.max_prompt_tokens)
+            normalized_request = request.model_copy(update={"request_id": request_id})
+            state = RequestState(normalized_request, tensors["input_ids"], tensors["attention_mask"])
             self._requests[request_id] = state
+            state.events.put(StreamEvent(event="accepted", request_id=request_id))
             try:
                 self._pending.put_nowait(request_id)
             except queue.Full:
@@ -92,9 +144,7 @@ class GenerationWorker:
                 return False
             state.cancelled.set()
             if state.started_at is None:
-                state.terminal = True
-                state.response = StreamEvent(event="cancelled", request_id=request_id)
-                state.events.put(state.response)
+                self._settle(state, None)
         return True
 
     def events(self, request_id: str):
@@ -102,37 +152,67 @@ class GenerationWorker:
             if request_id not in self._requests:
                 raise KeyError(request_id)
             state = self._requests[request_id]
-        while True:
-            event = state.events.get()
-            yield event
-            if event.event in TERMINAL_EVENTS:
-                return
+            if not state.closed.is_set():
+                state.reader_started.set()
+        try:
+            while not state.closed.is_set():
+                event = state.events.get()
+                if event is None or state.closed.is_set():
+                    return
+                yield event
+                if event.event in TERMINAL_EVENTS:
+                    return
+        finally:
+            self.cancel(request_id)
+            state.drained.set()
 
     def close_stream(self, request_id: str):
-        self.cancel(request_id)
         with self._lock:
             state = self._requests.get(request_id)
             if state is None:
                 return
-            state.terminal = True
+            state.closed.set()
+            if not state.reader_started.is_set():
+                state.drained.set()
+            state.events.put(None)
+        self.cancel(request_id)
+        if state.reader_started.is_set() and not state.drained.is_set():
+            state.drained.wait(timeout=0.1)
+        self._release(state)
+
+    def _release(self, state):
+        with self._lock:
             state.cleaned_at = time.perf_counter()
-            state.input_ids = None
-            state.attention_mask = None
+            if state.terminal:
+                state.input_ids = None
+                state.attention_mask = None
+            while not state.events.empty():
+                state.events.get_nowait()
 
     def _emit(self, state, event):
         with self._lock:
-            if state.terminal:
-                return
-            state.events.put(event)
+            if not state.terminal and not state.closed.is_set():
+                state.events.put(event)
 
     def _run(self):
+        try:
+            self._serve_requests()
+        except Exception as exc:
+            with self._lock:
+                self._stopping = True
+                self._active_request_id = None
+                states = list(self._requests.values())
+            for state in states:
+                self._settle(state, WorkerStoppedError(str(exc)))
+
+    def _serve_requests(self):
         while True:
             request_id = self._pending.get()
             if request_id is None:
                 return
             with self._lock:
                 state = self._requests.get(request_id)
-                if state is None or state.cleaned_at is not None or state.terminal:
+                if state is None or state.closed.is_set() or state.terminal:
                     self._pending.task_done()
                     continue
                 self._active_request_id = request_id
@@ -145,7 +225,8 @@ class GenerationWorker:
             finally:
                 state.input_ids = None
                 state.attention_mask = None
-                self._active_request_id = None
+                with self._lock:
+                    self._active_request_id = None
                 self._pending.task_done()
             self._settle(state, error)
 
@@ -155,15 +236,18 @@ class GenerationWorker:
             event="prefill_started", request_id=request_id,
             queue_seconds=time.perf_counter() - state.accepted_at,
         ))
-        text_parts = []
+        text_decoder = TokenTextDecoder(self.tokenizer)
+
+        def emit_text(token_id: int, sequence: int, text: str):
+            self._emit(state, StreamEvent(
+                event="token", request_id=request_id, token_id=token_id,
+                text=text, sequence=sequence,
+            ))
 
         def emit_token(step: TokenStep):
-            text = self.tokenizer.decode([step.token_id], skip_special_tokens=True)
-            text_parts.append(text)
-            self._emit(state, StreamEvent(
-                event="token", request_id=request_id, token_id=step.token_id,
-                text=text, sequence=step.sequence,
-            ))
+            delta = text_decoder.decode(step)
+            if delta is not None:
+                emit_text(*delta)
 
         trace = decode_cached(
             self.model, state.input_ids, state.attention_mask,
@@ -172,11 +256,12 @@ class GenerationWorker:
         )
         if trace.stop_reason == "cancelled" or state.cancelled.is_set():
             return
-        raw_text = "".join(text_parts).strip()
-        if state.cancelled.is_set():
-            return
+        raw_text, final_delta = text_decoder.finish()
+        if final_delta is not None:
+            emit_text(*final_delta)
         try:
-            parsed = parse_routing(raw_text) if state.request.task == "routing" else parse_urgency(raw_text)
+            stripped_text = raw_text.strip()
+            parsed = parse_routing(stripped_text) if state.request.task == "routing" else parse_urgency(stripped_text)
             valid_json = True
         except ValueError:
             parsed = None
@@ -195,29 +280,35 @@ class GenerationWorker:
                 return
             state.terminal = True
             if error is not None:
+                error_code = "worker_stopped" if isinstance(error, WorkerStoppedError) else "model_error"
                 state.response = StreamEvent(
                     event="error", request_id=state.request.request_id,
-                    error_code="model_error", message=f"{type(error).__name__}: {error}",
+                    error_code=error_code, message=f"{type(error).__name__}: {error}",
                 )
-            elif state.cancelled.is_set():
+            elif state.cancelled.is_set() or state.closed.is_set():
                 state.response = StreamEvent(event="cancelled", request_id=state.request.request_id)
             elif state.response is None:
                 state.response = StreamEvent(
                     event="error", request_id=state.request.request_id,
                     error_code="model_error", message="generation ended without a response",
                 )
-            state.events.put(state.response)
+            state.settled.set()
+            if not state.closed.is_set():
+                state.events.put(state.response)
 
     def close(self):
         with self._lock:
-            if self._stopping:
-                return
             self._stopping = True
             states = list(self._requests.values())
         for state in states:
+            state.closed.set()
+            state.events.put(None)
             self.cancel(state.request.request_id)
-        if self._thread is not None:
-            self._pending.put(None)
+        if self._thread is not None and self._thread.is_alive():
+            self._pending.put(None, timeout=10)
             self._thread.join(timeout=10)
             if self._thread.is_alive():
                 raise RuntimeError("generation worker did not stop")
+        for state in states:
+            self._release(state)
+            state.drained.set()

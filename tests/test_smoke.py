@@ -84,7 +84,7 @@ def test_changed_model_revision_fails_preflight(tmp_path):
         "revision": "b" * 40,
         "dtype": "float32", "device": "cpu", "do_sample": False,
         "eos_token_id": [151645, 151643], "trust_remote_code": False,
-        "file_sha256": {name: "a" * 64 for name in ("config.json", "generation_config.json", "tokenizer_config.json", "tokenizer.json")},
+        "file_sha256": {name: "a" * 64 for name in ("config.json", "generation_config.json", "tokenizer_config.json", "tokenizer.json", "model.safetensors")},
     }
     manifest_path = tmp_path / "manifest.json"
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
@@ -102,7 +102,7 @@ def test_non_sha_revision_fails_preflight(tmp_path):
         "revision": "z" * 40,
         "dtype": "float32", "device": "cpu", "do_sample": False,
         "eos_token_id": [151645, 151643], "trust_remote_code": False,
-        "file_sha256": {name: "a" * 64 for name in ("config.json", "generation_config.json", "tokenizer_config.json", "tokenizer.json")},
+        "file_sha256": {name: "a" * 64 for name in ("config.json", "generation_config.json", "tokenizer_config.json", "tokenizer.json", "model.safetensors")},
     }), encoding="utf-8")
     with pytest.raises(ValueError, match="revision"):
         preflight_smoke(config() | {"revision": "z" * 40}, manifest_path)

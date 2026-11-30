@@ -49,10 +49,10 @@ Run the generation correctness tests and the pinned-model comparison:
 
 ```powershell
 .venv\Scripts\python -m pytest tests/test_generation.py tests/test_cached_generation.py tests/test_generation_parity.py -v
-.venv\Scripts\python -m evaluation.check_generation_parity --config configs/generation-parity-v1.yaml --output artifacts/public/generation-parity-v3.json
+.venv\Scripts\python -m evaluation.check_generation_parity --config configs/generation-parity-v1.yaml --output artifacts/public/generation-parity-v4.json
 ```
 
-The comparison uses the existing local pinned model snapshot, unchanged P0 zero-shot prompts, and original synthetic development cases. It verifies file/prompt/template hashes and environment identity. Four cases matched exact token sequences; its single-run timings are not a speed benchmark. See [generation results](generation-results.md).
+The comparison uses the existing local pinned model snapshot, unchanged P0 zero-shot prompts, and original synthetic development cases. It verifies file/prompt/template hashes, environment identity, and the actual `model.safetensors` bytes. Six cases matched exact token sequences, including one real left-padded case and one EOS probe; its single-run timings are not a speed benchmark. See [generation results](generation-results.md).
 
 Exercise the actual FastAPI SSE service with the pinned model, without opening a network listener:
 

@@ -21,15 +21,21 @@ def test_evidence_links_resolve_to_existing_local_artifacts():
 
 
 def test_real_model_parity_documentation_matches_preserved_artifact():
-    report = json.loads((ROOT / "artifacts/public/generation-parity-v3.json").read_text(encoding="utf-8"))
+    report = json.loads((ROOT / "artifacts/public/generation-parity-v4.json").read_text(encoding="utf-8"))
     results = document("generation-results.md")
-    assert len(report["records"]) == 4
-    assert all(record["sequence_parity"] for record in report["records"])
-    assert all(record["logits_within_tolerance"] for record in report["records"])
-    assert "4 / 4 exact token-sequence matches" in results
+    records = report["records"]
+    assert len(records) == 6
+    assert all(record["sequence_parity"] for record in records)
+    assert all(record["logits_within_tolerance"] for record in records)
+    eos_record = next(record for record in records if record["id"] == "parity_eos_probe")
+    padded_record = next(record for record in records if record["id"] == "parity_billing_left_pad")
+    assert eos_record["generate_stop_reason"] == "eos"
+    assert padded_record["left_pad_tokens"] == 3
+    assert padded_record["padded_isolated_parity"] is True
+    assert "6 / 6 exact token-sequence and stop-reason matches" in results
     assert "0.00006198883056640625" in results
     assert (ROOT / "artifacts/public/generation-parity-v1-timing-invalid.json").exists()
-    assert "invalid" in document("generation-results.md")
+    assert "invalid" in results
 
 
 def test_streaming_evidence_has_real_model_events_and_queue_cancellation_contract():
@@ -39,9 +45,12 @@ def test_streaming_evidence_has_real_model_events_and_queue_cancellation_contrac
     assert "text" not in report["request"]
     assert [event["event"] for event in events[:2]] == ["accepted", "prefill_started"]
     assert sum(event["event"] == "token" for event in events) == 8
+    token_data = [event["data"] for event in events if event["event"] == "token"]
+    assert [event["sequence"] for event in token_data] == list(range(8))
     terminal = [event for event in events if event["event"] in {"completed", "cancelled", "error"}]
     assert len(terminal) == 1
     assert terminal[0]["data"]["valid_json"] is False
+    assert "".join(event["text"] for event in token_data) == terminal[0]["data"]["raw_text"]
     runtime = yaml.safe_load((ROOT / "configs/runtime-v1.yaml").read_text(encoding="utf-8"))
     assert runtime["active_slots"] == 1
     assert runtime["max_prompt_tokens"] == 256

@@ -4,10 +4,11 @@ import pytest
 import torch
 from transformers.cache_utils import DynamicCache
 from transformers.models.qwen2.configuration_qwen2 import Qwen2Config
+from transformers.models.qwen2.modeling_qwen2 import Qwen2ForCausalLM
 
 from egy_ticket_serving.engine.cache import select_cache_rows
 from egy_ticket_serving.engine.cached import decode_cached, prefill
-from egy_ticket_serving.engine.generation import DecodeConfig
+from egy_ticket_serving.engine.generation import DecodeConfig, decode_full_context
 
 
 class TinyConfig(Qwen2Config):
@@ -30,19 +31,13 @@ class CachedStub:
             "input_ids": input_ids.clone(), "attention_mask": attention_mask.clone(),
             "position_ids": position_ids.clone(), "cache": cache,
             "use_cache": use_cache, "logits_to_keep": logits_to_keep,
+            "inference_mode": torch.is_inference_mode_enabled(),
         })
-        if input_ids.shape[1] > 1:
-            cache.update(
-                torch.zeros((input_ids.shape[0], 1, input_ids.shape[1], 8)),
-                torch.zeros((input_ids.shape[0], 1, input_ids.shape[1], 8)),
-                0,
-            )
-        else:
-            cache.update(
-                torch.zeros((input_ids.shape[0], 1, 1, 8)),
-                torch.zeros((input_ids.shape[0], 1, 1, 8)),
-                0,
-            )
+        length = input_ids.shape[1]
+        cache.update(
+            torch.zeros((input_ids.shape[0], 1, length, 8)),
+            torch.zeros((input_ids.shape[0], 1, length, 8)), 0,
+        )
         logits = torch.full((input_ids.shape[0], 1, 151700), -1000.0)
         token = self.tokens[min(len(self.calls) - 1, len(self.tokens) - 1)]
         logits[0, 0, token] = 1000.0
@@ -57,6 +52,7 @@ def test_prefill_uses_dynamic_cache_and_logical_positions():
     assert model.calls[0]["position_ids"].tolist() == [[0, 0, 0, 1]]
     assert model.calls[0]["input_ids"].shape == (1, 4)
     assert state.next_position.tolist() == [1]
+    assert model.calls[0]["inference_mode"] is True
 
 
 def test_cached_decode_appends_real_mask_and_position_not_physical_length():
@@ -76,14 +72,50 @@ def test_cached_decode_appends_real_mask_and_position_not_physical_length():
     assert trace.total_decode_seconds >= trace.ttft_seconds
 
 
-def test_left_padded_and_unpadded_stub_decode_match():
-    padded = CachedStub()
-    isolated = CachedStub()
-    left = decode_cached(padded, torch.tensor([[151643, 151643, 11, 12]]), torch.tensor([[0, 0, 1, 1]]), DecodeConfig(max_new_tokens=2))
-    plain = decode_cached(isolated, torch.tensor([[11, 12]]), torch.tensor([[1, 1]]), DecodeConfig(max_new_tokens=2))
-    assert left.token_ids == plain.token_ids
-    assert padded.calls[0]["position_ids"].tolist() == [[0, 0, 0, 1]]
-    assert isolated.calls[0]["position_ids"].tolist() == [[0, 1]]
+def test_real_small_qwen_padded_and_isolated_decoders_match():
+    torch.manual_seed(42)
+    model = Qwen2ForCausalLM(Qwen2Config(
+        hidden_size=16, intermediate_size=32, num_hidden_layers=2,
+        num_attention_heads=2, num_key_value_heads=2, vocab_size=200,
+        max_position_embeddings=64,
+    )).eval()
+    padded_ids = torch.tensor([[3, 3, 11, 12]])
+    padded_mask = torch.tensor([[0, 0, 1, 1]])
+    isolated_ids = torch.tensor([[11, 12]])
+    isolated_mask = torch.ones_like(isolated_ids)
+    for decoder in (decode_cached, decode_full_context):
+        padded = decoder(model, padded_ids, padded_mask, DecodeConfig(max_new_tokens=2, pad_token_id=3))
+        isolated = decoder(model, isolated_ids, isolated_mask, DecodeConfig(max_new_tokens=2, pad_token_id=3))
+        assert padded.token_ids == isolated.token_ids
+        assert torch.allclose(padded.steps[0].logits, isolated.steps[0].logits, atol=1e-5, rtol=1e-5)
+
+
+def test_full_context_unequal_padding_preserves_last_real_logits():
+    model = Qwen2ForCausalLM(Qwen2Config(
+        hidden_size=16, intermediate_size=32, num_hidden_layers=1,
+        num_attention_heads=2, num_key_value_heads=2, vocab_size=200,
+        max_position_embeddings=64,
+    )).eval()
+    padded = decode_full_context(
+        model, torch.tensor([[3, 11, 12]]), torch.tensor([[0, 1, 1]]),
+        DecodeConfig(max_new_tokens=1, pad_token_id=3),
+    )
+    isolated = decode_full_context(
+        model, torch.tensor([[11, 12]]), torch.ones((1, 2), dtype=torch.long),
+        DecodeConfig(max_new_tokens=1, pad_token_id=3),
+    )
+    other_padded = decode_full_context(
+        model, torch.tensor([[3, 3, 13, 14]]), torch.tensor([[0, 0, 1, 1]]),
+        DecodeConfig(max_new_tokens=1, pad_token_id=3),
+    )
+    other_isolated = decode_full_context(
+        model, torch.tensor([[13, 14]]), torch.ones((1, 2), dtype=torch.long),
+        DecodeConfig(max_new_tokens=1, pad_token_id=3),
+    )
+    assert torch.allclose(padded.steps[0].logits, isolated.steps[0].logits, atol=1e-5, rtol=1e-5)
+    assert torch.allclose(other_padded.steps[0].logits, other_isolated.steps[0].logits, atol=1e-5, rtol=1e-5)
+    with pytest.raises(ValueError, match="one request"):
+        decode_full_context(model, torch.tensor([[11, 12], [13, 14]]), torch.ones((2, 2), dtype=torch.long), DecodeConfig())
 
 
 def test_eos_first_step_returns_empty_output():

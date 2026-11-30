@@ -1,9 +1,13 @@
 import json
+from pathlib import Path
 
 from fastapi.testclient import TestClient
 import pytest
 
-from egy_ticket_serving.server.app import create_app
+from egy_ticket_serving.server.app import create_app, load_runtime_worker
+import egy_ticket_serving.server.app as app_module
+from evaluation.check_generation_parity import GenerationParityConfig
+
 from tests.test_worker import BlockingWorkerModel, WorkerModel, WorkerTokenizer, request, worker
 
 
@@ -53,6 +57,43 @@ def test_health_readiness_versions_and_sse_contract():
         events = read_sse(response)
         assert [event["event"] for event in events] == ["accepted", "prefill_started", "token", "completed"]
         assert events[-1]["data"]["valid_json"] is True
+
+
+def test_runtime_loader_verifies_weights_with_validated_config(monkeypatch):
+    verified_config = None
+
+    def verify_files(manifest, config):
+        nonlocal verified_config
+        verified_config = config
+        assert config.model_id == "Qwen/Qwen2.5-0.5B-Instruct"
+        assert config.revision == "7ae557604adf67be50417f59c2c2f167def9a775"
+
+    class LoadedModel:
+        def eval(self):
+            return self
+
+        def to(self, device):
+            assert device == "cpu"
+            return self
+
+    monkeypatch.setattr("evaluation.check_generation_parity.verify_pinned_files", verify_files)
+    monkeypatch.setattr(app_module.AutoTokenizer, "from_pretrained", lambda *args, **kwargs: WorkerTokenizer())
+    monkeypatch.setattr(app_module.AutoModelForCausalLM, "from_pretrained", lambda *args, **kwargs: LoadedModel())
+    stream = load_runtime_worker(Path("configs/runtime-v1.yaml"))
+    assert isinstance(verified_config, GenerationParityConfig)
+    assert stream.max_prompt_tokens == 256
+
+
+def test_omitted_http_request_id_is_consistent_across_every_event():
+    stream = worker()
+    app = create_app(stream)
+    with TestClient(app) as client:
+        response = client.post("/v1/triage:stream", json=PAYLOAD | {"request_id": None})
+    assert response.status_code == 200
+    events = read_sse(response)
+    request_id = events[0]["data"]["request_id"]
+    assert request_id
+    assert all(event["data"]["request_id"] == request_id for event in events)
 
 
 def test_cancel_endpoint_cancels_known_request_and_rejects_unknown():

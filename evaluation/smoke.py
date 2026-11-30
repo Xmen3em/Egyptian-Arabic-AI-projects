@@ -101,7 +101,7 @@ def preflight_smoke(config: dict, manifest_path: Path) -> dict:
             raise ValueError(f"{field} does not match pinned manifest")
     if manifest.get("trust_remote_code") is not False:
         raise ValueError("remote model code must remain disabled")
-    required = {"config.json", "generation_config.json", "tokenizer_config.json", "tokenizer.json"}
+    required = {"config.json", "generation_config.json", "tokenizer_config.json", "tokenizer.json", "model.safetensors"}
     if not required.issubset(manifest.get("file_sha256", {})):
         raise ValueError("manifest is missing required model/tokenizer hashes")
     if config.get("do_sample") is not False or config.get("eos_token_id") != [151645, 151643]:

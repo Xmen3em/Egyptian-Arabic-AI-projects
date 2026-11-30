@@ -13,10 +13,11 @@ def prefill(model, input_ids: torch.Tensor, attention_mask: torch.Tensor) -> Cac
     validate_inputs(input_ids, attention_mask)
     cache = new_cache(model)
     position_ids = (attention_mask.long().cumsum(-1) - 1).clamp_min(0)
-    outputs = model(
-        input_ids=input_ids, attention_mask=attention_mask,
-        position_ids=position_ids, cache=cache, use_cache=True, logits_to_keep=1,
-    )
+    with torch.inference_mode():
+        outputs = model(
+            input_ids=input_ids, attention_mask=attention_mask,
+            position_ids=position_ids, cache=cache, use_cache=True, logits_to_keep=1,
+        )
     return CacheState(outputs.cache, attention_mask, attention_mask.sum(dim=-1) - 1, outputs.logits[:, -1])
 
 
@@ -45,14 +46,14 @@ def decode_cached(
     if should_cancel is not None and should_cancel():
         return DecodeTrace([], [], 0, "cancelled", None, None, 0.0)
     decode_started = time.perf_counter()
-    state = prefill(model, input_ids, attention_mask)
-    prefill_seconds = time.perf_counter() - decode_started
     tokens = []
     steps = []
     stop_reason = "max_new_tokens"
     forward_count = 1
     ttft_seconds = None
     with torch.inference_mode():
+        state = prefill(model, input_ids, attention_mask)
+        prefill_seconds = time.perf_counter() - decode_started
         for sequence in range(config.max_new_tokens):
             if should_cancel is not None and should_cancel():
                 stop_reason = "cancelled"

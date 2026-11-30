@@ -1,10 +1,10 @@
 # Generation and KV-cache results
 
-**Status:** local pinned-model development evidence, 2026-11-30. This is not a quality benchmark, throughput benchmark, or proof of production readiness. P1 task-quality findings remain weak and unchanged.
+**Status:** local pinned-model development evidence, 2026-12-01. This is not a quality benchmark, throughput benchmark, or proof of production readiness. P1 task-quality findings remain weak and unchanged.
 
 ## Scope
 
-Four original synthetic development prompts exercise `routing` and `urgency` with Egyptian Arabic and Arabizi inputs. They are not frozen-test records. The runtime uses the unchanged P0 zero-shot prompts, the pinned Qwen chat template, a 256-token prompt cap, and eight new tokens per request.
+Six original synthetic development prompts exercise `routing` and `urgency` with Egyptian Arabic and Arabizi inputs. They are not frozen-test records. The runtime uses the unchanged P0 zero-shot prompts, the pinned Qwen chat template, a 256-token prompt cap, and eight new tokens per request.
 
 The comparison runs these paths sequentially in one process without a warmup:
 
@@ -12,7 +12,7 @@ The comparison runs these paths sequentially in one process without a warmup:
 2. `decode_cached`: one prompt prefill, followed by one-token forwards using `DynamicCache`.
 3. `model.generate`: the installed Transformers implementation, with identical input tensors and explicit greedy/EOS settings.
 
-All three paths use mask-aware position IDs. The two custom paths retain every visible step's final logits for comparison. EOS is selected but is not included in visible token IDs.
+All three paths use mask-aware position IDs. The two custom paths retain every visible step's final logits for comparison. EOS is selected but is not included in visible token IDs. One case uses real left padding and is also run in isolation; one separate synthetic boundary probe is instructed to emit exactly `</s>` to exercise a real EOS stop. The latter is a boundary probe, not a task-quality evaluation or test-set tuning.
 
 ## Reproduction
 
@@ -20,48 +20,54 @@ From the repository root with the two hash-locked environments installed:
 
 ```powershell
 .venv\Scripts\python -m pytest tests/test_generation.py tests/test_cached_generation.py tests/test_generation_parity.py -v
-.venv\Scripts\python -m evaluation.check_generation_parity --config configs/generation-parity-v1.yaml --output artifacts/public/generation-parity-v3.json
+.venv\Scripts\python -m evaluation.check_generation_parity --config configs/generation-parity-v1.yaml --output artifacts/public/generation-parity-v4.json
 ```
 
-The runner requires the existing local model snapshot at the pinned revision. It uses `local_files_only=True`, `trust_remote_code=False`, FP32 CPU, eager attention, and `do_sample=False`. It verifies the model/tokenizer files against `configs/model-manifest.json`, checks the P0 system-prompt hashes and loaded chat template, and compares the current Python and model-package versions to `artifacts/public/environment.json`.
+The runner requires the existing local model snapshot at the pinned revision. It uses `local_files_only=True`, `trust_remote_code=False`, FP32 CPU, eager attention, and `do_sample=False`. It verifies the model/tokenizer files, including `model.safetensors`, against `configs/model-manifest.json`, checks the P0 system-prompt hashes and loaded chat template, and compares the current Python and model-package versions to `artifacts/public/environment.json`.
+
+The report is written before the strict result gate runs. The gate rejects model errors, sequence mismatches, logit-tolerance failures, missing EOS evidence, missing positive left-padding evidence, and failed padded/isolated parity. Failed reports therefore remain inspectable instead of being replaced by a successful-looking command exit.
 
 `configs/prompts-v1.yaml` also contains the P1 few-shot candidate and its 768-token cap. The parity runner validates that file's identity but does not select its few-shot candidate; its own configuration fixes the runtime cap to 256 tokens.
 
 ## Actual parity result
 
-[Raw report](../artifacts/public/generation-parity-v3.json):
+[Raw report](../artifacts/public/generation-parity-v4.json):
 
-- **4 / 4 exact token-sequence matches** across full-context, cached, and `generate`.
-- Each case generated eight visible tokens and ended at the configured cap; no EOS stop occurred in this small run.
-- Full-context and cached paths each counted eight forwards per case. The cached count is one prefill plus seven next-token forwards.
+- **6 / 6 exact token-sequence and stop-reason matches** across full-context, cached, and `generate`.
+- The first four cases generated eight visible tokens and ended at the configured cap.
+- `parity_billing_left_pad` used three left-pad tokens and matched its isolated run exactly; `padded_isolated_parity=true`.
+- `parity_eos_probe` produced three visible tokens and stopped on EOS. Full-context and cached paths each counted four forwards, including EOS selection; `generate_stop_reason=eos`.
 - The maximum absolute full-context/cached logit difference over all compared steps was **0.00006198883056640625**.
 - Every compared step met `atol=0.0001`, `rtol=0.0001`.
 - No model errors occurred in this run.
 
-This verifies only these four short pinned-model cases plus the synthetic boundary tests. It does not establish parity for every prompt, backend, padding layout, or generation length.
+This verifies only these six short pinned-model cases plus the synthetic boundary tests. It does not establish parity for every prompt, backend, padding layout, or generation length.
 
 ## Observational timing
 
-| Case | Prompt tokens | Full-context total (s) | Cached prefill (s) | Cached TTFT (s) | Cached total (s) |
-|---|---:|---:|---:|---:|---:|
-| parity_billing | 143 | 3.9607 | 0.5554 | 0.5554 | 1.2680 |
-| parity_delivery | 175 | 4.3845 | 0.6273 | 0.6274 | 1.3437 |
-| parity_arabizi | 138 | 3.6080 | 0.4920 | 0.4920 | 1.2263 |
-| parity_product | 175 | 4.4481 | 0.6066 | 0.6067 | 1.3354 |
+The following values are transcribed from the v4 raw report. They are wall-clock observations from one short, sequential run, not repeated benchmark estimates. The totals include Python decoder overhead and cloning logits for evidence. `generate` also has an independently measured total in the raw report. No speedup claim is made; a later matched repeated benchmark is required.
 
-Cold tokenizer/model load took **4.452846400032286 seconds** in this process. Sampled process RSS after loading was **2,431,827,968 bytes (2,319.171875 MiB)**. RSS includes the process, loaded libraries, tokenizer, model, and runtime allocations; it is not serialized model size, a KV-cache-only measurement, or a peak measurement.
+| Case | Prompt tokens | Full-context total (s) | Cached prefill (s) | Cached TTFT (s) | Cached total (s) | Stop |
+|---|---:|---:|---:|---:|---:|---|
+| parity_billing | 143 | 4.4159 | 0.5559 | 0.5559 | 1.4713 | cap |
+| parity_delivery | 175 | 5.9035 | 0.6457 | 0.6458 | 1.4247 | cap |
+| parity_arabizi | 138 | 3.9704 | 0.5183 | 0.5183 | 1.2565 | cap |
+| parity_product | 175 | 4.4909 | 0.5728 | 0.5728 | 1.2503 | cap |
+| parity_billing_left_pad | 146 | 3.7447 | 0.4923 | 0.4923 | 1.1554 | cap |
+| parity_eos_probe | 150 | 1.8042 | 0.4128 | 0.4128 | 0.7001 | EOS |
 
-Times are wall-clock observations from one short, sequential run, not repeated benchmark estimates. The totals include Python decoder overhead and cloning logits for evidence. `generate` also has an independently measured total in the raw report. No speedup claim is made; a later matched repeated benchmark is required.
+Cold tokenizer/model load took **4.530861200066283 seconds** in this process. Sampled process RSS after loading was **2,431,635,456 bytes (2,319.0 MiB approximately)**. RSS includes the process, loaded libraries, tokenizer, model, and runtime allocations; it is not serialized model size, a KV-cache-only measurement, or a peak measurement.
 
 ## Superseded and failed evidence
 
 - [generation-parity-v1-timing-invalid.json](../artifacts/public/generation-parity-v1-timing-invalid.json) preserves the first successful four-case token comparison, but its timing evidence is **invalid**: cached prefill measured only argument selection and cached total overlapped `generate`. Its token sequences are not used as the final parity evidence.
-- [generation-parity-v2.json](../artifacts/public/generation-parity-v2.json) corrected the timing boundaries and added RSS/hash checks. It still predates explicit full-context position IDs and active environment-snapshot validation; it is superseded by v3.
+- [generation-parity-v2.json](../artifacts/public/generation-parity-v2.json) corrected the timing boundaries and added RSS/hash checks. It predates the final boundary/identity review fixes and is superseded by v4.
+- [generation-parity-v3.json](../artifacts/public/generation-parity-v3.json) is the earlier four-case report without the final left-pad/EOS cases and strict boundary gate. It remains historical evidence, not the current result.
 - Development unit tests expose controlled model failures as `model_error`, with null parity and forward-count fields. No failed comparison is converted into a successful result.
 
 ## Boundary and remaining gates
 
-The tests cover output caps, first-step EOS, both EOS IDs, malformed inputs, left-padding positions, one-token cached forwards, cache-row selection, and model failures. Stub parity is not substituted for the real pinned-model result above.
+The tests cover output caps, first-step EOS, both EOS IDs, malformed inputs, left-padding positions, one-token cached forwards, cache-row selection, model failures, real tokenizer prefix reconstruction, and parity-gate rejection. Stub parity is not substituted for the real pinned-model result above.
 
 The current decoder is single-request only. Static/continuous batching, cache merging/compaction, scheduler fairness, quantization, adapters, and hosted replay remain outside this generation-only result.
 
@@ -69,7 +75,7 @@ The current decoder is single-request only. Static/continuous batching, cache me
 
 The bounded FastAPI service has one model-owning worker thread and a bounded pending queue. `configs/runtime-v1.yaml` fixes `active_slots: 1`, `max_prompt_tokens: 256`, and `prompt_logging: false`. API validation rejects invalid task/adapter combinations, control/empty text, over-budget input, and invalid output caps before generation.
 
-The worker emits `accepted`, `prefill_started`, visible `token` events, and exactly one terminal event. Cancellation is checked before prefill and between forwards. The stream generator's `finally` path requests cancellation on disconnect and releases the request. The worker chooses a pending completion, cancellation, or model error at its cleanup boundary; invalid JSON completes with `valid_json=false` and an omitted/null `parsed` value.
+The worker emits `accepted`, `prefill_started`, visible `token` events, and exactly one terminal event. Token text is reconstructed from stable decoded prefixes rather than independently decoding each token; the final held-back delta is emitted once with its token identity. Completion preserves the full decoded raw text; task parsing uses its stripped form. Cancellation is checked before prefill and between forwards. The stream generator's `finally` path requests cancellation on disconnect and releases the request. The worker chooses a pending completion, cancellation, or model error at its cleanup boundary; invalid JSON completes with `valid_json=false` and an omitted/null `parsed` value. A worker-loop failure marks readiness false and settles outstanding requests with a structured `worker_stopped` error.
 
 Reproduce the real pinned-model SSE smoke with:
 
@@ -77,6 +83,17 @@ Reproduce the real pinned-model SSE smoke with:
 .venv\Scripts\python -m evaluation.check_streaming --output artifacts/public/streaming-real-smoke-v1.json
 ```
 
-[Raw streaming result](../artifacts/public/streaming-real-smoke-v1.json): health and readiness returned HTTP 200; the stream returned accepted, prefill, eight visible token events, and one `completed` event. The eight-token cap produced incomplete JSON, so `valid_json=false` and `stop_reason=max_new_tokens`. This is the expected distinction between invalid generated JSON and transport/model failure, not a claim of useful task output. The artifact hashes the original synthetic input rather than storing it.
+[Raw streaming result](../artifacts/public/streaming-real-smoke-v1.json): health and readiness returned HTTP 200; the stream returned accepted, prefill, eight visible token events, and one `completed` event. Token sequences were strictly increasing from 0 through 7, token IDs matched the generated sequence, and concatenated token deltas exactly equaled the completion's raw text. The eight-token cap produced incomplete JSON, so `valid_json=false` and `stop_reason=max_new_tokens`. This is the expected distinction between invalid generated JSON and transport/model failure, not a claim of useful task output. The artifact hashes the original synthetic input rather than storing it.
+
+The smoke validator rejects duplicate sequence positions, missing token IDs, and text deltas that do not reconstruct raw text. Failed validation writes a clearly marked failed report; a previous failed report with a duplicate final token was retained during debugging and is not the current result.
 
 Synthetic tests cover early cancellation, cancellation after a token, cancellation during prefill, late cancellation before completion, duplicate active IDs, a full pending queue, model errors, shutdown, and immediate/mid-forward ASGI disconnects. These are local protocol tests, not a load test or a production-readiness claim. No wall-clock deadline is implemented in P2.
+
+## Verification record
+
+- P2 generation parity: `.venv/Scripts/python -m evaluation.check_generation_parity --config configs/generation-parity-v1.yaml --output artifacts/public/generation-parity-v4.json` → six cases, six exact matches, one EOS stop, one padded/isolated match, no model errors.
+- P2 real streaming: `.venv/Scripts/python -m evaluation.check_streaming --output artifacts/public/streaming-real-smoke-v1.json` → 11 events, `completed`, `valid_json=False`, strict sequence/text validation passed.
+- Full suite: `.venv/Scripts/python -m pytest -q` → **153 passed in 18.88s**.
+- Policy validator → `cases=30 reviewed=30 draft=0 rejected=0`.
+- Dataset validator → `reviewed=40`, `train=20 validation=20 test=0`.
+- Contract validator → `evaluation_contract=1.0.0 seed=42 test_reporting=aggregate_only`.
