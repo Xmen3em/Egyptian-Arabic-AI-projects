@@ -34,6 +34,9 @@ def test_real_model_parity_documentation_matches_preserved_artifact():
     assert padded_record["padded_isolated_parity"] is True
     assert "6 / 6 exact token-sequence and stop-reason matches" in results
     assert "0.00006198883056640625" in results
+    for record in records:
+        assert str(round(record["full_context_timing"]["total_decode_seconds"], 4)) in results
+        assert str(round(record["cached_timing"]["total_decode_seconds"], 4)) in results
     assert (ROOT / "artifacts/public/generation-parity-v1-timing-invalid.json").exists()
     assert "invalid" in results
 
@@ -61,6 +64,22 @@ def test_streaming_evidence_has_real_model_events_and_queue_cancellation_contrac
     assert "cancel" in evidence
     assert "queue" in evidence
     assert (ROOT / "evaluation/check_streaming.py").exists()
+
+
+def test_streaming_event_validator_rejects_duplicate_sequence_positions():
+    from evaluation.check_streaming import validate_stream_events
+
+    events = [
+        {"event": "token", "data": {"sequence": 0, "token_id": 10, "text": "a"}},
+        {"event": "token", "data": {"sequence": 0, "token_id": 10, "text": "b"}},
+        {"event": "completed", "data": {"raw_text": "ab", "valid_json": False}},
+    ]
+    try:
+        validate_stream_events(events)
+    except RuntimeError as exc:
+        assert "strictly increasing" in str(exc)
+    else:
+        raise AssertionError("duplicate sequence positions must fail")
 
 
 def test_p1_weak_quality_findings_and_p3_scope_remain_visible():

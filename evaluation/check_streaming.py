@@ -63,14 +63,14 @@ def run_streaming_smoke(output_path: Path) -> dict:
         raise RuntimeError("stream must have HTTP 200 and exactly one terminal event")
     try:
         validate_stream_events(events)
-    except RuntimeError:
+    except RuntimeError as exc:
         failed_report = {
             "kind": "failed_local_real_model_sse_smoke",
             "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
             "input_sha256": sha256(CASE["text"].encode("utf-8")).hexdigest(),
             "health": health.json(), "readiness": ready.json(),
             "events": events,
-            "error": "stream event validation failed",
+            "error": str(exc),
         }
         output_path.write_text(json.dumps(failed_report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         raise

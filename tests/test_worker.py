@@ -157,6 +157,23 @@ def test_closing_blocked_stream_wakes_reader_and_releases_events():
     stream.close()
 
 
+def test_close_wait_timeout_keeps_wakeup_for_slow_reader():
+    stream = worker(BlockingWorkerModel())
+    stream.submit(request())
+    iterator = stream.events("one")
+    assert next(iterator).event == "accepted"
+    assert next(iterator).event == "prefill_started"
+    assert stream.model.started.wait(timeout=1)
+    state = stream._requests["one"]
+    stream.close_stream("one")
+    reader = threading.Thread(target=lambda: list(iterator))
+    reader.start()
+    reader.join(timeout=1)
+    assert not reader.is_alive()
+    stream.model.release.set()
+    stream.close()
+
+
 def test_unresolved_unicode_prefix_does_not_duplicate_streamed_text():
     prefixes = {
         (): "",

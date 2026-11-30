@@ -1,6 +1,6 @@
 # Project evidence tracker
 
-**Last updated:** 2026-11-30. Every item requires its output link and verification command/result before it can be Verified. Status values are Planned, In progress, Needs evidence, Verified, and Blocked. Initial data review is single-reviewer; reviewer acceptance is not inferred from schema validation.
+**Last updated:** 2026-12-01. Every item requires its output link and verification command/result before it can be Verified. Status values are Planned, In progress, Needs evidence, Verified, and Blocked. Initial data review is single-reviewer; reviewer acceptance is not inferred from schema validation.
 
 ## P0 — Scope and reproducibility
 
@@ -100,6 +100,7 @@
 - P2 generation parity: `python -m evaluation.check_generation_parity --config configs/generation-parity-v1.yaml --output artifacts/public/generation-parity-v4.json` → six cases, six exact sequence/stop-reason matches, one real EOS stop, one padded/isolated match, no model errors; logit tolerance `atol=rtol=0.0001`. Actual `model.safetensors` hash verified. Independent one-run timings and RSS are in [generation results](generation-results.md).
 - P2 real streaming: `python -m evaluation.check_streaming --output artifacts/public/streaming-real-smoke-v1.json` → HTTP health/readiness ready, 11 SSE events (accepted, prefill, eight tokens, one completed), `valid_json=false` at the eight-token cap. Strict token-sequence and raw-text validation passed. Original synthetic development input; no test prompt or network listener.
 - P2 final suite on local `main` after fast-forward merge of `p2/generation-streaming`: `.venv/Scripts/python -m pytest -q` → **153 passed in 19.11s**. Merge commit: `95f00a9`; the merged feature branch was deleted locally. No push or publication. Policy validator → `cases=30 reviewed=30 draft=0 rejected=0`; dataset validator → `reviewed=40`, `train=20 validation=20 test=0`; contract validator → `evaluation_contract=1.0.0 seed=42 test_reporting=aggregate_only`. Local TestClient real-model health/readiness checks returned HTTP 200; no network listener was started. API/worker/disconnect tests exercise bounded admission, duplicate IDs, explicit cancellation before/during forwards, late cancellation, invalid JSON completion, model failure, worker-loop failure, reader cleanup, and shutdown. Historical P0/P1 artifacts were not regenerated.
+- Guard-pass suite after documentation/error-report fixes: `.venv/Scripts/python -m pytest -q` → **155 passed in 23.14s**. Real SSE smoke rerun: 11 events, `completed`, `valid_json=False`, strict validation passed. Validators passed again; no model/data regeneration or publication occurred.
 
 - Repository tests before final contract: `31 passed`.
 - Policy validator after six approved batches: `cases=30 reviewed=30 draft=0 rejected=0`. Single reviewer: `initial_user`; all batches approved unchanged on 2026-11-30. This verifies policy acceptance only, not model task adequacy or a training/test dataset.

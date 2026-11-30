@@ -49,12 +49,12 @@ The following values are transcribed from the v4 raw report. They are wall-clock
 
 | Case | Prompt tokens | Full-context total (s) | Cached prefill (s) | Cached TTFT (s) | Cached total (s) | Stop |
 |---|---:|---:|---:|---:|---:|---|
-| parity_billing | 143 | 4.4159 | 0.5559 | 0.5559 | 1.4713 | cap |
-| parity_delivery | 175 | 5.9035 | 0.6457 | 0.6458 | 1.4247 | cap |
-| parity_arabizi | 138 | 3.9704 | 0.5183 | 0.5183 | 1.2565 | cap |
-| parity_product | 175 | 4.4909 | 0.5728 | 0.5728 | 1.2503 | cap |
-| parity_billing_left_pad | 146 | 3.7447 | 0.4923 | 0.4923 | 1.1554 | cap |
-| parity_eos_probe | 150 | 1.8042 | 0.4128 | 0.4128 | 0.7001 | EOS |
+| parity_billing | 143 | 3.7359 | 0.4427 | 0.4427 | 1.1907 | cap |
+| parity_delivery | 175 | 4.3487 | 0.4955 | 0.4956 | 1.2036 | cap |
+| parity_arabizi | 138 | 3.2652 | 0.4636 | 0.4636 | 1.1767 | cap |
+| parity_product | 175 | 4.1387 | 0.5235 | 0.5235 | 1.2841 | cap |
+| parity_billing_left_pad | 146 | 4.1589 | 0.5345 | 0.5345 | 1.3072 | cap |
+| parity_eos_probe | 150 | 2.1258 | 0.5505 | 0.5505 | 0.8785 | EOS |
 
 Cold tokenizer/model load took **4.530861200066283 seconds** in this process. Sampled process RSS after loading was **2,431,635,456 bytes (2,319.0 MiB approximately)**. RSS includes the process, loaded libraries, tokenizer, model, and runtime allocations; it is not serialized model size, a KV-cache-only measurement, or a peak measurement.
 
@@ -93,7 +93,8 @@ Synthetic tests cover early cancellation, cancellation after a token, cancellati
 
 - P2 generation parity: `.venv/Scripts/python -m evaluation.check_generation_parity --config configs/generation-parity-v1.yaml --output artifacts/public/generation-parity-v4.json` → six cases, six exact matches, one EOS stop, one padded/isolated match, no model errors.
 - P2 real streaming: `.venv/Scripts/python -m evaluation.check_streaming --output artifacts/public/streaming-real-smoke-v1.json` → 11 events, `completed`, `valid_json=False`, strict sequence/text validation passed.
-- Full suite: `.venv/Scripts/python -m pytest -q` → **153 passed in 18.88s**.
+- Full suite on local `main` after the P2 merge: `.venv/Scripts/python -m pytest -q` → **153 passed in 19.11s**. The review-fix suite before merging was **153 passed in 18.96s**.
+- Guard-pass suite after documentation/error-report fixes: `.venv/Scripts/python -m pytest -q` → **155 passed in 23.14s**. Real SSE smoke rerun: 11 events, `completed`, `valid_json=False`, strict validation passed.
 - Policy validator → `cases=30 reviewed=30 draft=0 rejected=0`.
 - Dataset validator → `reviewed=40`, `train=20 validation=20 test=0`.
 - Contract validator → `evaluation_contract=1.0.0 seed=42 test_reporting=aggregate_only`.
