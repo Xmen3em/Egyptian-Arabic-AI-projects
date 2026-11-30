@@ -14,3 +14,5 @@ class DatasetManifest(BaseModel):
     created_at: str
     reviewer_count: int = Field(ge=0)
     complete_splits: list[str]
+    scenario_splits: dict[str, str] = Field(default_factory=dict)
+    near_duplicate_candidates: list[dict[str, str]] = Field(default_factory=list)

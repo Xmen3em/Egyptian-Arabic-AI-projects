@@ -2,6 +2,14 @@ dataset_version: 0.1.0
 policy_version: 1.0.0
 status: planning
 reviewer_count: 0
+development_increment:
+  source: data/development-v1.draft.json
+  manifest: artifacts/public/development-manifest-v1.json
+  train_scenarios: 20
+  validation_scenarios: 20
+  test_scenarios: 0
+  initial_surface_forms_per_scenario: 1
+  quality_gate: all_40_records_explicitly_reviewed
 target_scenarios:
   train: 400
   validation: 100
