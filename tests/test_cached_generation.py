@@ -94,6 +94,46 @@ def test_eos_first_step_returns_empty_output():
     assert trace.forward_count == 1
 
 
+def test_streaming_callback_receives_visible_tokens_in_order():
+    model = CachedStub(tokens=[20, 21, 151645])
+    emitted = []
+    trace = decode_cached(
+        model, torch.tensor([[11, 12]]), torch.tensor([[1, 1]]),
+        DecodeConfig(max_new_tokens=4), on_token=lambda step: emitted.append(step.token_id),
+    )
+    assert trace.token_ids == [20, 21]
+    assert emitted == [20, 21]
+    assert trace.prefill_seconds >= 0
+    assert trace.steps[-1].logits.shape == torch.Size([151700])
+
+
+def test_cancellation_between_forwards_preserves_partial_trace():
+    model = CachedStub(tokens=[20, 21, 151645])
+    cancelled = []
+    trace = decode_cached(
+        model, torch.tensor([[11, 12]]), torch.tensor([[1, 1]]),
+        DecodeConfig(max_new_tokens=4),
+        should_cancel=lambda: bool(cancelled),
+        on_token=lambda step: cancelled.append(step.token_id),
+    )
+    assert trace.token_ids == [20]
+    assert trace.stop_reason == "cancelled"
+    assert trace.forward_count == 1
+    assert len(model.calls) == 1
+
+
+def test_cancellation_before_prefill_avoids_model_call():
+    model = CachedStub()
+    trace = decode_cached(
+        model, torch.tensor([[11, 12]]), torch.tensor([[1, 1]]),
+        DecodeConfig(max_new_tokens=2), should_cancel=lambda: True,
+    )
+    assert trace.token_ids == []
+    assert trace.stop_reason == "cancelled"
+    assert trace.forward_count == 0
+    assert model.calls == []
+
+
 def test_multi_row_input_is_rejected_in_single_request_engine():
     model = CachedStub()
     with pytest.raises(ValueError, match="one request"):

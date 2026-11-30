@@ -3,6 +3,7 @@ policy_version: 1.0.0
 max_input_characters: 500
 max_output_tokens: 64
 queue_capacity: 32
-active_slots: 4
+active_slots: 1
+max_prompt_tokens: 256
 prompt_logging: false
 initial_runtime_only: true

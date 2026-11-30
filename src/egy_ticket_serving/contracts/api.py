@@ -1,0 +1,70 @@
+"""Pydantic contracts for the bounded single-request streaming API."""
+
+import re
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+class TriageRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    request_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
+    text: str = Field(min_length=1, max_length=500)
+    task: Literal["routing", "urgency"]
+    adapter_id: Literal["base"] = "base"
+    max_output_tokens: int = Field(default=32, ge=1, le=64)
+    policy_version: Literal["1.0.0"] = "1.0.0"
+
+    @field_validator("text")
+    @classmethod
+    def validate_ticket_text(cls, text: str) -> str:
+        if not text.strip() or re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", text):
+            raise ValueError("text must contain visible content and no control characters")
+        return text
+
+
+class RuntimeConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    runtime_version: Literal["1.0.0"]
+    policy_version: Literal["1.0.0"]
+    max_input_characters: Literal[500]
+    max_output_tokens: Literal[64]
+    queue_capacity: int = Field(ge=1, le=32)
+    active_slots: Literal[1]
+    max_prompt_tokens: Literal[256]
+    prompt_logging: Literal[False]
+    initial_runtime_only: bool
+
+
+class AdmissionError(ValueError):
+    def __init__(self, code: Literal["duplicate_request_id", "queue_full", "worker_stopped", "prompt_too_long"], message: str):
+        super().__init__(message)
+        self.code = code
+
+
+class StreamEvent(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    event: Literal["accepted", "prefill_started", "token", "completed", "cancelled", "error"]
+    request_id: str
+    sequence: int | None = None
+    token_id: int | None = None
+    text: str | None = None
+    raw_text: str | None = None
+    parsed: dict | None = None
+    valid_json: bool | None = None
+    generated_tokens: int | None = None
+    stop_reason: str | None = None
+    error_code: str | None = None
+    message: str | None = None
+    queue_seconds: float | None = None
+    prefill_seconds: float | None = None
+    ttft_seconds: float | None = None
+    total_seconds: float | None = None
+
+
+def encode_sse(event: StreamEvent) -> str:
+    payload = event.model_dump_json(exclude_none=True)
+    return f"event: {event.event}\ndata: {payload}\n\n"

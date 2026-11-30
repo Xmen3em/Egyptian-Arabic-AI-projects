@@ -21,6 +21,9 @@ dev = [
   "pytest>=8,<10",
   "pip-tools>=7,<8",
   "scikit-learn>=1.6,<2",
+  "fastapi==0.165.0",
+  "uvicorn==0.55.0",
+  "httpx==0.28.1",
 ]
 model = [
   "torch==2.15.0",

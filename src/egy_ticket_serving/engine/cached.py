@@ -1,5 +1,6 @@
 """Single-request KV prefill and one-token greedy decode."""
 
+from collections.abc import Callable
 import time
 
 import torch
@@ -35,10 +36,14 @@ def _next_token(model, state: CacheState, token_id: int) -> torch.Tensor:
 
 
 def decode_cached(
-    model, input_ids: torch.Tensor, attention_mask: torch.Tensor, config: DecodeConfig
+    model, input_ids: torch.Tensor, attention_mask: torch.Tensor, config: DecodeConfig,
+    on_token: Callable[[TokenStep], None] | None = None,
+    should_cancel: Callable[[], bool] | None = None,
 ) -> DecodeTrace:
     if input_ids.shape[0] != 1:
         raise ValueError("P2 cached decoder accepts one request at a time")
+    if should_cancel is not None and should_cancel():
+        return DecodeTrace([], [], 0, "cancelled", None, None, 0.0)
     decode_started = time.perf_counter()
     state = prefill(model, input_ids, attention_mask)
     prefill_seconds = time.perf_counter() - decode_started
@@ -49,6 +54,9 @@ def decode_cached(
     ttft_seconds = None
     with torch.inference_mode():
         for sequence in range(config.max_new_tokens):
+            if should_cancel is not None and should_cancel():
+                stop_reason = "cancelled"
+                break
             started = time.perf_counter()
             if sequence == 0:
                 logits = state.next_logits
@@ -68,6 +76,8 @@ def decode_cached(
                 elapsed_seconds=elapsed_seconds,
                 logits=logits[0].detach().cpu().clone(),
             ))
+            if on_token is not None:
+                on_token(steps[-1])
     return DecodeTrace(
         tokens, steps, forward_count, stop_reason, prefill_seconds, ttft_seconds,
         time.perf_counter() - decode_started,
