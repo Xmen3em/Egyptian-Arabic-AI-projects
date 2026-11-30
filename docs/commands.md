@@ -23,3 +23,14 @@ After both locks and the local package are installed:
 ```
 
 `resolve_model` downloads public model metadata, records an immutable revision, and never enables remote model code. The later smoke command uses only the resulting pinned revision.
+
+## P1 development data and baselines
+
+Validate the active reviewed development increment and reproduce its deterministic baselines:
+
+```powershell
+.venv\Scripts\python -m evaluation.validate_dataset data/development-v1.draft.json --manifest artifacts/public/development-manifest-v1.json
+.venv\Scripts\python -m evaluation.run_baselines --data data/development-v1.draft.json --manifest artifacts/public/development-manifest-v1.json --config configs/baselines-v1.yaml --output artifacts/public/baseline-validation-v1.json --predictions artifacts/public/baseline-validation-v1.jsonl
+```
+
+The report requires 40 explicitly reviewed records: 20 train / 20 validation, no test. Review decisions must be supplied explicitly; draft schema validity never grants approval. See [baseline results](baseline-results.md) for actual metrics and limitations.

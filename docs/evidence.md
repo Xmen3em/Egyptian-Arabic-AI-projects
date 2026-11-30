@@ -16,12 +16,12 @@
 
 | Item | Status | Output / next evidence |
 |---|---|---|
-| P1-01 Scenario groups | Planned | Target 400 train / 100 validation / 100 test groups. Only two toy schema-fixture groups currently exist; not a dataset release. |
-| P1-02 Matched language variants | Planned | Four forms per test scenario; count independent scenarios separately from surface forms. |
-| P1-03 Difficult constructions | In progress | Some policy/smoke cases cover negation, code-switching, Arabizi, ambiguity, and safety; full construction coverage not yet measured. |
-| P1-04 Labels/language review | Needs evidence — user review | All claimed reviewed train/validation/test forms require user review; double-labeling is optional future work. |
-| P1-05 Provenance/leakage | In progress | [Dataset contracts](../src/egy_ticket_serving/contracts/dataset.py), empty [source registry](../configs/sources-v1.yaml); contract tests run in the full suite. Internet collection remains unapproved per-source. |
-| P1-06 Quality baselines | Planned | Majority/keyword, TF-IDF, frozen zero/few-shot comparisons with per-variant metrics. |
+| P1-01 Scenario groups | Verified — 40-record increment | [Development source](../data/development-v1.draft.json), [manifest](../artifacts/public/development-manifest-v1.json): 20 train / 20 validation / 0 test original scenarios; one initial surface each. Long-term target remains 400/100/100 groups. |
+| P1-02 Matched language variants | Planned | Four forms per test scenario; count independent scenarios separately from surface forms. Development increment has one surface per scenario. |
+| P1-03 Difficult constructions | In progress | 40 scenarios cover policy labels/review reasons and four scripts; matched test variants and full construction coverage remain pending. |
+| P1-04 Labels/language review | Verified — 40 development records | All 40 active development records explicitly approved by `initial_user` on 2026-11-30. Single reviewer; no test records reviewed or created. |
+| P1-05 Provenance/leakage | Verified — current increment | [Dataset contracts](../src/egy_ticket_serving/contracts/dataset.py), [manifest](../artifacts/public/development-manifest-v1.json), empty [source registry](../configs/sources-v1.yaml); exact/normalized duplicate and split gates pass. No Internet data or near-duplicate candidates in active increment. |
+| P1-06 Quality baselines | In progress — deterministic results recorded | [Results](baseline-results.md): majority, keyword, TF-IDF on reviewed validation; zero/few-shot candidates pending. Weak/negative results preserved; not frozen-test evidence. |
 
 ## P2 — Autoregressive generation and KV cache
 

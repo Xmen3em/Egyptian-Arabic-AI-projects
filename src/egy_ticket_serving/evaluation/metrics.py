@@ -59,14 +59,22 @@ def quality_metrics(predictions: Sequence[Prediction]) -> dict:
     task = predictions[0].task
     if any(row.task != task for row in predictions):
         raise ValueError("quality_metrics accepts one task at a time")
-    labels = [label.value for label in RoutingLabel] if task == "routing" else [label.value for label in UrgencyLabel]
+    labels = {
+        "routing": [label.value for label in RoutingLabel],
+        "urgency": [label.value for label in UrgencyLabel],
+        "review": ["false", "true"],
+    }[task]
     per_class = _per_class(predictions, labels)
     no_review = [row for row in predictions if not row.needs_review]
     correct_conditional = sum(row.valid and row.predicted_label == row.gold_label for row in no_review)
     result = {
         "support": len(predictions),
         "valid_predictions": sum(row.valid for row in predictions),
-        "macro_f1": ratio(sum(scores["f1"] for scores in per_class.values()), len(labels)),
+        "macro_f1": {
+            "numerator": sum(scores["f1"] for scores in per_class.values()),
+            "denominator": len(labels),
+            "value": sum(scores["f1"] for scores in per_class.values()) / len(labels),
+        },
         "review_coverage": ratio(sum(row.predicted_needs_review for row in predictions), len(predictions)),
         "review_recall": ratio(sum(row.needs_review and row.predicted_needs_review for row in predictions), sum(row.needs_review for row in predictions)),
         "review_precision": ratio(sum(row.needs_review and row.predicted_needs_review for row in predictions), sum(row.predicted_needs_review for row in predictions)),
@@ -84,10 +92,18 @@ def quality_metrics(predictions: Sequence[Prediction]) -> dict:
     for row in predictions:
         by_script[row.script].append(row)
     result["per_script"] = {
-        script: {"support": len(rows), "conditional_accuracy": ratio(
-            sum(row.valid and row.predicted_label == row.gold_label for row in rows if not row.needs_review),
-            sum(not row.needs_review for row in rows),
-        )}
+        script: {
+            "support": len(rows),
+            "macro_f1": {
+                "numerator": sum(scores["f1"] for scores in _per_class(rows, labels).values()),
+                "denominator": len(labels),
+                "value": sum(scores["f1"] for scores in _per_class(rows, labels).values()) / len(labels),
+            },
+            "conditional_accuracy": ratio(
+                sum(row.valid and row.predicted_label == row.gold_label for row in rows if not row.needs_review),
+                sum(not row.needs_review for row in rows),
+            ),
+        }
         for script, rows in sorted(by_script.items(), key=lambda pair: pair[0].value)
     }
     return result

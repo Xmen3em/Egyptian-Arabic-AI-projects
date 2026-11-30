@@ -15,6 +15,11 @@ ROOT = Path(__file__).resolve().parents[1]
 def source_copy(tmp_path):
     source = tmp_path / "development.json"
     source.write_text((ROOT / "data" / "development-v1.draft.json").read_text(encoding="utf-8"), encoding="utf-8")
+    records = load_records(source)
+    source.write_text(json.dumps([
+        record.model_dump(mode="json") | {"reviewer_status": "draft", "reviewer_id": None}
+        for record in records
+    ], ensure_ascii=False), encoding="utf-8")
     return source
 
 

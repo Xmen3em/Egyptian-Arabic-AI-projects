@@ -49,15 +49,26 @@ def test_invalid_predictions_remain_in_quality_denominator():
 
 def test_review_metrics_use_gold_and_predicted_denominators():
     predictions = [
-        prediction(review=True, predicted_review=True),
-        prediction(review=True, predicted_review=False),
-        prediction(review=False, predicted_review=True),
+        prediction(task="review", review=True, predicted_review=True),
+        prediction(task="review", review=True, predicted_review=False),
+        prediction(task="review", review=False, predicted_review=True),
     ]
     metrics = quality_metrics(predictions)
     assert metrics["review_coverage"] == {"numerator": 2, "denominator": 3, "value": 2 / 3}
     assert metrics["review_recall"] == {"numerator": 1, "denominator": 2, "value": 0.5}
     assert metrics["review_precision"] == {"numerator": 1, "denominator": 2, "value": 0.5}
+    assert metrics["macro_f1"]["denominator"] == 2
+    assert metrics["macro_f1"]["value"] == 0
     assert metrics["review_reason_accuracy"] is None
+
+
+def test_review_macro_f1_uses_boolean_true_and_false_classes():
+    metrics = quality_metrics([
+        prediction(task="review", predicted="true", gold="true", review=True, predicted_review=True),
+        prediction(task="review", predicted="false", gold="false", review=False, predicted_review=False),
+    ])
+    assert metrics["macro_f1"] == {"numerator": 2, "denominator": 2, "value": 1.0}
+
 
 
 def test_conditional_accuracy_uses_gold_no_review_not_prediction_filter():
