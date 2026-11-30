@@ -6,7 +6,7 @@
 
 | Item | Status | Output and verification | Owner / completion |
 |---|---|---|---|
-| P0-01 Support policy and initial 30 cases | Needs evidence — user review | [Policy](support-policy.md), [cases](../data/policy_cases.json). `python -m evaluation.validate_policy data/policy_cases.json` → `cases=30 reviewed=0 draft=30 rejected=0`. | User review pending / 2026-11-30 |
+| P0-01 Support policy and initial 30 cases | Verified — 30 / 30 cases reviewed | [Policy](support-policy.md), [cases](../data/policy_cases.json). `python -m evaluation.validate_policy data/policy_cases.json` → `cases=30 reviewed=30 draft=0 rejected=0`. Single reviewer: `initial_user`; six batches approved unchanged on 2026-11-30. No inter-reviewer agreement or model-quality claim. | User / 2026-11-30 |
 | P0-02 Pin model/environment and smoke | Needs evidence — task adequacy not established | [Manifest](../configs/model-manifest.json), [environment](../artifacts/public/environment.json), [smoke](smoke-results.md). Actual run: **17 / 20 valid JSON under the original parser**, **0 / 20 valid under review-reason-v1 revalidation**, canonical example misclassified; no quality claim. | Project / 2026-11-30 |
 | P0-03 API/runtime boundary | Verified — initial design contract | [Design](superpowers/specs/2026-11-29-egy-ticket-serving-design.md), [runtime](../configs/runtime-v1.yaml). API implementation belongs to P2. | Project / 2026-11-30 |
 | P0-04 Repository skeleton and attribution | Verified | [README](../README.md), [NOTICE](../NOTICE.md), [locks](../requirements-dev.lock). Tests `50 passed` after this guard pass; an earlier fresh locked environment passed `46 tests` before the new guard regressions. | Project / 2026-11-30 |
@@ -97,10 +97,11 @@
 ## Verification record
 
 - Repository tests before final contract: `31 passed`.
-- Policy validator: `cases=30 reviewed=0 draft=30 rejected=0`.
+- Policy validator after six approved batches: `cases=30 reviewed=30 draft=0 rejected=0`. Single reviewer: `initial_user`; all batches approved unchanged on 2026-11-30. This verifies policy acceptance only, not model task adequacy or a training/test dataset.
 - Dataset fixture validator: `surface_forms=3 scenarios=2`; the leaky fixture is deliberately rejected in tests.
 - Model smoke: 20 preserved records; initial parser accepted 17, later `review-reason-v1` revalidation accepts 0. Original JSONL unchanged; no second generation run. Task adequacy not established; see `smoke-results.md` and `smoke-v1-revalidation.json`.
 - Development suite after this guard pass: `50 passed in 5.15s`. Fresh-install evidence remains the earlier `46 passed in 5.06s`; it predates the four new regression tests.
+- Development suite after the completed policy review: `51 passed in 3.77s`; policy validator `cases=30 reviewed=30 draft=0 rejected=0`.
 - Fresh `.venv-p0-clean` installation from both hash locks, local `--no-deps -e .`, full suite: `46 passed in 5.06s`; all validators passed. Earlier lock attempt failed on omitted setuptools; fixed by explicitly including it with `--allow-unsafe`.
 - Contract validator: `evaluation_contract=1.0.0 seed=42 test_reporting=aggregate_only`.
 - Guard fixes: strict SHA revision and restricted-license gates; exact scenario/content duplicate detection; complete frozen metric definitions; repaired duplicate/repetition regression tests; P7 contract-only status corrected. Original smoke artifacts unchanged.

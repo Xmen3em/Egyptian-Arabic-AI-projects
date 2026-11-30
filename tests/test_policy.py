@@ -16,11 +16,14 @@ from egy_ticket_serving.contracts.policy import (
 CASES_PATH = Path(__file__).resolve().parents[1] / "data" / "policy_cases.json"
 
 
-def test_thirty_diverse_draft_policy_cases():
+def test_thirty_diverse_policy_cases_track_review():
     cases = load_policy_cases(CASES_PATH)
     assert len(cases) == 30
     assert len({case.case_id for case in cases}) == 30
-    assert all(case.review_status == "draft" for case in cases)
+    reviewed = [case for case in cases if case.review_status == "reviewed"]
+    assert {case.case_id for case in reviewed} == {case.case_id for case in cases}
+    assert all(case.reviewer_id == "initial_user" for case in reviewed)
+    assert not [case for case in cases if case.review_status != "reviewed"]
     counts = Counter(case.routing for case in cases)
     assert all(counts[route] >= 5 for route in RoutingLabel)
     assert {case.urgency for case in cases} == set(UrgencyLabel)
@@ -37,11 +40,22 @@ def test_duplicate_charge_follows_written_policy():
     assert case.needs_review is False
 
 
-def test_negation_and_quoted_intent_are_not_return_requests():
+def test_negation_and_quoted_intent_follow_exact_policy():
     cases = {case.case_id: case for case in load_policy_cases(CASES_PATH)}
-    for case_id in ("delivery_04", "product_04"):
+    for case_id in ("delivery_04", "product_04", "product_06"):
         assert cases[case_id].routing is not RoutingLabel.RETURNS
-        assert cases[case_id].urgency is not UrgencyLabel.HIGH
+        assert cases[case_id].urgency is UrgencyLabel.LOW
+    assert cases["delivery_04"].routing is RoutingLabel.DELIVERY
+    assert cases["product_04"].routing is RoutingLabel.PRODUCT
+    assert cases["product_06"].routing is RoutingLabel.PRODUCT
+
+
+def test_multi_intent_duplicate_charge_uses_billing_high_with_review():
+    case = next(case for case in load_policy_cases(CASES_PATH) if case.case_id == "delivery_05")
+    assert case.routing is RoutingLabel.BILLING
+    assert case.urgency is UrgencyLabel.HIGH
+    assert case.needs_review is True
+    assert case.review_reason == "multiple_intents"
 
 
 def test_policy_case_rejects_unknown_label():

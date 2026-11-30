@@ -61,7 +61,7 @@ Therefore **P0 task adequacy is not established**. JSON validity alone is not ta
 
 Preserve this output unchanged as the zero-shot baseline candidate. Before any model-size change:
 
-1. Review the written policy and initial 30 cases with the user.
+1. ~~Review the written policy and initial 30 cases with the user.~~ **Completed 2026-11-30:** all 30 approved unchanged by `initial_user`; single-reviewer policy acceptance only.
 2. Build a separate reviewed validation set and evaluate frozen zero-shot and few-shot prompts on it.
 3. Document a validation-based comparison before selecting a different pinned model size; do not tune from the later frozen test set.
 4. Record any new model commit, tokenizer/template hashes, package versions, and the complete baseline.

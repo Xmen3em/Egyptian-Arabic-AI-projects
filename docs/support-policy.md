@@ -1,6 +1,6 @@
 # Support policy 1.0.0
 
-**Status:** proposed for reviewer acceptance. The 30 cases in `data/policy_cases.json` are original synthetic draft examples, not reviewed training data or a benchmark.
+**Status:** accepted by the initial reviewer on 2026-11-30. All 30 cases in `data/policy_cases.json` are original synthetic, single-reviewer policy acceptance examples—not a benchmark or proof of model task adequacy. Reviewer: `initial_user`; no inter-reviewer agreement is claimed.
 
 ## Contract
 
