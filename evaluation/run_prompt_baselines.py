@@ -1,0 +1,217 @@
+"""Compare two frozen prompt candidates on reviewed validation, never test."""
+
+import argparse
+from collections.abc import Sequence
+from hashlib import sha256
+import json
+from pathlib import Path
+import time
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+import torch
+import yaml
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+from egy_ticket_serving.contracts.dataset import ScenarioRecord, Split
+from egy_ticket_serving.contracts.manifest import DatasetManifest
+from egy_ticket_serving.datasets.manifest import eligible_records, load_records, validate_development
+from egy_ticket_serving.evaluation.metrics import Prediction, quality_metrics
+from evaluation.smoke import (
+    ROUTING_SYSTEM,
+    URGENCY_SYSTEM,
+    parse_routing,
+    parse_urgency,
+    preflight_smoke,
+)
+
+
+class PromptCandidate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: Literal["zero_shot", "few_shot"]
+    demonstrations: bool
+
+
+class PromptConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    version: Literal["1.0.0"]
+    model_id: str
+    revision: str = Field(pattern=r"^[0-9a-f]{40}$")
+    dtype: Literal["float32"]
+    device: Literal["cpu"]
+    do_sample: Literal[False]
+    eos_token_id: Literal[[151645, 151643]]
+    seed: Literal[42]
+    max_input_characters: Literal[500]
+    max_prompt_tokens: Literal[768]
+    max_new_tokens: Literal[96]
+    routing_system_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    urgency_system_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    demonstration_ids: list[str]
+    candidates: list[PromptCandidate]
+
+
+def load_prompt_config(path: Path) -> PromptConfig:
+    config = PromptConfig.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+    if len(config.candidates) != 2 or {candidate.name for candidate in config.candidates} != {"zero_shot", "few_shot"}:
+        raise ValueError("exactly zero-shot and few-shot candidates are permitted")
+    return config
+
+
+def validate_prompt_identity(config: PromptConfig) -> None:
+    for name, system in (("routing", ROUTING_SYSTEM), ("urgency", URGENCY_SYSTEM)):
+        expected = getattr(config, f"{name}_system_sha256")
+        if sha256(system.encode("utf-8")).hexdigest() != expected:
+            raise ValueError(f"{name}_system_sha256 does not match the frozen P0 system prompt")
+
+
+def select_demonstrations(
+    records: Sequence[ScenarioRecord], scenario_ids: Sequence[str]
+) -> list[ScenarioRecord]:
+    if len(scenario_ids) != 4 or len(set(scenario_ids)) != 4:
+        raise ValueError("few-shot requires exactly four distinct demonstration IDs")
+    by_id = {record.scenario_id: record for record in records}
+    selected = []
+    for scenario_id in scenario_ids:
+        if scenario_id not in by_id:
+            raise ValueError(f"unknown demonstration ID: {scenario_id}")
+        record = by_id[scenario_id]
+        if record.split is not Split.TRAIN:
+            raise ValueError("demonstrations must come from train")
+        if record.reviewer_status != "reviewed":
+            raise ValueError("demonstrations must be reviewed")
+        selected.append(record)
+    return selected
+
+
+def _example(record: ScenarioRecord, task: str) -> str:
+    if task == "routing":
+        output = {"route": record.routing.value, "needs_review": record.needs_review, "review_reason": record.review_reason.value}
+    else:
+        output = {"urgency": record.urgency.value, "needs_review": record.needs_review, "review_reason": record.review_reason.value}
+    return f"Example ticket: {record.text}\nExample output: {json.dumps(output, ensure_ascii=False)}"
+
+
+def build_prompt_messages(
+    record: ScenarioRecord, task: Literal["routing", "urgency"],
+    demonstrations: Sequence[ScenarioRecord], use_demonstrations: bool,
+) -> list[dict[str, str]]:
+    if len(record.text) > 500:
+        raise ValueError("ticket exceeds frozen max_input_characters")
+    system = ROUTING_SYSTEM if task == "routing" else URGENCY_SYSTEM
+    examples = "\n\n".join(_example(example, task) for example in demonstrations) if use_demonstrations else ""
+    user = f"{examples}\n\nClassify this ticket:\n{record.text}" if examples else record.text
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
+
+
+def _prediction(record: ScenarioRecord, task: str, parsed: dict | None) -> Prediction:
+    task_label = parsed[task if task == "urgency" else "route"] if parsed else None
+    return Prediction(
+        scenario_id=record.scenario_id, surface_id=record.surface_id, script=record.script,
+        task=task, predicted_label=task_label,
+        gold_label=record.routing.value if task == "routing" else record.urgency.value,
+        needs_review=record.needs_review,
+        predicted_needs_review=parsed["needs_review"] if parsed else False,
+        review_reason=record.review_reason.value,
+        predicted_review_reason=parsed["review_reason"] if parsed else None,
+        valid=parsed is not None,
+    )
+
+
+def _generate(model, tokenizer, messages: list[dict[str, str]], config: PromptConfig) -> tuple[str, int]:
+    prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+    inputs = tokenizer(prompt, return_tensors="pt", add_special_tokens=False, truncation=False)
+    if inputs["input_ids"].shape[1] > config.max_prompt_tokens:
+        raise ValueError("prompt exceeds frozen max_prompt_tokens")
+    with torch.inference_mode():
+        generated = model.generate(
+            **inputs, max_new_tokens=config.max_new_tokens, do_sample=False,
+            temperature=None, top_p=None, top_k=None, repetition_penalty=1.0,
+            eos_token_id=config.eos_token_id, pad_token_id=151643,
+        )
+    new_ids = generated[0][inputs["input_ids"].shape[1]:]
+    return tokenizer.decode(new_ids, skip_special_tokens=True).strip(), len(new_ids)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--data", required=True, type=Path)
+    parser.add_argument("--config", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--predictions", required=True, type=Path)
+    parser.add_argument("--manifest", type=Path, default=Path("artifacts/public/development-manifest-v1.json"))
+    args = parser.parse_args()
+    config = load_prompt_config(args.config)
+    root = Path("configs")
+    manifest = preflight_smoke(config.model_dump(), root / "model-manifest.json")
+    validate_prompt_identity(config)
+    records = load_records(args.data)
+    active_manifest = DatasetManifest.model_validate_json(args.manifest.read_text(encoding="utf-8"))
+    errors = validate_development(records, active_manifest, args.data, root / "development-splits-v1.json", root / "sources-v1.yaml")
+    if errors:
+        raise ValueError("invalid development manifest: " + "; ".join(errors))
+    train = eligible_records(records, Split.TRAIN)
+    validation = eligible_records(records, Split.VALIDATION)
+    if len(records) != 40 or len(train) != 20 or len(validation) != 20:
+        raise ValueError("prompt evaluation requires all 40 reviewed development records")
+    demonstrations = select_demonstrations(records, config.demonstration_ids)
+    tokenizer = AutoTokenizer.from_pretrained(config.model_id, revision=config.revision, trust_remote_code=False)
+    if not getattr(tokenizer, "chat_template", None):
+        raise ValueError("pinned tokenizer has no chat template")
+    model = AutoModelForCausalLM.from_pretrained(
+        config.model_id, revision=config.revision, dtype=torch.float32, trust_remote_code=False,
+    ).to("cpu").eval()
+    predictions_output = args.predictions.open("w", encoding="utf-8", newline="\n")
+    results = {}
+    try:
+        for candidate in config.candidates:
+            predictions = []
+            for record in validation:
+                for task in ("routing", "urgency"):
+                    started = time.perf_counter()
+                    raw_text = ""
+                    parsed = None
+                    error = None
+                    new_tokens = None
+                    try:
+                        messages = build_prompt_messages(record, task, demonstrations, candidate.demonstrations)
+                        raw_text, new_tokens = _generate(model, tokenizer, messages, config)
+                        parsed = parse_routing(raw_text) if task == "routing" else parse_urgency(raw_text)
+                    except Exception as exc:
+                        error = f"{type(exc).__name__}: {exc}"
+                    prediction = _prediction(record, task, parsed)
+                    predictions.append(prediction)
+                    row = {
+                        "candidate": candidate.name, **prediction.model_dump(mode="json"),
+                        "raw_text": raw_text, "error": error, "new_tokens": new_tokens,
+                        "latency_seconds": round(time.perf_counter() - started, 4),
+                        "model_revision": config.revision, "prompt_config_sha256": sha256(args.config.read_bytes()).hexdigest(),
+                    }
+                    predictions_output.write(json.dumps(row, ensure_ascii=False) + "\n")
+                    predictions_output.flush()
+            results[candidate.name] = {
+                task: quality_metrics([prediction for prediction in predictions if prediction.task == task])
+                for task in ("routing", "urgency")
+            }
+    finally:
+        predictions_output.close()
+    report = {
+        "kind": "validation_not_frozen_test",
+        "reviewer_count": active_manifest.reviewer_count,
+        "reviewed_train": len(train), "reviewed_validation": len(validation),
+        "data_sha256": sha256(args.data.read_bytes()).hexdigest(),
+        "manifest_sha256": sha256(args.manifest.read_bytes()).hexdigest(),
+        "prompt_config_sha256": sha256(args.config.read_bytes()).hexdigest(),
+        "model_manifest_sha256": sha256((root / "model-manifest.json").read_bytes()).hexdigest(),
+        "routing_system_sha256": config.routing_system_sha256,
+        "urgency_system_sha256": config.urgency_system_sha256,
+        "candidates": results,
+        "note": "One fixed validation comparison; no frozen-test claims or iterative prompt selection.",
+    }
+    args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"candidates={len(results)} reviewed_validation={len(validation)} model={manifest['revision']}")
+    print(f"report written: {args.output}")
+
+
+if __name__ == "__main__":
+    main()
