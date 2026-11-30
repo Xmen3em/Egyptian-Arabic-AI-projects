@@ -1,9 +1,12 @@
 from pathlib import Path
 
+import pytest
 import yaml
+from pydantic import ValidationError
 
 from egy_ticket_serving.contracts.evaluation import (
     EvaluationContract,
+    MetricDefinition,
     Workload,
     load_evaluation_contract,
     load_workloads,
@@ -26,6 +29,9 @@ def test_frozen_metrics_seeds_and_test_custody():
     assert contract.test_reporting == "aggregate_only"
     assert contract.metrics["high_recall"].denominator == "reviewed_gold_urgency_high"
     assert contract.metrics["review_coverage"].denominator == "all_evaluated_surface_forms"
+    assert contract.metrics["review_recall"].denominator == "reviewed_gold_needs_review_true"
+    assert contract.metrics["review_precision"].denominator == "predicted_needs_review_true"
+    assert contract.metrics["review_conditional_accuracy"].denominator == "reviewed_gold_needs_review_false"
     assert contract.preserve_full_baseline_on_adapter_failure is True
     assert contract.smoke_prompts != contract.test_manifest
 
@@ -60,29 +66,41 @@ def test_evidence_does_not_claim_future_work():
 def test_evaluation_contract_rejects_missing_denominator():
     raw = yaml.safe_load((ROOT / "configs" / "evaluation-v1.yaml").read_text(encoding="utf-8"))
     del raw["metrics"]["high_recall"]["denominator"]
-    try:
+    with pytest.raises(ValidationError, match="denominator"):
         EvaluationContract.model_validate(raw)
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("missing denominator must fail typed validation")
 
 
 def test_workload_rejects_four_repetitions():
     raw = yaml.safe_load((ROOT / "configs" / "workloads-v1.yaml").read_text(encoding="utf-8"))
-    raw["prompt_lengths"] = [999]
-    try:
+    raw["repetitions"] = 4
+    with pytest.raises(ValidationError, match="repetitions"):
         Workload.model_validate(raw)
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("frozen prompt lengths must not be silently changed")
 
 
 def test_missing_required_metric_returns_validation_error():
     contract = load_evaluation_contract(ROOT / "configs" / "evaluation-v1.yaml")
     metrics = dict(contract.metrics)
     del metrics["high_recall"]
+    invalid = contract.model_copy(update={"metrics": metrics})
+    assert any("metric set" in error for error in validate_contract(invalid))
+
+
+def test_editing_a_frozen_metric_definition_returns_validation_error():
+    contract = load_evaluation_contract(ROOT / "configs" / "evaluation-v1.yaml")
+    metrics = dict(contract.metrics)
+    metrics["json_validity"] = MetricDefinition(
+        numerator="only_successful_examples", denominator="only_successful_examples"
+    )
+    invalid = contract.model_copy(update={"metrics": metrics})
+    assert any("metric definitions" in error for error in validate_contract(invalid))
+
+
+def test_unlisted_review_metric_returns_validation_error():
+    contract = load_evaluation_contract(ROOT / "configs" / "evaluation-v1.yaml")
+    metrics = dict(contract.metrics)
+    metrics["review_false_positive_rate"] = MetricDefinition(
+        numerator="incorrect_review_flags", denominator="reviewed_gold_needs_review_false"
+    )
     invalid = contract.model_copy(update={"metrics": metrics})
     assert any("metric set" in error for error in validate_contract(invalid))
 

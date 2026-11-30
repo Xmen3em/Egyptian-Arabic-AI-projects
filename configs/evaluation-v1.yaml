@@ -26,6 +26,15 @@ metrics:
   review_coverage:
     numerator: predicted_needs_review_true
     denominator: all_evaluated_surface_forms
+  review_recall:
+    numerator: correctly_predicted_needs_review_true
+    denominator: reviewed_gold_needs_review_true
+  review_precision:
+    numerator: correctly_predicted_needs_review_true
+    denominator: predicted_needs_review_true
+  review_conditional_accuracy:
+    numerator: correct_task_labels_on_reviewed_gold_needs_review_false
+    denominator: reviewed_gold_needs_review_false
 success_criteria:
   adapter_quality: paired_scenario_bootstrap_evidence_against_best_frozen_validation_prompt
   serving_performance: repeated_matched_environment_evidence_against_full_baseline

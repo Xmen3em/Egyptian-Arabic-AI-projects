@@ -26,4 +26,6 @@ class SourceApproval(BaseModel):
 
 def approved_for_fetch(source: SourceApproval) -> bool:
     license_name = source.license.strip().casefold()
-    return source.approved and license_name not in {"", "unknown", "unclear", "unlicensed", "all rights reserved"}
+    return source.approved and license_name not in {
+        "", "unknown", "unclear", "unlicensed", "all rights reserved", "no derivatives",
+    }

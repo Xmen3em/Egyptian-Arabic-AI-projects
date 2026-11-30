@@ -41,8 +41,23 @@ class Workload(BaseModel):
     concurrency: Literal[[1, 2, 4, 8]]
     repetitions: Literal[5]
     cold_start_separate: Literal[True]
-    task_workload: str
-    stress_workload: str
+    task_workload: Literal["real_short_label_routing_and_urgency_requests"]
+    stress_workload: Literal["separate_synthetic_long_generation_requests"]
+
+
+FROZEN_METRICS = {
+    name: MetricDefinition(numerator=numerator, denominator=denominator)
+    for name, numerator, denominator in (
+        ("routing_macro_f1", "macro_average_of_per_route_f1_over_all_surface_forms", "five_policy_route_classes_with_zero_division_reported"),
+        ("urgency_macro_f1", "macro_average_of_per_urgency_f1_over_all_surface_forms", "three_policy_urgency_classes_with_zero_division_reported"),
+        ("high_recall", "correctly_predicted_high_on_reviewed_gold_high", "reviewed_gold_urgency_high"),
+        ("json_validity", "responses_valid_against_exact_task_json_schema", "all_evaluated_surface_forms"),
+        ("review_coverage", "predicted_needs_review_true", "all_evaluated_surface_forms"),
+        ("review_recall", "correctly_predicted_needs_review_true", "reviewed_gold_needs_review_true"),
+        ("review_precision", "correctly_predicted_needs_review_true", "predicted_needs_review_true"),
+        ("review_conditional_accuracy", "correct_task_labels_on_reviewed_gold_needs_review_false", "reviewed_gold_needs_review_false"),
+    )
+}
 
 
 def load_evaluation_contract(path: Path) -> EvaluationContract:
@@ -64,12 +79,13 @@ def validate_contract(contract: EvaluationContract) -> list[str]:
     if contract.smoke_prompts == contract.test_manifest:
         errors.append("smoke fixture must not be the frozen test manifest")
     required = {
-        "routing_macro_f1", "urgency_macro_f1", "high_recall", "json_validity", "review_coverage"
+        "routing_macro_f1", "urgency_macro_f1", "high_recall", "json_validity",
+        "review_coverage", "review_recall", "review_precision", "review_conditional_accuracy",
     }
     if set(contract.metrics) != required:
         errors.append(f"metric set must be exactly {sorted(required)}")
-    if set(contract.metrics) == required and contract.metrics["high_recall"].denominator != "reviewed_gold_urgency_high":
-        errors.append("HIGH recall denominator must be reviewed gold HIGH examples")
+    elif contract.metrics != FROZEN_METRICS:
+        errors.append("metric definitions must match the frozen formulas and denominators")
     expected_criteria = {
         "adapter_quality": "paired_scenario_bootstrap_evidence_against_best_frozen_validation_prompt",
         "serving_performance": "repeated_matched_environment_evidence_against_full_baseline",

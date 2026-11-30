@@ -16,7 +16,7 @@
 - **Urgency macro-F1:** same definition over LOW, NORMAL, HIGH.
 - **HIGH recall:** correctly predicted HIGH / all reviewed gold HIGH examples, with numerator and denominator printed.
 - **JSON validity:** exact task-schema-valid responses / all evaluated surface forms. Extra keys and unknown labels are invalid.
-- **Human review:** predicted-review coverage is `predicted_needs_review / all forms`; gold-review recall/precision and conditional task accuracy are reported separately rather than treating review as an error-free escape.
+- **Human review:** predicted-review coverage is `predicted_needs_review / all forms`. Gold-review recall is `correctly predicted review / reviewed gold needs_review=true`; gold-review precision is `correctly predicted review / predicted needs_review=true`. Conditional task accuracy is `correct task labels on reviewed gold needs_review=false / reviewed gold needs_review=false`. These are separate metrics rather than treating review as an error-free escape.
 - **Reliability:** errors, timeouts, cancellations, and missing/invalid outputs remain in the denominator. Do not drop them to improve scores.
 
 Invalid task outputs do not contribute a correct label. Per-variant metrics are descriptive; confidence intervals pair and resample whole `scenario_id` groups.

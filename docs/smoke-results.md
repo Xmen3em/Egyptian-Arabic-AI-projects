@@ -12,7 +12,7 @@ The reproduction command below uses a new output path, so it cannot overwrite th
 .venv\Scripts\python -m evaluation.smoke --config configs/smoke-v1.yaml --output artifacts/public/smoke-v2.jsonl
 ```
 
-The future runner writes `review-reason-v2` records, verifies the model manifest, requires a chat template before generation, and flushes every completed record to preserve partial results on cancellation. It was unit-tested but no second expensive model run was made for the review fix.
+The current runner writes `review-reason-v2` records, verifies the model manifest, requires a chat template before generation, and flushes every completed record to preserve partial results on cancellation. These paths are unit-tested; no second model generation run was made for the review fixes.
 
 - Model: `Qwen/Qwen2.5-0.5B-Instruct`
 - Revision: `7ae557604adf67be50417f59c2c2f167def9a775`

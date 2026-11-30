@@ -88,6 +88,7 @@ def validate_records(
     errors: list[str] = []
     surfaces: dict[str, ScenarioRecord] = {}
     groups: dict[str, Split] = {}
+    scenario_texts: set[tuple[str, str]] = set()
     normalized: dict[str, ScenarioRecord] = {}
     variants: dict[str, set[Script]] = defaultdict(set)
 
@@ -100,6 +101,10 @@ def validate_records(
         if previous_split is not record.split:
             errors.append(f"scenario split mismatch: {record.scenario_id}")
             errors.append(f"duplicate scenario_id across splits: {record.scenario_id}")
+        identity = (record.scenario_id, record.content_sha256)
+        if identity in scenario_texts:
+            errors.append(f"duplicate scenario_id and content: {record.scenario_id}")
+        scenario_texts.add(identity)
         key = normalize_for_duplicate(record.text)
         previous = normalized.get(key)
         if previous and previous.scenario_id != record.scenario_id:

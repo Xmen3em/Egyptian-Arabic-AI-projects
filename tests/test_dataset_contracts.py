@@ -42,8 +42,22 @@ def test_normalized_duplicate_across_splits_is_rejected():
 
 def test_same_group_variant_with_new_id_is_allowed():
     records = load("scenarios_valid.json")
-    variant = records[0].model_copy(update={"surface_id": "surface_arabizi_03"})
+    variant = records[0].model_copy(update={
+        "surface_id": "surface_arabizi_03", "script": Script.ARABIZI,
+        "text": "3ayz a3raf el shohna fen",
+        "content_sha256": hashlib.sha256("3ayz a3raf el shohna fen".encode()).hexdigest(),
+    })
     assert validate_records([*records, variant]) == []
+
+
+def test_moved_record_cannot_join_scenario_in_another_split():
+    records = load("scenarios_valid.json")
+    moved = records[2].model_copy(update={
+        "scenario_id": "scenario_delivery_01", "surface_id": "surface_moved_03",
+        "split": Split.VALIDATION,
+    })
+    errors = validate_records([records[0], moved])
+    assert any("scenario split mismatch" in error for error in errors)
 
 
 def test_duplicate_surface_id_is_rejected():
@@ -53,12 +67,9 @@ def test_duplicate_surface_id_is_rejected():
     assert any("duplicate surface_id" in error for error in errors)
 
 
-def test_exact_duplicate_scenario_id_across_unrelated_scenarios_is_rejected():
+def test_duplicate_scenario_content_with_new_surface_id_is_rejected():
     records = load("scenarios_valid.json")
-    duplicate = records[0].model_copy(update={
-        "scenario_id": "scenario_billing_02", "surface_id": "surface_new_04",
-        "split": Split.TRAIN,
-    })
+    duplicate = records[2].model_copy(update={"surface_id": "surface_new_04"})
     errors = validate_records([records[2], duplicate])
     assert any("duplicate scenario_id" in error for error in errors)
 
@@ -90,6 +101,7 @@ def test_source_approval_is_explicit():
     assert approved_for_fetch(source) is False
     assert approved_for_fetch(source.model_copy(update={"approved": True})) is True
     assert approved_for_fetch(source.model_copy(update={"license": "unknown", "approved": True})) is False
+    assert approved_for_fetch(source.model_copy(update={"license": "no derivatives", "approved": True})) is False
 
 
 def test_incomplete_test_forms_require_explicit_declaration():

@@ -95,6 +95,19 @@ def test_changed_model_revision_fails_preflight(tmp_path):
     assert preflight_smoke(config(), manifest_path)["revision"] == config()["revision"]
 
 
+def test_non_sha_revision_fails_preflight(tmp_path):
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(json.dumps({
+        "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+        "revision": "z" * 40,
+        "dtype": "float32", "device": "cpu", "do_sample": False,
+        "eos_token_id": [151645, 151643], "trust_remote_code": False,
+        "file_sha256": {name: "a" * 64 for name in ("config.json", "generation_config.json", "tokenizer_config.json", "tokenizer.json")},
+    }), encoding="utf-8")
+    with pytest.raises(ValueError, match="revision"):
+        preflight_smoke(config() | {"revision": "z" * 40}, manifest_path)
+
+
 def test_missing_template_fails_before_generation():
     tokenizer = StubTokenizer()
     tokenizer.chat_template = None

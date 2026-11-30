@@ -9,7 +9,7 @@
 | P0-01 Support policy and initial 30 cases | Needs evidence — user review | [Policy](support-policy.md), [cases](../data/policy_cases.json). `python -m evaluation.validate_policy data/policy_cases.json` → `cases=30 reviewed=0 draft=30 rejected=0`. | User review pending / 2026-11-30 |
 | P0-02 Pin model/environment and smoke | Needs evidence — task adequacy not established | [Manifest](../configs/model-manifest.json), [environment](../artifacts/public/environment.json), [smoke](smoke-results.md). Actual run: **17 / 20 valid JSON under the original parser**, **0 / 20 valid under review-reason-v1 revalidation**, canonical example misclassified; no quality claim. | Project / 2026-11-30 |
 | P0-03 API/runtime boundary | Verified — initial design contract | [Design](superpowers/specs/2026-11-29-egy-ticket-serving-design.md), [runtime](../configs/runtime-v1.yaml). API implementation belongs to P2. | Project / 2026-11-30 |
-| P0-04 Repository skeleton and attribution | Verified | [README](../README.md), [NOTICE](../NOTICE.md), [locks](../requirements-dev.lock). Tests `46 passed` in the final P0 suite and fresh locked environment; contract and guard-regression checks recorded below. | Project / 2026-11-30 |
+| P0-04 Repository skeleton and attribution | Verified | [README](../README.md), [NOTICE](../NOTICE.md), [locks](../requirements-dev.lock). Tests `50 passed` after this guard pass; an earlier fresh locked environment passed `46 tests` before the new guard regressions. | Project / 2026-11-30 |
 | P0-05 Freeze comparison rules | Verified | [Contract](evaluation-contract.md), [configuration](../configs/evaluation-v1.yaml), [workloads](../configs/workloads-v1.yaml). `python -m evaluation.validate_contract configs/evaluation-v1.yaml`. | Project / 2026-11-30 |
 
 ## P1 — Egyptian Arabic dataset and evaluation
@@ -20,7 +20,7 @@
 | P1-02 Matched language variants | Planned | Four forms per test scenario; count independent scenarios separately from surface forms. |
 | P1-03 Difficult constructions | In progress | Some policy/smoke cases cover negation, code-switching, Arabizi, ambiguity, and safety; full construction coverage not yet measured. |
 | P1-04 Labels/language review | Needs evidence — user review | All claimed reviewed train/validation/test forms require user review; double-labeling is optional future work. |
-| P1-05 Provenance/leakage | In progress | [Dataset contracts](../src/egy_ticket_serving/contracts/dataset.py), empty [source registry](../configs/sources-v1.yaml); 11 contract tests passed. Internet collection remains unapproved per-source. |
+| P1-05 Provenance/leakage | In progress | [Dataset contracts](../src/egy_ticket_serving/contracts/dataset.py), empty [source registry](../configs/sources-v1.yaml); contract tests run in the full suite. Internet collection remains unapproved per-source. |
 | P1-06 Quality baselines | Planned | Majority/keyword, TF-IDF, frozen zero/few-shot comparisons with per-variant metrics. |
 
 ## P2 — Autoregressive generation and KV cache
@@ -76,8 +76,8 @@
 
 | Item | Status | Output / next evidence |
 |---|---|---|
-| P7-01 Deterministic workloads | Verified — contract only | [Workloads](../configs/workloads-v1.yaml) defines grids; runner/results pending. |
-| P7-02 Task/stress workloads | Verified — contract only | Distinct workload definitions; no measured results yet. |
+| P7-01 Deterministic workloads | In progress — frozen contract only | [Workloads](../configs/workloads-v1.yaml) defines grids; runner/results pending. |
+| P7-02 Task/stress workloads | In progress — frozen contract only | Distinct workload definitions; no measured results yet. |
 | P7-03 Repeated experiments | Planned | Five repetitions, alternating order, isolated processes. |
 | P7-04 Raw records/uncertainty | Planned | Raw JSONL, p50/p95, variability, counts, reliability. |
 | P7-05 RTL demo | Planned | Gradio/ZeroGPU compatibility test, labeled replay fallback. |
@@ -100,7 +100,8 @@
 - Policy validator: `cases=30 reviewed=0 draft=30 rejected=0`.
 - Dataset fixture validator: `surface_forms=3 scenarios=2`; the leaky fixture is deliberately rejected in tests.
 - Model smoke: 20 preserved records; initial parser accepted 17, later `review-reason-v1` revalidation accepts 0. Original JSONL unchanged; no second generation run. Task adequacy not established; see `smoke-results.md` and `smoke-v1-revalidation.json`.
-- Final full suite in development environment: `46 passed in 3.91s`.
+- Development suite after this guard pass: `50 passed in 5.15s`. Fresh-install evidence remains the earlier `46 passed in 5.06s`; it predates the four new regression tests.
 - Fresh `.venv-p0-clean` installation from both hash locks, local `--no-deps -e .`, full suite: `46 passed in 5.06s`; all validators passed. Earlier lock attempt failed on omitted setuptools; fixed by explicitly including it with `--allow-unsafe`.
 - Contract validator: `evaluation_contract=1.0.0 seed=42 test_reporting=aggregate_only`.
-- Guard fixes: duplicate-scenario and bounded review-reason regression tests added; original smoke artifact unchanged.
+- Guard fixes: strict SHA revision and restricted-license gates; exact scenario/content duplicate detection; complete frozen metric definitions; repaired duplicate/repetition regression tests; P7 contract-only status corrected. Original smoke artifacts unchanged.
+- Documentation guard: 12 local Markdown documents checked, zero missing internal file links. No second model generation run.

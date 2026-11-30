@@ -4,6 +4,7 @@ import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 import time
 from typing import Literal
 
@@ -92,7 +93,8 @@ def preflight_smoke(config: dict, manifest_path: Path) -> dict:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     if manifest.get("model_id") != config.get("model_id"):
         raise ValueError("model_id does not match pinned manifest")
-    if manifest.get("revision") != config.get("revision") or len(config["revision"]) != 40:
+    revision = config.get("revision")
+    if manifest.get("revision") != revision or not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise ValueError("revision does not match complete pinned manifest")
     for field in ("dtype", "device", "do_sample", "eos_token_id"):
         if manifest.get(field) != config.get(field):
