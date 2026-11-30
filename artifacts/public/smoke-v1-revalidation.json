@@ -1,0 +1,112 @@
+{
+  "kind": "parser_revalidation_no_model_generation",
+  "parser_version": "review-reason-v1",
+  "source_artifact": "artifacts\\public\\smoke-v1.jsonl",
+  "source_records": 20,
+  "valid": 0,
+  "invalid": 20,
+  "revalidated_at": "2026-11-29T22:31:11.912291+00:00",
+  "outcomes": [
+    {
+      "id": "smoke_01",
+      "valid": false,
+      "error": "1 validation error for RoutingOutput\nreview_reason\n  Input should be '', 'multiple_intents', 'insufficient_information', 'outside_policy' or 'safety_hazard' [type=enum, input_value='order history', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/enum"
+    },
+    {
+      "id": "smoke_02",
+      "valid": false,
+      "error": "1 validation error for UrgencyOutput\nreview_reason\n  Input should be '', 'multiple_intents', 'insufficient_information', 'outside_policy' or 'safety_hazard' [type=enum, input_value='order not recorded', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/enum"
+    },
+    {
+      "id": "smoke_03",
+      "valid": false,
+      "error": "1 validation error for RoutingOutput\nreview_reason\n  Input should be '', 'multiple_intents', 'insufficient_information', 'outside_policy' or 'safety_hazard' [type=enum, input_value='الشحنة متأخر...ى توصيل واقف', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/enum"
+    },
+    {
+      "id": "smoke_04",
+      "valid": false,
+      "error": "1 validation error for UrgencyOutput\nreview_reason\n  Input should be '', 'multiple_intents', 'insufficient_information', 'outside_policy' or 'safety_hazard' [type=enum, input_value='ساعة شحن متأخ...وقفل التسجيل', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/enum"
+    },
+    {
+      "id": "smoke_05",
+      "valid": false,
+      "error": "1 validation error for RoutingOutput\nroute\n  Input should be 'BILLING', 'DELIVERY', 'RETURNS', 'PRODUCT' or 'OTHER' [type=enum, input_value='RETURN', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/enum"
+    },
+    {
+      "id": "smoke_06",
+      "valid": false,
+      "error": "1 validation error for UrgencyOutput\nreview_reason\n  Input should be '', 'multiple_intents', 'insufficient_information', 'outside_policy' or 'safety_hazard' [type=enum, input_value='urgent', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/enum"
+    },
+    {
+      "id": "smoke_07",
+      "valid": false,
+      "error": "1 validation error for RoutingOutput\nreview_reason\n  Input should be '', 'multiple_intents', 'insufficient_information', 'outside_policy' or 'safety_hazard' [type=enum, input_value='The customer is asking a...us of the support team.', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/enum"
+    },
+    {
+      "id": "smoke_08",
+      "valid": false,
+      "error": "1 validation error for UrgencyOutput\nreview_reason\n  Input should be '', 'multiple_intents', 'insufficient_information', 'outside_policy' or 'safety_hazard' [type=enum, input_value='There are two support te... product safety hazard.', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/enum"
+    },
+    {
+      "id": "smoke_09",
+      "valid": false,
+      "error": "1 validation error for RoutingOutput\n  Value error, review flag and reason are inconsistent [type=value_error, input_value={'route': 'OTHER', 'needs...sufficient_information'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/value_error"
+    },
+    {
+      "id": "smoke_10",
+      "valid": false,
+      "error": "1 validation error for UrgencyOutput\nreview_reason\n  Input should be '', 'multiple_intents', 'insufficient_information', 'outside_policy' or 'safety_hazard' [type=enum, input_value='ambiguity, multiple inte...e policy, safety hazard', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/enum"
+    },
+    {
+      "id": "smoke_11",
+      "valid": false,
+      "error": "1 validation error for RoutingOutput\nreview_reason\n  Input should be '', 'multiple_intents', 'insufficient_information', 'outside_policy' or 'safety_hazard' [type=enum, input_value='Insufficient information', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/enum"
+    },
+    {
+      "id": "smoke_12",
+      "valid": false,
+      "error": "1 validation error for UrgencyOutput\nreview_reason\n  Input should be '', 'multiple_intents', 'insufficient_information', 'outside_policy' or 'safety_hazard' [type=enum, input_value='ambiguity, multiple inte...e policy, safety hazard', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/enum"
+    },
+    {
+      "id": "smoke_13",
+      "valid": false,
+      "error": "1 validation error for RoutingOutput\nreview_reason\n  Input should be '', 'multiple_intents', 'insufficient_information', 'outside_policy' or 'safety_hazard' [type=enum, input_value='فاتورة الشرا...ة المعلومات.', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/enum"
+    },
+    {
+      "id": "smoke_14",
+      "valid": false,
+      "error": "response is not valid JSON"
+    },
+    {
+      "id": "smoke_15",
+      "valid": false,
+      "error": "1 validation error for RoutingOutput\nreview_reason\n  Input should be '', 'multiple_intents', 'insufficient_information', 'outside_policy' or 'safety_hazard' [type=enum, input_value='Insufficient information', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/enum"
+    },
+    {
+      "id": "smoke_16",
+      "valid": false,
+      "error": "1 validation error for UrgencyOutput\nreview_reason\n  Input should be '', 'multiple_intents', 'insufficient_information', 'outside_policy' or 'safety_hazard' [type=enum, input_value='ambiguity, multiple inte...e_policy, safety_hazard', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/enum"
+    },
+    {
+      "id": "smoke_17",
+      "valid": false,
+      "error": "response is not valid JSON"
+    },
+    {
+      "id": "smoke_18",
+      "valid": false,
+      "error": "1 validation error for UrgencyOutput\nreview_reason\n  Input should be '', 'multiple_intents', 'insufficient_information', 'outside_policy' or 'safety_hazard' [type=enum, input_value='ambiguity, multiple inte...e policy, safety hazard', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/enum"
+    },
+    {
+      "id": "smoke_19",
+      "valid": false,
+      "error": "1 validation error for RoutingOutput\nreview_reason\n  Input should be '', 'multiple_intents', 'insufficient_information', 'outside_policy' or 'safety_hazard' [type=enum, input_value='Insufficient information', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/enum"
+    },
+    {
+      "id": "smoke_20",
+      "valid": false,
+      "error": "1 validation error for UrgencyOutput\nreview_reason\n  Input should be '', 'multiple_intents', 'insufficient_information', 'outside_policy' or 'safety_hazard' [type=enum, input_value='ambiguity, multiple inte...e policy, safety hazard', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/enum"
+    }
+  ],
+  "note": "Historical initial-parser JSONL is unchanged. These counts use the frozen review-reason-v1 parser."
+}

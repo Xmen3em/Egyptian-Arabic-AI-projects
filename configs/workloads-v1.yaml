@@ -1,0 +1,7 @@
+prompt_lengths: [32, 128, 256]
+output_budgets: [8, 32, 64]
+concurrency: [1, 2, 4, 8]
+repetitions: 5
+cold_start_separate: true
+task_workload: real_short_label_routing_and_urgency_requests
+stress_workload: separate_synthetic_long_generation_requests

@@ -1,0 +1,27 @@
+# Environment and model reproducibility
+
+## Supported P0 target
+
+Python 3.12 on the local Windows CPU, with `float32` inference. The local CUDA GPU is not assumed to work. The project uses a fresh `.venv`, not another project's environment.
+
+## Locks
+
+`requirements-dev.lock` contains lightweight test/schema dependencies. `requirements-model.lock` adds the pinned model stack and package hashes. Both are generated with pip-tools for Python 3.12 using `--allow-unsafe` to include the required hashed `setuptools` package; pip-tools otherwise comments it out and a fresh hash-enforcing install fails. The local editable project is installed separately with `--no-deps`, because an editable local directory has no distributable hash and should not appear as an absolute path in a lockfile.
+
+Model candidate versions resolved for P0:
+
+- `torch==2.15.0`
+- `transformers==5.24.1`
+- `huggingface_hub==2.5.0`
+
+P2 must inspect this Transformers version's cache API; P0 does not implement a custom cached decoder.
+
+## Privacy
+
+The environment report includes operating system, processor, RAM when available, package versions, and CPU/CUDA status. It deliberately excludes access tokens, environment-variable dumps, user/home paths, and GPU hostnames. No real customer data is part of the environment manifest.
+
+## Model metadata
+
+`evaluation.resolve_model` resolves `main` to a complete Hub commit SHA and hashes the model config, generation config, tokenizer config, and tokenizer JSON. An optional standalone chat-template file is hashed if present. A template embedded in tokenizer config is inspected by the smoke runner. `trust_remote_code` is always false.
+
+The final model selection is not frozen until the 20-prompt smoke result is recorded. Model-size changes require a new pinned validation comparison.
