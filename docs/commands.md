@@ -34,3 +34,11 @@ Validate the active reviewed development increment and reproduce its determinist
 ```
 
 The report requires 40 explicitly reviewed records: 20 train / 20 validation, no test. Review decisions must be supplied explicitly; draft schema validity never grants approval. See [baseline results](baseline-results.md) for actual metrics and limitations.
+
+Reproduce the frozen two-candidate prompt comparison after the reviewed manifest passes:
+
+```powershell
+.venv\Scripts\python -m evaluation.run_prompt_baselines --data data/development-v1.draft.json --config configs/prompts-v1.yaml --output artifacts/public/prompt-validation-v1.json --predictions artifacts/public/prompt-validation-v1.jsonl
+```
+
+The pinned CPU model run is local and can take several minutes. It preserves raw outputs/errors incrementally and is a validation experiment, not a serving benchmark or test-set evaluation.

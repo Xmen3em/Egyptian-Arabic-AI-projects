@@ -71,6 +71,8 @@ def test_reviewed_copy_report_has_hashes_counts_and_package_versions(tmp_path):
 
 
 def test_baseline_evidence_is_labeled_validation_not_frozen_test():
-    evidence = (ROOT / "docs" / "evidence.md").read_text(encoding="utf-8")
-    assert "P1-06 Quality baselines | In progress — deterministic results recorded" in evidence
-    assert "not frozen-test evidence" in evidence
+    report = json.loads((ROOT / "artifacts" / "public" / "prompt-validation-v1.json").read_text(encoding="utf-8"))
+    assert report["kind"] == "validation_not_frozen_test"
+    assert report["reviewed_train"] == 20 and report["reviewed_validation"] == 20
+    results = (ROOT / "docs" / "baseline-results.md").read_text(encoding="utf-8")
+    assert "There are **zero test records**" in results

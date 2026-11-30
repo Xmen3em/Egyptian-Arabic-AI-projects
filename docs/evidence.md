@@ -21,7 +21,7 @@
 | P1-03 Difficult constructions | In progress | 40 scenarios cover policy labels/review reasons and four scripts; matched test variants and full construction coverage remain pending. |
 | P1-04 Labels/language review | Verified — 40 development records | All 40 active development records explicitly approved by `initial_user` on 2026-11-30. Single reviewer; no test records reviewed or created. |
 | P1-05 Provenance/leakage | Verified — current increment | [Dataset contracts](../src/egy_ticket_serving/contracts/dataset.py), [manifest](../artifacts/public/development-manifest-v1.json), empty [source registry](../configs/sources-v1.yaml); exact/normalized duplicate and split gates pass. No Internet data or near-duplicate candidates in active increment. |
-| P1-06 Quality baselines | In progress — deterministic results recorded | [Results](baseline-results.md): majority, keyword, TF-IDF on reviewed validation; zero/few-shot candidates pending. Weak/negative results preserved; not frozen-test evidence. |
+| P1-06 Quality baselines | Verified — small reviewed validation increment | [Results](baseline-results.md): deterministic and two frozen prompt candidates on 20 reviewed validation scenarios. Few-shot valid 4/20 routing, 17/20 urgency; HIGH recall 0/4; zero-shot valid 0/20 each. Keyword routing macro-F1 0.8592 / urgency 0.8876 but limited fixture/policy vocabulary. Not frozen-test or generalized quality evidence. |
 
 ## P2 — Autoregressive generation and KV cache
 
@@ -102,6 +102,7 @@
 - Model smoke: 20 preserved records; initial parser accepted 17, later `review-reason-v1` revalidation accepts 0. Original JSONL unchanged; no second generation run. Task adequacy not established; see `smoke-results.md` and `smoke-v1-revalidation.json`.
 - Development suite after this guard pass: `50 passed in 5.15s`. Fresh-install evidence remains the earlier `46 passed in 5.06s`; it predates the four new regression tests.
 - Development suite after the completed policy review: `51 passed in 3.77s`; policy validator `cases=30 reviewed=30 draft=0 rejected=0`.
+- P1 reviewed increment: 40 original scenarios, 20 train / 20 validation / 0 test, all explicitly reviewed by `initial_user`; manifest/source/split hashes verified. Deterministic baselines: 180 raw predictions; fixed prompt comparison: 80 raw records. Few-shot routing valid 4/20, urgency valid 17/20, HIGH recall 0/4; zero-shot valid 0/20 both tasks. Full results and limitations in `baseline-results.md`.
 - Fresh `.venv-p0-clean` installation from both hash locks, local `--no-deps -e .`, full suite: `46 passed in 5.06s`; all validators passed. Earlier lock attempt failed on omitted setuptools; fixed by explicitly including it with `--allow-unsafe`.
 - Contract validator: `evaluation_contract=1.0.0 seed=42 test_reporting=aggregate_only`.
 - Guard fixes: strict SHA revision and restricted-license gates; exact scenario/content duplicate detection; complete frozen metric definitions; repaired duplicate/repetition regression tests; P7 contract-only status corrected. Original smoke artifacts unchanged.

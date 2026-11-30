@@ -58,6 +58,13 @@ def load_prompt_config(path: Path) -> PromptConfig:
     return config
 
 
+def validate_prompt_identity(config: PromptConfig) -> None:
+    for name, system in (("routing", ROUTING_SYSTEM), ("urgency", URGENCY_SYSTEM)):
+        expected = getattr(config, f"{name}_system_sha256")
+        if sha256(system.encode("utf-8")).hexdigest() != expected:
+            raise ValueError(f"{name}_system_sha256 does not match the frozen P0 system prompt")
+
+
 def select_demonstrations(
     records: Sequence[ScenarioRecord], scenario_ids: Sequence[str]
 ) -> list[ScenarioRecord]:
@@ -89,6 +96,8 @@ def build_prompt_messages(
     record: ScenarioRecord, task: Literal["routing", "urgency"],
     demonstrations: Sequence[ScenarioRecord], use_demonstrations: bool,
 ) -> list[dict[str, str]]:
+    if len(record.text) > 500:
+        raise ValueError("ticket exceeds frozen max_input_characters")
     system = ROUTING_SYSTEM if task == "routing" else URGENCY_SYSTEM
     examples = "\n\n".join(_example(example, task) for example in demonstrations) if use_demonstrations else ""
     user = f"{examples}\n\nClassify this ticket:\n{record.text}" if examples else record.text
@@ -135,8 +144,7 @@ def main() -> None:
     config = load_prompt_config(args.config)
     root = Path("configs")
     manifest = preflight_smoke(config.model_dump(), root / "model-manifest.json")
-    assert sha256(ROUTING_SYSTEM.encode()).hexdigest() == config.routing_system_sha256
-    assert sha256(URGENCY_SYSTEM.encode()).hexdigest() == config.urgency_system_sha256
+    validate_prompt_identity(config)
     records = load_records(args.data)
     active_manifest = DatasetManifest.model_validate_json(args.manifest.read_text(encoding="utf-8"))
     errors = validate_development(records, active_manifest, args.data, root / "development-splits-v1.json", root / "sources-v1.yaml")

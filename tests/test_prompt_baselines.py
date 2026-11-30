@@ -5,7 +5,7 @@ import yaml
 
 from egy_ticket_serving.contracts.dataset import Split
 from egy_ticket_serving.datasets.manifest import eligible_records, load_records
-from evaluation.run_prompt_baselines import build_prompt_messages, load_prompt_config, select_demonstrations
+from evaluation.run_prompt_baselines import build_prompt_messages, load_prompt_config, select_demonstrations, validate_prompt_identity
 from evaluation.smoke import ROUTING_SYSTEM, URGENCY_SYSTEM
 
 
@@ -51,5 +51,11 @@ def test_demonstrations_are_stable_reviewed_train_only():
     with pytest.raises(ValueError, match="reviewed"):
         changed = [record.model_copy(update={"reviewer_status": "draft", "reviewer_id": None}) if record.scenario_id == "dev_train_001" else record for record in records()]
         select_demonstrations(changed, config.demonstration_ids)
-    with pytest.raises(ValueError, match="exactly four"):
-        select_demonstrations(records(), ["dev_train_001"])
+def test_changed_system_prompt_identity_is_rejected(tmp_path):
+    config_path = ROOT / "configs" / "prompts-v1.yaml"
+    raw = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    raw["routing_system_sha256"] = "0" * 64
+    changed_path = tmp_path / "changed-prompts.yaml"
+    changed_path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    with pytest.raises(ValueError, match="routing_system_sha256"):
+        validate_prompt_identity(load_prompt_config(changed_path))

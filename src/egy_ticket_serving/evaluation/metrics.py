@@ -70,11 +70,16 @@ def quality_metrics(predictions: Sequence[Prediction]) -> dict:
     result = {
         "support": len(predictions),
         "valid_predictions": sum(row.valid for row in predictions),
-        "macro_f1": {
+        "macro_f1": None if task == "review" else {
             "numerator": sum(scores["f1"] for scores in per_class.values()),
             "denominator": len(labels),
             "value": sum(scores["f1"] for scores in per_class.values()) / len(labels),
         },
+        "review_macro_f1": {
+            "numerator": sum(scores["f1"] for scores in per_class.values()),
+            "denominator": len(labels),
+            "value": sum(scores["f1"] for scores in per_class.values()) / len(labels),
+        } if task == "review" else None,
         "review_coverage": ratio(sum(row.predicted_needs_review for row in predictions), len(predictions)),
         "review_recall": ratio(sum(row.needs_review and row.predicted_needs_review for row in predictions), sum(row.needs_review for row in predictions)),
         "review_precision": ratio(sum(row.needs_review and row.predicted_needs_review for row in predictions), sum(row.predicted_needs_review for row in predictions)),
@@ -97,7 +102,7 @@ def quality_metrics(predictions: Sequence[Prediction]) -> dict:
             "macro_f1": {
                 "numerator": sum(scores["f1"] for scores in _per_class(rows, labels).values()),
                 "denominator": len(labels),
-                "value": sum(scores["f1"] for scores in _per_class(rows, labels).values()) / len(labels),
+                "value": sum(scores["f1"] for scores in _per_class(rows, labels).values()) / len(labels) if task != "review" else None,
             },
             "conditional_accuracy": ratio(
                 sum(row.valid and row.predicted_label == row.gold_label for row in rows if not row.needs_review),

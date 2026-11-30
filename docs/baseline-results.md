@@ -37,10 +37,27 @@ The table shows macro-F1 for routing/urgency, HIGH recall for urgency, review re
 | Keyword | 0.8592 | 0.8876 | 3 / 4 = 0.7500 | 4 / 4 = 1.0000 | Routing 0.9375; urgency 0.9375 |
 | TF-IDF | 0.2889 | 0.2366 | 0 / 4 = 0.0000 | 0 / 4 = 0.0000 | Routing 0.3750; urgency 0.5625 |
 
-The keyword model has **no HIGH recall margin**: one of four HIGH validation cases is missed. The majority and TF-IDF baselines miss all four. The review-only Boolean macro-F1 and per-script macro-F1 are included in the JSON; a guard correction fixed review macro-F1 from incorrectly using routing classes. No metrics were manually edited.
+The keyword model has **no HIGH recall margin**: one of four HIGH validation cases is missed. The majority and TF-IDF baselines miss all four. The Boolean review classifier uses the explicit `review_macro_f1` field; routing/urgency use task `macro_f1` and per-script macro-F1. No metrics were manually edited.
 
 ## Limitations and next gate
 
 Twenty scenarios per split deliberately cover labels, review reasons, and scripts; this is not a natural frequency sample. The hand-authored keyword rules and fixture share policy vocabulary, so the keyword result is not an unbiased estimate on broader Egyptian Arabic tickets. The dataset has one initial surface per scenario, not matched four-form test groups. Review predictions and reason predictions are different capabilities; the deterministic baselines do not predict reasons.
 
-These results do **not** establish frozen-test quality or justify LoRA training by themselves. The remaining P1 comparison is the predeclared P0 zero-shot versus fixed reviewed-train few-shot prompts under the pinned model, with all raw outputs and failures preserved.
+These results do **not** establish frozen-test quality or justify LoRA training by themselves.
+
+## Frozen prompt comparison
+
+The predeclared comparison completed on the pinned Qwen2.5-0.5B-Instruct revision, CPU FP32, greedy decoding, with both EOS IDs and a 96-new-token cap. Candidate definitions were committed as `8ad1ceb` **before** generation. Four few-shot demonstrations are the fixed reviewed train IDs `dev_train_001` through `dev_train_004`; no validation record is a demonstration.
+
+- `artifacts/public/prompt-validation-v1.json`: aggregate task-specific metrics and hashes.
+- `artifacts/public/prompt-validation-v1.jsonl`: exactly 80 raw records (2 candidates × 2 tasks × 20 reviewed validation scenarios), including raw text/errors.
+- Reproduction: `.venv\Scripts\python -m evaluation.run_prompt_baselines --data data/development-v1.draft.json --config configs/prompts-v1.yaml --output artifacts/public/prompt-validation-v1.json --predictions artifacts/public/prompt-validation-v1.jsonl`.
+
+| Candidate | Routing macro-F1 | Valid routing | Urgency macro-F1 | Valid urgency | HIGH recall | Conditional accuracy (routing / urgency) |
+|---|---:|---:|---:|---:|---:|---:|
+| Zero-shot | 0.0000 | 0 / 20 | 0.0000 | 0 / 20 | 0 / 4 = 0.0000 | 0.0000 / 0.0000 |
+| Few-shot | 0.3400 | 4 / 20 | 0.2143 | 17 / 20 | 0 / 4 = 0.0000 | 0.2500 / 0.4375 |
+
+Zero-shot produced 38 schema-validation failures and two non-JSON errors; few-shot produced 19 schema-validation failures. Invalid responses remain in metric denominators. Few-shot parsing is better than zero-shot on this fixture, but its HIGH recall is **zero** and its task quality is below the keyword baseline. No generalized improvement or adapter-readiness claim follows.
+
+Observed per-request wall-clock median across the 80 requests is 3.4618 seconds. This is an observational CPU run, not a warmed/repeated latency benchmark. Prompt/model/config/data hashes and exact reviewed counts are recorded in the aggregate artifact. This single comparison is not iterative prompt selection or unbiased test evidence; prompts were not modified after inspecting results.

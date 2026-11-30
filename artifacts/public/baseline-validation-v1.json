@@ -21,6 +21,7 @@
           "denominator": 5,
           "value": 0.08
         },
+        "review_macro_f1": null,
         "review_coverage": {
           "numerator": 0,
           "denominator": 20,
@@ -137,6 +138,7 @@
           "denominator": 3,
           "value": 0.23655913978494625
         },
+        "review_macro_f1": null,
         "review_coverage": {
           "numerator": 0,
           "denominator": 20,
@@ -241,7 +243,8 @@
       "review": {
         "support": 20,
         "valid_predictions": 20,
-        "macro_f1": {
+        "macro_f1": null,
+        "review_macro_f1": {
           "numerator": 0.888888888888889,
           "denominator": 2,
           "value": 0.4444444444444445
@@ -287,7 +290,7 @@
             "macro_f1": {
               "numerator": 0.8571428571428571,
               "denominator": 2,
-              "value": 0.42857142857142855
+              "value": null
             },
             "conditional_accuracy": {
               "numerator": 3,
@@ -300,7 +303,7 @@
             "macro_f1": {
               "numerator": 1.0,
               "denominator": 2,
-              "value": 0.5
+              "value": null
             },
             "conditional_accuracy": {
               "numerator": 1,
@@ -313,7 +316,7 @@
             "macro_f1": {
               "numerator": 0.8235294117647058,
               "denominator": 2,
-              "value": 0.4117647058823529
+              "value": null
             },
             "conditional_accuracy": {
               "numerator": 7,
@@ -326,7 +329,7 @@
             "macro_f1": {
               "numerator": 1.0,
               "denominator": 2,
-              "value": 0.5
+              "value": null
             },
             "conditional_accuracy": {
               "numerator": 5,
@@ -346,6 +349,7 @@
           "denominator": 5,
           "value": 0.8592063492063492
         },
+        "review_macro_f1": null,
         "review_coverage": {
           "numerator": 4,
           "denominator": 20,
@@ -462,6 +466,7 @@
           "denominator": 3,
           "value": 0.8875661375661376
         },
+        "review_macro_f1": null,
         "review_coverage": {
           "numerator": 4,
           "denominator": 20,
@@ -566,7 +571,8 @@
       "review": {
         "support": 20,
         "valid_predictions": 20,
-        "macro_f1": {
+        "macro_f1": null,
+        "review_macro_f1": {
           "numerator": 2.0,
           "denominator": 2,
           "value": 1.0
@@ -612,7 +618,7 @@
             "macro_f1": {
               "numerator": 2.0,
               "denominator": 2,
-              "value": 1.0
+              "value": null
             },
             "conditional_accuracy": {
               "numerator": 3,
@@ -625,7 +631,7 @@
             "macro_f1": {
               "numerator": 1.0,
               "denominator": 2,
-              "value": 0.5
+              "value": null
             },
             "conditional_accuracy": {
               "numerator": 1,
@@ -638,7 +644,7 @@
             "macro_f1": {
               "numerator": 2.0,
               "denominator": 2,
-              "value": 1.0
+              "value": null
             },
             "conditional_accuracy": {
               "numerator": 7,
@@ -651,7 +657,7 @@
             "macro_f1": {
               "numerator": 1.0,
               "denominator": 2,
-              "value": 0.5
+              "value": null
             },
             "conditional_accuracy": {
               "numerator": 5,
@@ -671,6 +677,7 @@
           "denominator": 5,
           "value": 0.2888888888888889
         },
+        "review_macro_f1": null,
         "review_coverage": {
           "numerator": 0,
           "denominator": 20,
@@ -787,6 +794,7 @@
           "denominator": 3,
           "value": 0.23655913978494625
         },
+        "review_macro_f1": null,
         "review_coverage": {
           "numerator": 0,
           "denominator": 20,
@@ -891,7 +899,8 @@
       "review": {
         "support": 20,
         "valid_predictions": 20,
-        "macro_f1": {
+        "macro_f1": null,
+        "review_macro_f1": {
           "numerator": 0.888888888888889,
           "denominator": 2,
           "value": 0.4444444444444445
@@ -937,7 +946,7 @@
             "macro_f1": {
               "numerator": 0.8571428571428571,
               "denominator": 2,
-              "value": 0.42857142857142855
+              "value": null
             },
             "conditional_accuracy": {
               "numerator": 3,
@@ -950,7 +959,7 @@
             "macro_f1": {
               "numerator": 1.0,
               "denominator": 2,
-              "value": 0.5
+              "value": null
             },
             "conditional_accuracy": {
               "numerator": 1,
@@ -963,7 +972,7 @@
             "macro_f1": {
               "numerator": 0.8235294117647058,
               "denominator": 2,
-              "value": 0.4117647058823529
+              "value": null
             },
             "conditional_accuracy": {
               "numerator": 7,
@@ -976,7 +985,7 @@
             "macro_f1": {
               "numerator": 1.0,
               "denominator": 2,
-              "value": 0.5
+              "value": null
             },
             "conditional_accuracy": {
               "numerator": 5,
