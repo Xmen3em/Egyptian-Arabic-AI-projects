@@ -63,4 +63,20 @@ Times are wall-clock observations from one short, sequential run, not repeated b
 
 The tests cover output caps, first-step EOS, both EOS IDs, malformed inputs, left-padding positions, one-token cached forwards, cache-row selection, and model failures. Stub parity is not substituted for the real pinned-model result above.
 
-The current decoder is single-request only. Static/continuous batching, cache merging/compaction, scheduler fairness, bounded SSE, cancellation, quantization, adapters, and hosted replay remain outside this generation-only result.
+The current decoder is single-request only. Static/continuous batching, cache merging/compaction, scheduler fairness, quantization, adapters, and hosted replay remain outside this generation-only result.
+
+## Local streaming evidence
+
+The bounded FastAPI service has one model-owning worker thread and a bounded pending queue. `configs/runtime-v1.yaml` fixes `active_slots: 1`, `max_prompt_tokens: 256`, and `prompt_logging: false`. API validation rejects invalid task/adapter combinations, control/empty text, over-budget input, and invalid output caps before generation.
+
+The worker emits `accepted`, `prefill_started`, visible `token` events, and exactly one terminal event. Cancellation is checked before prefill and between forwards. The stream generator's `finally` path requests cancellation on disconnect and releases the request. The worker chooses a pending completion, cancellation, or model error at its cleanup boundary; invalid JSON completes with `valid_json=false` and an omitted/null `parsed` value.
+
+Reproduce the real pinned-model SSE smoke with:
+
+```powershell
+.venv\Scripts\python -m evaluation.check_streaming --output artifacts/public/streaming-real-smoke-v1.json
+```
+
+[Raw streaming result](../artifacts/public/streaming-real-smoke-v1.json): health and readiness returned HTTP 200; the stream returned accepted, prefill, eight visible token events, and one `completed` event. The eight-token cap produced incomplete JSON, so `valid_json=false` and `stop_reason=max_new_tokens`. This is the expected distinction between invalid generated JSON and transport/model failure, not a claim of useful task output. The artifact hashes the original synthetic input rather than storing it.
+
+Synthetic tests cover early cancellation, cancellation after a token, cancellation during prefill, late cancellation before completion, duplicate active IDs, a full pending queue, model errors, shutdown, and immediate/mid-forward ASGI disconnects. These are local protocol tests, not a load test or a production-readiness claim. No wall-clock deadline is implemented in P2.

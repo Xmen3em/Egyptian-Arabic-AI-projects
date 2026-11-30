@@ -2,7 +2,7 @@
 
 An open-source, evidence-driven playground for **Egyptian Arabic e-commerce ticket triage** and educational LLM serving. It studies task-specific routing and policy-based urgency, then measures the serving cost of producing those outputs.
 
-> **Status: P0 engineering checks; task adequacy is not established.** The original pinned smoke run produced 17/20 schema-valid responses under its initial parser but misclassified the canonical example. Under the later `review-reason-v1` parser, cheap revalidation of the same raw outputs yields **0/20 valid**. The historical JSONL is unchanged. No trained adapters, quality improvement, production readiness, or Hugging Face deployment is claimed yet.
+> **Status: P2 generation and single-worker streaming verified locally; task adequacy is not established.** The original pinned smoke run produced 17/20 schema-valid responses under its initial parser but misclassified the canonical example. Under the later `review-reason-v1` parser, cheap revalidation of the same raw outputs yields **0/20 valid**. The historical JSONL is unchanged. P1 validation missed all four HIGH urgency examples. No trained adapters, quality improvement, production readiness, or Hugging Face deployment is claimed yet.
 
 ## Why this project
 
@@ -14,7 +14,7 @@ The serving work will cover full-context and KV-cached decoding, static and cont
 
 `Qwen/Qwen2.5-0.5B-Instruct`, pinned at `7ae557604adf67be50417f59c2c2f167def9a775` with tokenizer/metadata hashes in `configs/model-manifest.json`. The initial local target is Python 3.12, FP32 CPU inference, and a clean `.venv`. The baseline is preserved for comparison; task adequacy is not established.
 
-## Setup (P0)
+## Setup
 
 ```powershell
 python -m venv .venv
@@ -29,13 +29,35 @@ The two lockfiles install hash-verified third-party dependencies; the local edit
 
 The lock is generated for Python 3.12 and pins the model-serving candidate stack. Do not use global Python packages.
 
+## P2 generation and local streaming
+
+Four original development prompts matched full-context, KV-cached, and Transformers `generate` token sequences exactly under the pinned CPU FP32 configuration. This is a small correctness comparison, not a quality or speed benchmark. [Generation results](docs/generation-results.md) include actual timings, numerical tolerance, and superseded timing evidence.
+
+The local FastAPI service accepts one explicit task (`routing` or `urgency`) with `adapter_id=base`; other adapters are rejected before generation. One worker owns model/cache state, with a bounded pending queue and cancellation between model forwards. Prompt logging is disabled. SSE completion distinguishes invalid model JSON from a model/transport error.
+
+```powershell
+.venv\Scripts\python -m egy_ticket_serving.server.app
+```
+
+The server binds `127.0.0.1:8000` with one Uvicorn worker and loads the pinned model from the local Hugging Face cache. Use synthetic tickets only; do not enter customer, order, or payment data. `POST /v1/triage:stream` accepts `request_id?`, `text`, `task`, `adapter_id`, `max_output_tokens`, and `policy_version`. `POST /v1/requests/{request_id}:cancel` requests cancellation. `/healthz`, `/readyz`, and `/v1/versions` expose service metadata.
+
+```powershell
+.venv\Scripts\python -m evaluation.check_generation_parity --config configs/generation-parity-v1.yaml --output artifacts/public/generation-parity-v3.json
+.venv\Scripts\python -m evaluation.check_streaming --output artifacts/public/streaming-real-smoke-v1.json
+```
+
+Static/continuous batching, cache merging, fairness, quantization, and Multi-LoRA remain P3–P6 work.
+
 ## Evidence and documentation
 
 - [Approved design](docs/superpowers/specs/2026-11-29-egy-ticket-serving-design.md)
 - [P0 implementation plan](docs/superpowers/plans/2026-11-29-p0-scope-and-reproducibility.md)
 - [Research notes](docs/research.md)
 - [Commands](docs/commands.md)
-- [P0 evidence and results](docs/evidence.md)
+- [Project evidence tracker](docs/evidence.md)
+- [P2 implementation plan](docs/superpowers/plans/2026-11-30-p2-generation-and-streaming.md)
+- [Generation and KV-cache results](docs/generation-results.md)
+- [Development baselines and limitations](docs/baseline-results.md)
 - [Smoke results and limitations](docs/smoke-results.md)
 - [Evaluation contract](docs/evaluation-contract.md)
 

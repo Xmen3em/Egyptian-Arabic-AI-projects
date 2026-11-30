@@ -27,10 +27,11 @@
 
 | Item | Status | Output / next evidence |
 |---|---|---|
-| P2-01 Full-context greedy decoding | Planned | Implement and compare with `generate` under the pinned configuration. |
-| P2-02 Prefill/cached decode | Planned | Validate the installed Transformers 5.24.1 cache API, masks, positions, and timing. |
-| P2-03 Correctness | Planned | EOS/boundary/cached-logit/tie evidence. |
-| P2-04 Timing | Planned | Queue, prefill, TTFT, inter-token, latency, tokens, RSS. |
+| P2-01 Full-context greedy decoding | Verified — local pinned-model comparison | [Generation results](generation-results.md): explicit mask-aware positions and `use_cache=False`; 4/4 exact matches with cached and `generate` on original development cases. Not a general quality result. |
+| P2-02 Prefill/cached decode | Verified — single request | [Parity artifact](../artifacts/public/generation-parity-v3.json): one prompt prefill, one-token forwards with installed `DynamicCache`, both EOS IDs and left-padding tests. No multi-request cache or merging. |
+| P2-03 Correctness | Verified — bounded development scope | [Generation results](generation-results.md), tests for cap, EOS, masks, model failures, token/logit tolerance. Maximum observed logit difference `0.00006198883056640625`, within `atol=rtol=0.0001`. Four cases only. |
+| P2-04 Timing | Verified — observational only | [Generation results](generation-results.md): independent prefill/TTFT/inter-token/total, cold load and RSS samples. One short sequential run; no speedup claim. Superseded invalid timing artifact preserved. |
+| P2-05 Bounded SSE and cancellation | Verified — local single-worker | [Real SSE smoke](../artifacts/public/streaming-real-smoke-v1.json), [runner](../evaluation/check_streaming.py), [API tests](../tests/test_api.py), [disconnect tests](../tests/test_api_streaming.py). Bounded pending queue, one active request, duplicate-ID rejection, cancellation before/during forwards, disconnect and model-error cleanup. Real eight-token stream ends `completed(valid_json=false)`. No deadline, static/continuous batching, or hosted endpoint. |
 
 ## P3 — Static and continuous batching
 
@@ -95,6 +96,10 @@
 | P8-06 Release/rollback rehearsal | Planned | Validation gates, synthetic shadow traffic, restoring known versions. |
 
 ## Verification record
+
+- P2 generation parity: `python -m evaluation.check_generation_parity --config configs/generation-parity-v1.yaml --output artifacts/public/generation-parity-v3.json` → four cases, four exact sequence matches, no model errors; logit tolerance `atol=rtol=0.0001`. Independent one-run timings and RSS are in [generation results](generation-results.md).
+- P2 real streaming: `python -m evaluation.check_streaming --output artifacts/public/streaming-real-smoke-v1.json` → HTTP health/readiness ready, 11 SSE events (accepted, prefill, eight tokens, one completed), `valid_json=false` at the eight-token cap. Original synthetic development input; no test prompt or network listener.
+- P2 final suite: `.venv/Scripts/python -m pytest -q` → **139 passed in 11.70s**. Policy validator → `cases=30 reviewed=30 draft=0 rejected=0`; dataset validator → `reviewed=40`, `train=20 validation=20 test=0`; contract validator → `evaluation_contract=1.0.0 seed=42 test_reporting=aggregate_only`. Local TestClient real-model health/readiness checks returned HTTP 200; no network listener was started. API/worker/disconnect tests exercise bounded admission, duplicate IDs, explicit cancellation before/during forwards, late cancellation, invalid JSON completion, model failure, and cleanup. Historical P0/P1 artifacts were not regenerated.
 
 - Repository tests before final contract: `31 passed`.
 - Policy validator after six approved batches: `cases=30 reviewed=30 draft=0 rejected=0`. Single reviewer: `initial_user`; all batches approved unchanged on 2026-11-30. This verifies policy acceptance only, not model task adequacy or a training/test dataset.

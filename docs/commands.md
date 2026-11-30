@@ -11,7 +11,7 @@ python -m venv .venv
 .venv\Scripts\python -m pytest -v
 ```
 
-A failed test or model smoke run must be reported, not hidden by selecting only successful examples. No Hugging Face Jobs or public uploads are part of P0.
+A failed test or model run must be reported, not hidden by selecting only successful examples. No Hugging Face Jobs or public uploads are part of P0–P2.
 
 ## Model smoke environment
 
@@ -42,3 +42,31 @@ Reproduce the frozen two-candidate prompt comparison after the reviewed manifest
 ```
 
 The pinned CPU model run is local and can take several minutes. It preserves raw outputs/errors incrementally and is a validation experiment, not a serving benchmark or test-set evaluation.
+
+## P2 generation and streaming
+
+Run the generation correctness tests and the pinned-model comparison:
+
+```powershell
+.venv\Scripts\python -m pytest tests/test_generation.py tests/test_cached_generation.py tests/test_generation_parity.py -v
+.venv\Scripts\python -m evaluation.check_generation_parity --config configs/generation-parity-v1.yaml --output artifacts/public/generation-parity-v3.json
+```
+
+The comparison uses the existing local pinned model snapshot, unchanged P0 zero-shot prompts, and original synthetic development cases. It verifies file/prompt/template hashes and environment identity. Four cases matched exact token sequences; its single-run timings are not a speed benchmark. See [generation results](generation-results.md).
+
+Exercise the actual FastAPI SSE service with the pinned model, without opening a network listener:
+
+```powershell
+.venv\Scripts\python -m pytest tests/test_worker.py tests/test_api.py tests/test_api_streaming.py -v
+.venv\Scripts\python -m evaluation.check_streaming --output artifacts/public/streaming-real-smoke-v1.json
+```
+
+The smoke uses one original synthetic development routing request with an eight-token cap. Its generated text is incomplete JSON and terminates in `completed(valid_json=false)`, not a transport error. It is not a model-quality result. The output artifact stores a hash of the input, not the input text.
+
+Start a local service separately when needed:
+
+```powershell
+.venv\Scripts\python -m egy_ticket_serving.server.app
+```
+
+It binds `127.0.0.1:8000`, loads the local pinned model, and runs one Uvicorn process with one model-owning worker thread. Synthetic tickets only; prompt logging is disabled. Do not supply real customer/order/payment data.
