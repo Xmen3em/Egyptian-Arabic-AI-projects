@@ -96,10 +96,13 @@ def test_invalid_model_json_completes_instead_of_transport_error():
 
 def test_cancel_before_worker_starts_has_no_model_call():
     stream = worker()
-    stream.submit(request())
-    assert stream.cancel("one") is True
+    # The worker thread must take this (re-entrant) lock before it can mark a request
+    # started, so holding it across submit and cancel fixes the order without timing.
+    with stream._lock:
+        stream.submit(request())
+        assert stream.cancel("one") is True
     events = list(stream.events("one"))
-    assert events[-1].event == "cancelled"
+    assert [event.event for event in events] == ["accepted", "cancelled"]
     assert stream.model.calls == []
     stream.close()
 
