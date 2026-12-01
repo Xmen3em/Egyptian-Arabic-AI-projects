@@ -1,4 +1,5 @@
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import yaml
@@ -23,17 +24,30 @@ def test_runtime_is_the_source_of_caps_and_candidate():
     assert config.constrained_decoding is True
 
 
-def test_request_schema_does_not_hardcode_64_token_limit():
-    assert TriageRequest(text="ticket", task="routing", max_output_tokens=65).max_output_tokens == 65
+def test_request_schema_defers_input_and_output_caps_to_runtime():
+    request = TriageRequest(text="x" * 501, task="routing", max_output_tokens=65)
+    assert len(request.text) == 501
+    assert request.max_output_tokens == 65
 
 
 def test_runtime_rejects_output_budget_and_characters_before_tokenization():
     stream = GenerationWorker(WorkerModel(), WorkerTokenizer(), max_input_characters=10, max_output_tokens=64)
-    with pytest.raises(AdmissionError) as exc:
-        stream.submit(request(max_output_tokens=65))
-    assert exc.value.code == "invalid_request"
-    with pytest.raises(AdmissionError) as exc:
+    stream.tokenizer = pytest.fail
+    with pytest.raises(AdmissionError, match="10 characters") as exc:
         stream.submit(request(text="eleven chars"))
+    assert exc.value.code == "invalid_request"
+    stream.close()
+
+
+def test_prompt_builder_defers_character_validation_to_runtime():
+    messages = build_prompt_messages(SimpleNamespace(text="x" * 501), "routing", (), False)
+    assert messages[-1]["content"] == "x" * 501
+
+
+def test_runtime_rejects_output_budget_before_worker_execution():
+    stream = GenerationWorker(WorkerModel(), WorkerTokenizer(), max_output_tokens=4)
+    with pytest.raises(AdmissionError, match="exceeds 4") as exc:
+        stream.submit(request(max_output_tokens=65))
     assert exc.value.code == "invalid_request"
     stream.close()
 

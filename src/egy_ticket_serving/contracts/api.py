@@ -10,7 +10,7 @@ class TriageRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     request_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
-    text: str = Field(min_length=1, max_length=500)
+    text: str = Field(min_length=1)
     task: Literal["routing", "urgency"]
     adapter_id: Literal["base"] = "base"
     max_output_tokens: int = Field(default=32, ge=1)
@@ -67,6 +67,7 @@ class StreamEvent(BaseModel):
     prefill_seconds: float | None = None
     ttft_seconds: float | None = None
     total_seconds: float | None = None
+    prompt_tokens: int | None = None
     prompt_candidate: Literal["zero_shot", "few_shot"] | None = None
     prompt_sha256: str | None = None
     parser_version: str | None = None

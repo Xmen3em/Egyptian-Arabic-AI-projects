@@ -86,8 +86,6 @@ def _example(record, task: str) -> str:
 
 
 def build_prompt_messages(record, task, demonstrations: Sequence, use_demonstrations: bool) -> list[dict[str, str]]:
-    if len(record.text) > 500:
-        raise ValueError("ticket exceeds frozen max_input_characters")
     examples = "\n\n".join(_example(example, task) for example in demonstrations) if use_demonstrations else ""
     user = f"{examples}\n\nClassify this ticket:\n{record.text}" if examples else record.text
     return [{"role": "system", "content": system_for_task(task)}, {"role": "user", "content": user}]
@@ -98,5 +96,4 @@ def render_prompt(tokenizer, task: str, text: str, demonstrations=()) -> str:
         raise ValueError("pinned tokenizer has no chat template")
     from types import SimpleNamespace
     messages = build_prompt_messages(SimpleNamespace(text=text), task, demonstrations, bool(demonstrations))
-    return tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
     return tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)

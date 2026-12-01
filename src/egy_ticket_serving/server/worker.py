@@ -88,6 +88,7 @@ class GenerationWorker:
         self.tokenizer = tokenizer
         self.max_prompt_tokens = max_prompt_tokens
         self.max_input_characters = max_input_characters
+        self.cold_start_seconds = 0.0
         self.max_output_tokens = max_output_tokens
         self.prompt_candidate = prompt_candidate
         self.demonstrations = tuple(demonstrations)
@@ -257,6 +258,7 @@ class GenerationWorker:
         request_id = state.request.request_id
         self._emit(state, StreamEvent(
             event="prefill_started", request_id=request_id,
+            prompt_tokens=state.input_ids.shape[1],
             queue_seconds=state.started_at - state.accepted_at,
         ))
         text_decoder = TokenTextDecoder(self.tokenizer)

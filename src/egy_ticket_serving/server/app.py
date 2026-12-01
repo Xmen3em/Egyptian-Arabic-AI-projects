@@ -103,6 +103,8 @@ def create_app(worker: GenerationWorker, runtime_path: Path | None = None, promp
 
 
 def load_runtime_worker(runtime_path: Path, prompts_path: Path | None = None) -> GenerationWorker:
+    import time
+    load_started = time.perf_counter()
     runtime = load_runtime_config(runtime_path)
     torch.set_num_threads(runtime.torch_num_threads)
     root = runtime_path.parent
@@ -123,11 +125,14 @@ def load_runtime_worker(runtime_path: Path, prompts_path: Path | None = None) ->
         MODEL_ID, revision=MODEL_REVISION, dtype=torch.float32,
         trust_remote_code=False, local_files_only=True, attn_implementation=runtime.attn_implementation,
     ).to("cpu").eval()
-    return GenerationWorker(
+    worker = GenerationWorker(
         model, tokenizer, runtime.queue_capacity, runtime.max_prompt_tokens,
         runtime.max_input_characters, runtime.max_output_tokens, runtime.prompt_candidate,
         demonstrations, runtime, CanonicalOutputTrie,
     )
+    worker.cold_start_seconds = time.perf_counter() - load_started
+    worker.model_manifest = prompt_config
+    return worker
 
 
 def main():
