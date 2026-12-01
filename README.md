@@ -48,6 +48,10 @@ The server binds `127.0.0.1:8000` with one Uvicorn worker and loads the pinned m
 
 Static/continuous batching, cache merging, fairness, quantization, and Multi-LoRA remain P3–P6 work.
 
+### Pre-P3 KV-cache mechanics
+
+A separate local experiment measures five alternating full/cached pairs at exact 20- and 200-token synthetic tensor lengths after one warmup per path. The median full/cached wall-time ratio is **1.403x** at 20 tokens and **3.222x** at 200 tokens on the pinned FP32 CPU model. All ten pairs matched token IDs, stop reasons, and logits within tolerance; tracing overhead is included. These are single-request local measurements, not task-quality, throughput, or production-performance results. [Shapes, mutation failure, raw evidence, and limitations](docs/cache-mechanics.md) are documented.
+
 ## Evidence and documentation
 
 - [Approved design](docs/superpowers/specs/2026-11-29-egy-ticket-serving-design.md)

@@ -21,7 +21,7 @@ from evaluation.check_generation_parity import (
     tokenize_case,
     validate_parity_records,
 )
-from egy_ticket_serving.engine.cached import decode_cached, _next_token as original_next_token
+from egy_ticket_serving.engine.cached import decode_cached
 from egy_ticket_serving.engine.generation import DecodeConfig, decode_full_context
 
 
@@ -108,6 +108,7 @@ def compare_padded_mutation(model) -> dict:
     isolated_mask = torch.ones_like(isolated_ids)
     import egy_ticket_serving.engine.cached as cached_module
 
+    original_next_token = cached_module._next_token
     cached_module._next_token = physical_position_next_token
     try:
         with trace_model_calls(model) as forward_shapes:
@@ -145,8 +146,8 @@ def summarize_timing(pairs: list[dict]) -> dict:
         cached = pair["cached"]
         if full["token_ids"] != cached["token_ids"] or full["stop_reason"] != cached["stop_reason"]:
             raise ValueError("timing outputs differ")
-        if full["generated_tokens"] != cached["generated_tokens"]:
-            raise ValueError("timing generated token counts differ")
+        if not pair["logits_within_tolerance"]:
+            raise ValueError("timing logits differ")
         full_seconds.append(full["wall_seconds"])
         cached_seconds.append(cached["wall_seconds"])
     ratios = [full / cached for full, cached in zip(full_seconds, cached_seconds, strict=True)]
@@ -161,46 +162,86 @@ def summarize_timing(pairs: list[dict]) -> dict:
     }
 
 
-def measure_timing(model, lengths, repetitions=5, warmups_per_path=1) -> dict:
-    if any(length not in (20, 200) for length in lengths):
-        raise ValueError("timing fixtures are fixed at 20 or 200 tokens")
-    paths = {"full_context": decode_full_context, "cached": decode_cached}
-    config = DecodeConfig(max_new_tokens=8)
+def timing_config(lengths=(20, 200)) -> CacheExperimentConfig:
+    config = load_experiment_config(Path("configs/cache-mechanics-v1.yaml"))
+    return config.model_copy(update={"lengths": list(lengths)})
+
+
+def measure_length(model, decoders, decode_config, config, length) -> list[dict]:
+    input_ids, attention_mask = make_length_fixture(length)
+    for decoder in decoders.values():
+        for _ in range(config.warmups_per_path):
+            decoder(model, input_ids, attention_mask, decode_config)
     pairs = []
-    for length in lengths:
-        input_ids, attention_mask = make_length_fixture(length)
-        for decoder in paths.values():
-            for _ in range(warmups_per_path):
-                decoder(model, input_ids, attention_mask, config)
-        for repetition in range(repetitions):
-            order = ["full_context", "cached"] if repetition % 2 == 0 else ["cached", "full_context"]
-            pair = {"length": length, "repetition": repetition, "order": order}
-            for path_name in order:
-                started = time.perf_counter()
-                with trace_model_calls(model) as forward_shapes:
-                    trace = paths[path_name](model, input_ids, attention_mask, config)
-                wall_seconds = time.perf_counter() - started
-                pair[path_name] = {
-                    "wall_seconds": wall_seconds,
-                    "trace_total_seconds": trace.total_decode_seconds,
-                    "prefill_seconds": trace.prefill_seconds,
-                    "ttft_seconds": trace.ttft_seconds,
-                    "forward_count": trace.forward_count,
-                    "forward_shapes": forward_shapes,
-                    "token_ids": trace.token_ids,
-                    "generated_tokens": len(trace.token_ids),
-                    "stop_reason": trace.stop_reason,
-                }
-            summarize_timing([pair])
-            pairs.append(pair)
+    for repetition in range(config.repetitions):
+        order = ["full_context", "cached"] if repetition % 2 == 0 else ["cached", "full_context"]
+        pair = {"length": length, "repetition": repetition, "order": order}
+        for path_name in order:
+            pair[path_name] = measure_decoder(
+                model, decoders[path_name], decode_config, input_ids, attention_mask,
+            )
+        compare_pair_logits(pair, decode_config)
+        summarize_timing([pair])
+        pairs.append(pair)
+    return pairs
+
+
+def measure_decoder(model, decoder, decode_config, input_ids, attention_mask) -> dict:
+    started = time.perf_counter()
+    with trace_model_calls(model) as forward_shapes:
+        trace = decoder(model, input_ids, attention_mask, decode_config)
+    return {
+        "wall_seconds": time.perf_counter() - started,
+        "trace_total_seconds": trace.total_decode_seconds,
+        "prefill_seconds": trace.prefill_seconds,
+        "ttft_seconds": trace.ttft_seconds,
+        "forward_count": trace.forward_count,
+        "forward_shapes": forward_shapes,
+        "token_ids": trace.token_ids,
+        "generated_tokens": len(trace.token_ids),
+        "stop_reason": trace.stop_reason,
+        "_logits": [step.logits for step in trace.steps],
+    }
+
+
+def compare_pair_logits(pair: dict, decode_config: DecodeConfig) -> None:
+    full_logits = pair["full_context"].pop("_logits")
+    cached_logits = pair["cached"].pop("_logits")
+    pair["max_logit_difference"] = max(
+        (float((first - second).abs().max()) for first, second in zip(
+            full_logits, cached_logits, strict=True,
+        )), default=0.0,
+    )
+    pair["logits_within_tolerance"] = all(
+        torch.allclose(
+            first, second, atol=decode_config.logits_atol, rtol=decode_config.logits_rtol,
+        )
+        for first, second in zip(full_logits, cached_logits, strict=True)
+    )
+
+
+def measure_timing(model, config: CacheExperimentConfig) -> dict:
+    decoders = {"full_context": decode_full_context, "cached": decode_cached}
+    decode_config = DecodeConfig(
+        max_new_tokens=config.max_new_tokens,
+        logits_atol=config.logits_atol, logits_rtol=config.logits_rtol,
+    )
+    pairs = []
+    for length in config.lengths:
+        pairs.extend(measure_length(model, decoders, decode_config, config, length))
     return {
         "kind": "local_cache_timing_not_benchmark",
-        "lengths": lengths,
-        "repetitions": repetitions,
-        "warmups_per_path": warmups_per_path,
+        "lengths": config.lengths,
+        "repetitions": config.repetitions,
+        "warmups_per_path": config.warmups_per_path,
         "max_new_tokens": config.max_new_tokens,
         "pairs": pairs,
         "summary": summarize_timing(pairs),
+        "by_length": {
+            str(length): summarize_timing([
+                pair for pair in pairs if pair["length"] == length
+            ]) for length in config.lengths
+        },
     }
 
 
@@ -240,7 +281,24 @@ def main() -> None:
     elif args.command == "mutation":
         report = compare_padded_mutation(model)
     else:
-        report = measure_timing(model, config.lengths, config.repetitions, config.warmups_per_path)
+        report = measure_timing(model, config)
+        report["logit_tolerance"] = {
+            "atol": config.logits_atol, "rtol": config.logits_rtol,
+        }
+        report["fixture"] = {
+            "kind": "synthetic_token_length_fixture_not_chat_prompt",
+            "batch_size": 1,
+            "token_ids": "torch.arange(length).remainder(100)",
+            "attention_mask": "all ones; physical length equals valid-token count",
+            "dtype": config.dtype, "device": config.device,
+            "attn_implementation": config.attn_implementation,
+        }
+        report["logit_tolerance"] = {
+            "atol": config.logits_atol, "rtol": config.logits_rtol,
+        }
+        report["logit_tolerance"] = {
+            "atol": config.logits_atol, "rtol": config.logits_rtol,
+        }
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"report written: {args.output}")
     if args.command == "parity":

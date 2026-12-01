@@ -93,6 +93,26 @@ def test_p1_weak_quality_findings_and_p3_scope_remain_visible():
     assert "continuous batching" not in document("generation-results.md").lower().replace("static/continuous batching", "")
 
 
+def test_cache_mechanics_evidence_preserves_measured_ratios_and_mutation_failure():
+    timing = json.loads((ROOT / "artifacts/public/cache-timing-v1.json").read_text(encoding="utf-8"))
+    assert len(timing["pairs"]) == 10
+    assert timing["warmups_per_path"] == 1
+    assert all(pair["logits_within_tolerance"] for pair in timing["pairs"])
+    assert all(pair["full_context"]["token_ids"] == pair["cached"]["token_ids"] for pair in timing["pairs"])
+    results = document("cache-mechanics.md")
+    for summary in timing["by_length"].values():
+        for key in ("median_full_seconds", "median_cached_seconds", "median_speedup", "min_speedup", "max_speedup"):
+            assert f"{summary[key]:.3f}" in results
+    mutation = json.loads((ROOT / "artifacts/public/cache-position-mutation-v1.json").read_text(encoding="utf-8"))
+    assert mutation["position_invariant_holds"] is False
+    assert mutation["padded_isolated_parity"] is False
+    assert mutation["padded"]["token_ids"] != mutation["isolated"]["token_ids"]
+    assert "[16, 11, 16]" in results and "[16, 11, 15]" in results
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "1.403x" in readme and "3.222x" in readme
+    assert "cache-mechanics.md" in readme
+
+
 def test_setup_documents_server_dependencies_and_actual_commands():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "fastapi==0.165.0" in (ROOT / "requirements-dev.in").read_text(encoding="utf-8")

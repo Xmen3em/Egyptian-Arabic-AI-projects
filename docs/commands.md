@@ -43,6 +43,19 @@ Reproduce the frozen two-candidate prompt comparison after the reviewed manifest
 
 The pinned CPU model run is local and can take several minutes. It preserves raw outputs/errors incrementally and is a validation experiment, not a serving benchmark or test-set evaluation.
 
+## Pre-P3 cache mechanics exercise
+
+These commands reuse the pinned local model and do not modify production decoding source. The mutation replaces the cached next-token position function only within its experiment process.
+
+```powershell
+.venv\Scripts\python -m pytest tests/test_cache_mechanics.py tests/test_generation_parity.py -q
+.venv\Scripts\python -m evaluation.cache_mechanics parity --config configs/cache-mechanics-v1.yaml --output artifacts/public/cache-mechanics-parity-v1.json
+.venv\Scripts\python -m evaluation.cache_mechanics mutation --config configs/cache-mechanics-v1.yaml --output artifacts/public/cache-position-mutation-v1.json
+.venv\Scripts\python -m evaluation.cache_mechanics timing --config configs/cache-mechanics-v1.yaml --output artifacts/public/cache-timing-v1.json
+```
+
+Parity covers one rendered development prompt. Timing uses synthetic exact-length 20/200-token tensors, not shortened chat prompts. It performs one unreported warmup per path and five alternating pairs per length, with correctness checks before every summary. The mutation command intentionally produces failed position/parity evidence; its successful experiment exit does not make the mutated decoder correct. See [cache mechanics results](cache-mechanics.md).
+
 ## P2 generation and streaming
 
 Run the generation correctness tests and the pinned-model comparison:
