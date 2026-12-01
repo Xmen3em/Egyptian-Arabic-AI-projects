@@ -2,6 +2,7 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+import json
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -16,7 +17,7 @@ from egy_ticket_serving.engine.constraints import CanonicalOutputTrie
 from egy_ticket_serving.prompts import (
     PARSER_VERSION, ROUTING_SYSTEM_SHA256, URGENCY_SYSTEM_SHA256,
 )
-from egy_ticket_serving.runtime import load_demonstrations, load_runtime_config, preflight_model, verify_pinned_files
+from egy_ticket_serving.runtime import load_demonstrations, load_runtime_config, preflight_model, read_yaml, verify_pinned_files
 from egy_ticket_serving.server.worker import GenerationWorker
 
 
@@ -24,12 +25,62 @@ MODEL_ID = "Qwen/Qwen2.5-0.5B-Instruct"
 MODEL_REVISION = "7ae557604adf67be50417f59c2c2f167def9a775"
 
 
-def create_app(worker: GenerationWorker, runtime_path: Path | None = None, prompts_path: Path | None = None) -> FastAPI:
-    if runtime_path is None:
-        runtime_path = Path(__file__).resolve().parents[3] / "configs/runtime-v1.yaml"
+class BoundedRequestBody:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["method"] != "POST":
+            await self.app(scope, receive, send)
+            return
+        headers = dict(scope.get("headers", []))
+        try:
+            declared = int(headers.get(b"content-length", "0"))
+        except ValueError:
+            declared = 0
+        if declared > 8192:
+            await self._reject(send)
+            return
+        body = bytearray()
+        disconnected = False
+        while True:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                disconnected = True
+                break
+            incoming = message.get("body", b"")
+            if len(body) + len(incoming) > 8192:
+                await self._reject(send)
+                return
+            body.extend(incoming)
+            if not message.get("more_body"):
+                break
+        replayed = False
+
+        async def replay_receive():
+            nonlocal replayed
+            if not replayed:
+                replayed = True
+                return {"type": "http.request", "body": bytes(body), "more_body": False}
+            if disconnected:
+                return {"type": "http.disconnect"}
+            return await receive()
+
+        await self.app(scope, replay_receive, send)
+
+    async def _reject(self, send):
+        body = json.dumps({"error": {"code": "payload_too_large", "message": "request body exceeds 8192 bytes"}}).encode()
+        await send({"type": "http.response.start", "status": 413, "headers": [(b"content-type", b"application/json")]})
+        await send({"type": "http.response.body", "body": body})
+
+
+def create_app(worker: GenerationWorker, runtime_path: Path, prompts_path: Path | None = None) -> FastAPI:
     if prompts_path is None:
         prompts_path = runtime_path.parent / "prompts-v1.yaml"
-    runtime = worker.runtime or load_runtime_config(runtime_path)
+    runtime = load_runtime_config(runtime_path)
+    if worker.runtime is not None and runtime != worker.runtime:
+        raise ValueError("worker and app runtime configurations differ")
+    read_yaml(prompts_path)
     model = worker.model
 
     @asynccontextmanager
@@ -41,6 +92,7 @@ def create_app(worker: GenerationWorker, runtime_path: Path | None = None, promp
             app.state.worker.close()
 
     app = FastAPI(title="Egy Ticket Serving", version="0.1.0", lifespan=lifespan)
+    app.add_middleware(BoundedRequestBody)
     app.state.worker = worker
     app.state.model = model
     app.state.runtime = runtime
@@ -91,14 +143,14 @@ def create_app(worker: GenerationWorker, runtime_path: Path | None = None, promp
         try:
             request_id = app.state.worker.submit(triage)
         except AdmissionError as exc:
-            status = {"duplicate_request_id": 409, "queue_full": 429, "context_budget_exceeded": 429, "worker_stopped": 503, "prompt_too_long": 422, "invalid_request": 422}[exc.code]
+            status = exc.status_code
             return JSONResponse(status_code=status, content={"error": {"code": exc.code, "message": str(exc)}})
 
         async def event_stream() -> AsyncIterator[str]:
             try:
                 iterator = app.state.worker.events(request_id)
                 while (event := await anyio.to_thread.run_sync(next, iterator, None, abandon_on_cancel=True)) is not None:
-                    yield encode_sse(event)
+                    yield event if isinstance(event, str) else encode_sse(event)
             finally:
                 app.state.worker.close_stream(request_id)
 
@@ -110,6 +162,9 @@ def create_app(worker: GenerationWorker, runtime_path: Path | None = None, promp
 def load_runtime_worker(runtime_path: Path, prompts_path: Path | None = None) -> GenerationWorker:
     import time
     load_started = time.perf_counter()
+    if prompts_path is None:
+        prompts_path = runtime_path.parent / "prompts-v1.yaml"
+    read_yaml(prompts_path)
     runtime = load_runtime_config(runtime_path)
     torch.set_num_threads(runtime.torch_num_threads)
     root = runtime_path.parent

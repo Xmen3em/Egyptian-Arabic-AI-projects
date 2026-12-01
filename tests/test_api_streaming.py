@@ -1,4 +1,5 @@
 import asyncio
+from pathlib import Path
 
 import anyio
 import pytest
@@ -10,7 +11,7 @@ from tests.test_worker import BlockingWorkerModel, request, worker
 @pytest.mark.anyio
 async def test_disconnect_requests_cancellation_before_next_token():
     stream = worker(BlockingWorkerModel())
-    app = create_app(stream)
+    app = create_app(stream, Path("configs/runtime-v1.yaml"), Path("configs/prompts-v1.yaml"))
     scope = {
         "type": "http", "asgi": {"version": "3.0", "spec_version": "2.3"}, "http_version": "1.1",
         "method": "POST", "scheme": "http", "path": "/v1/triage:stream",
@@ -56,7 +57,7 @@ async def test_disconnect_requests_cancellation_before_next_token():
 @pytest.mark.anyio
 async def test_immediate_disconnect_cancels_before_forward():
     stream = worker(BlockingWorkerModel())
-    app = create_app(stream)
+    app = create_app(stream, Path("configs/runtime-v1.yaml"), Path("configs/prompts-v1.yaml"))
     body = b'{"request_id":"early","text":"synthetic ticket","task":"routing","adapter_id":"base","max_output_tokens":4,"policy_version":"1.0.0"}'
     request_sent = False
 

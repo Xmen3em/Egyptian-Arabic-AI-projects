@@ -6,7 +6,7 @@
 
 Six original synthetic development prompts exercise `routing` and `urgency` with Egyptian Arabic and Arabizi inputs. They are not frozen-test records. The historical comparison used the unchanged P0 zero-shot prompts, the pinned Qwen chat template, a 256-token prompt cap, and eight new tokens per request.
 
-The historical comparison used a 256-token cap. The current runtime source of truth is `configs/runtime-v1.yaml`, with a 768-token rendered-prompt cap to support few-shot selection.
+The historical comparison used a 256-token cap. The current runtime source of truth is `configs/runtime-v1.yaml`, with a 768-token rendered-prompt cap to support few-shot selection. Loaded runtime values override duplicate worker constructor defaults. Under constrained decoding, the worker derives the minimum request budget from the compiled canonical tries: the pinned tokenizer's longest output is 19 tokens, plus one EOS token. Startup rejects a smaller configured cap, and request budgets below 20 are rejected before prompt tokenization or generation.
 
 ## Current prompt-length measurement
 
@@ -26,7 +26,7 @@ From the repository root with the two hash-locked environments installed:
 
 ```powershell
 .venv\Scripts\python -m pytest tests/test_generation.py tests/test_cached_generation.py tests/test_generation_parity.py -v
-.venv\Scripts\python -m evaluation.check_generation_parity --config configs/generation-parity-v1.yaml --output artifacts/public/generation-parity-v4.json
+.venv\Scripts\python -m evaluation.check_generation_parity --config configs/generation-parity-v1.yaml --output artifacts/public/generation-parity-v5.json
 ```
 
 The runner requires the existing local model snapshot at the pinned revision. It uses `local_files_only=True`, `trust_remote_code=False`, FP32 CPU, eager attention, and `do_sample=False`. It verifies the model/tokenizer files, including `model.safetensors`, against `configs/model-manifest.json`, checks the current system-prompt hashes and loaded chat template, and compares the current Python/model-package versions and thread settings to `artifacts/public/environment-v1.json`.
@@ -94,6 +94,18 @@ The tests cover output caps, first-step EOS, both EOS IDs, malformed inputs, lef
 
 The current decoder remains single-request only. `BatchState` now makes admission, prefill, one-token forward, sample, emit, retirement, and compaction explicit, with one shared `DynamicCache` and per-row logical lengths. Its `max_batch_rows=1` is a hard execution bound, not batching. Public `select_cache_rows` handles cache row selection; retirement also selects the surviving row's mask, logical position, and logits. The worker reserves actual rendered prompt tokens plus requested output tokens across active and queued requests, and releases that reservation on terminal settlement or rollback. The checked-in `max_batch_tokens=1536` permits the configured 32 pending requests at 24 output tokens each plus one 768-token prompt; larger rendered prompts reduce available queued reservations. A context overflow reports `context_budget_exceeded`, separately from `queue_full`.
 
+## Streaming lifecycle and robustness
+
+The current runtime bounds each request's event queue to 32 data events, with one additional terminal slot. A producer waits at most `event_queue_timeout_seconds=1.0`; a full queue after that timeout cancels generation and returns `error_code=client_too_slow`. The terminal slot remains deliverable to a slow reader. Cancellation and stream close wake both producer and reader, cleanup is idempotent, and exactly one terminal response is selected. A drained direct reader releases terminal request metadata; later submissions reclaim drained terminal states, allowing their IDs to be reused while active or undrained IDs remain protected. Heartbeats are the literal SSE comment `: heartbeat\n\n`, only while a request is pending; they are not token events and do not change sequence numbers.
+
+`deadline_seconds=120.0` bounds queueing and generation. A timer settles expiry even if the single worker is occupied by another request. Deadline checks occur at pending scheduling/prefill and forward boundaries; an in-progress PyTorch forward finishes safely, and the terminal `deadline_exceeded` response takes precedence over late completion. Cancellation is likewise checked before and immediately after prefill and between forwards, never by killing the Torch thread. Request errors contain request timing and no partial valid JSON.
+
+`submit` revalidates/starts the worker before publishing request state or reserving tokens; queue failure rolls back both. Admission errors map beside `AdmissionError`, with unknown codes falling back to HTTP 500. Unknown/terminal cancellation returns a 404 `unknown_request` error envelope. One `request_terminal` structured log per settled request carries request ID, task, prompt candidate, queue/prefill/decode seconds, generated tokens, stop reason, and error code, never prompt text.
+
+App/library construction requires explicit runtime and prompt paths; only `main()` resolves source-checkout defaults. The ASGI body boundary accepts at most 8192 bytes, including chunked bodies, and returns HTTP 413 `payload_too_large` before JSON/Pydantic parsing on the next byte. This byte limit does not replace configured character or rendered-token limits.
+
+`.venv/Scripts/python -m evaluation.check_streaming --output artifacts/public/streaming-real-smoke-v4.json` → **17 events**, one `completed` event, **valid_json=True**, EOS after 14 visible tokens. The [v4 streaming report](../artifacts/public/streaming-real-smoke-v4.json) verifies complete canonical JSON reconstruction, an in-enum review reason, and prompt/parser/policy identity under the runtime-owned 24-token cap after the final review fixes. The earlier v3 full-output and eight-token v1/v2 partial-JSON evidence is preserved; v4 is a new run, not an overwrite.
+
 `.venv/Scripts/python -m evaluation.check_single_row_parity --config configs/generation-parity-v1.yaml --output artifacts/public/single-row-parity-v1.json` → **cases=6 parity=6**. The new [single-row parity report](../artifacts/public/single-row-parity-v1.json) compares `decode_cached` against the phase-driven one-row scheduler on the exact six pinned fixtures, unconstrained for sequence comparison. Tokens, stop reasons, forward counts, and empty cache after retirement match in all six cases, including the three-left-pad-token case and EOS after three visible tokens/four forwards. This is a behavior proof, not a benchmark or speedup claim. Static/continuous batching, scheduler fairness, quantization, adapters, and hosted replay remain outside scope.
 
 ## Local streaming evidence
@@ -112,7 +124,7 @@ Reproduce the real pinned-model SSE smoke with:
 
 The smoke validator rejects duplicate sequence positions, missing token IDs, and text deltas that do not reconstruct raw text. Failed validation writes a clearly marked failed report; a previous failed report with a duplicate final token was retained during debugging and is not the current result.
 
-Synthetic tests cover early cancellation, cancellation after a token, cancellation during prefill, late cancellation before completion, duplicate active IDs, a full pending queue, model errors, shutdown, and immediate/mid-forward ASGI disconnects. These are local protocol tests, not a load test or a production-readiness claim. No wall-clock deadline is implemented in P2.
+Synthetic tests cover early cancellation, cancellation after a token, cancellation during prefill, late cancellation before completion, duplicate active IDs, a full pending queue, model errors, shutdown, immediate/mid-forward ASGI disconnects, queued expiry, and deadline-versus-completion precedence. These are local protocol tests, not a load test or a production-readiness claim. The current wall-clock deadline behavior is specified above; it was not implemented in the earlier P2 stage.
 
 ## Verification record
 

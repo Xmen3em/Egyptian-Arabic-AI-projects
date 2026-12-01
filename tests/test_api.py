@@ -36,7 +36,7 @@ def read_sse(response):
 ])
 def test_invalid_requests_are_rejected_before_model_execution(field, value):
     stream = worker()
-    app = create_app(stream)
+    app = create_app(stream, Path("configs/runtime-v1.yaml"), Path("configs/prompts-v1.yaml"))
     with TestClient(app) as client:
         response = client.post("/v1/triage:stream", json=PAYLOAD | {field: value})
         assert response.status_code == 422
@@ -45,7 +45,7 @@ def test_invalid_requests_are_rejected_before_model_execution(field, value):
 
 def test_health_readiness_versions_and_sse_contract():
     stream = worker()
-    app = create_app(stream)
+    app = create_app(stream, Path("configs/runtime-v1.yaml"), Path("configs/prompts-v1.yaml"))
     with TestClient(app) as client:
         assert client.get("/healthz").json() == {"status": "ok"}
         assert client.get("/readyz").json() == {
@@ -89,7 +89,7 @@ def test_runtime_loader_verifies_weights_with_validated_config(monkeypatch):
 
 def test_omitted_http_request_id_is_consistent_across_every_event():
     stream = worker()
-    app = create_app(stream)
+    app = create_app(stream, Path("configs/runtime-v1.yaml"), Path("configs/prompts-v1.yaml"))
     with TestClient(app) as client:
         response = client.post("/v1/triage:stream", json=PAYLOAD | {"request_id": None})
     assert response.status_code == 200
@@ -101,7 +101,7 @@ def test_omitted_http_request_id_is_consistent_across_every_event():
 
 def test_cancel_endpoint_cancels_known_request_and_rejects_unknown():
     stream = worker()
-    app = create_app(stream)
+    app = create_app(stream, Path("configs/runtime-v1.yaml"), Path("configs/prompts-v1.yaml"))
     with TestClient(app) as client:
         assert client.post("/v1/requests/missing:cancel").status_code == 404
         response = client.post("/v1/triage:stream", json=PAYLOAD)
@@ -112,7 +112,7 @@ def test_cancel_endpoint_cancels_known_request_and_rejects_unknown():
 
 def test_duplicate_request_returns_409_before_forward():
     stream = worker(BlockingWorkerModel())
-    app = create_app(stream)
+    app = create_app(stream, Path("configs/runtime-v1.yaml"), Path("configs/prompts-v1.yaml"))
     with TestClient(app) as client:
         stream.submit(request("http_one"))
         stream.model.started.wait(timeout=5)
@@ -124,7 +124,7 @@ def test_duplicate_request_returns_409_before_forward():
 
 def test_full_queue_returns_429_before_forward():
     stream = worker(BlockingWorkerModel(), capacity=1)
-    app = create_app(stream)
+    app = create_app(stream, Path("configs/runtime-v1.yaml"), Path("configs/prompts-v1.yaml"))
     with TestClient(app) as client:
         stream.submit(request("pending_one"))
         assert stream.model.started.wait(timeout=5)
@@ -143,7 +143,7 @@ def test_over_prompt_token_budget_is_rejected_before_forward():
 
     stream = worker()
     stream.tokenizer = LongTokenizer()
-    app = create_app(stream)
+    app = create_app(stream, Path("configs/runtime-v1.yaml"), Path("configs/prompts-v1.yaml"))
     with TestClient(app) as client:
         response = client.post("/v1/triage:stream", json=PAYLOAD)
         assert response.status_code == 422

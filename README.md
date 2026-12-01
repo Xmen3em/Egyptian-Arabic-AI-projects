@@ -42,8 +42,8 @@ The local FastAPI service accepts one explicit task (`routing` or `urgency`) wit
 The server binds `127.0.0.1:8000` with one Uvicorn worker and loads the pinned model from the local Hugging Face cache. Use synthetic tickets only; do not enter customer, order, or payment data. `POST /v1/triage:stream` accepts `request_id?`, `text`, `task`, `adapter_id`, `max_output_tokens`, and `policy_version`. `POST /v1/requests/{request_id}:cancel` requests cancellation. `/healthz`, `/readyz`, and `/v1/versions` expose service metadata.
 
 ```powershell
-.venv\Scripts\python -m evaluation.check_generation_parity --config configs/generation-parity-v1.yaml --output artifacts/public/generation-parity-v4.json
-.venv\Scripts\python -m evaluation.check_streaming --output artifacts/public/streaming-real-smoke-v1.json
+.venv\Scripts\python -m evaluation.check_generation_parity --config configs/generation-parity-v1.yaml --output artifacts/public/generation-parity-v5.json
+.venv\Scripts\python -m evaluation.check_streaming --output artifacts/public/streaming-real-smoke-v4.json
 ```
 
 Static/continuous batching, cache merging, fairness, quantization, and Multi-LoRA remain P3–P6 work.

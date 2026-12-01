@@ -3,6 +3,10 @@ policy_version: 1.0.0
 max_input_characters: 500
 max_output_tokens: 24
 queue_capacity: 32
+event_queue_capacity: 32
+event_queue_timeout_seconds: 1.0
+deadline_seconds: 120.0
+heartbeat_seconds: 1.0
 active_slots: 1
 max_batch_rows: 1
 max_batch_tokens: 1536

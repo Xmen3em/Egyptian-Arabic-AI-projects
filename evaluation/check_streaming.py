@@ -12,7 +12,7 @@ from egy_ticket_serving.server.app import create_app, load_runtime_worker
 
 CASE = {
     "request_id": "real_smoke", "text": "الفاتورة فيها مبلغ زيادة عن المعروض.",
-    "task": "routing", "adapter_id": "base", "max_output_tokens": 8,
+    "task": "routing", "adapter_id": "base", "max_output_tokens": 24,
     "policy_version": "1.0.0",
 }
 
@@ -50,7 +50,7 @@ def validate_stream_events(events: list[dict]) -> None:
 def run_streaming_smoke(output_path: Path) -> dict:
     worker = load_runtime_worker(Path("configs/runtime-v1.yaml"))
     worker.start()
-    app = create_app(worker)
+    app = create_app(worker, Path("configs/runtime-v1.yaml"), Path("configs/prompts-v1.yaml"))
     with TestClient(app) as client:
         health = client.get("/healthz")
         ready = client.get("/readyz")
@@ -83,7 +83,7 @@ def run_streaming_smoke(output_path: Path) -> dict:
         "events": events,
         "notes": [
             "Original synthetic development ticket; no frozen-test input.",
-            "Eight-token cap intentionally yields incomplete JSON; completed is not transport error.",
+            "Runtime-owned 24-token cap permits every constrained canonical candidate plus EOS; this run proves complete JSON when valid_json=true.",
             "Single real local FastAPI TestClient run; not a benchmark or quality claim.",
         ],
     }

@@ -135,11 +135,12 @@ def test_pending_cancellation_and_queue_rollback_release_token_reservations():
     stream.submit(request("two"))
     assert stream.cancel("two") is True
     assert stream.reserved_batch_tokens == 6
-    assert stream.queue_depth == 1
+    assert stream.queue_depth == 0
+    stream.submit(request("three"))
     with pytest.raises(AdmissionError) as exc:
-        stream.submit(request("three"))
+        stream.submit(request("four"))
     assert exc.value.code == "queue_full"
-    assert stream.reserved_batch_tokens == 6
+    assert stream.reserved_batch_tokens == 12
     stream.model.release.set()
     stream.close()
     assert stream.reserved_batch_tokens == 0
@@ -168,7 +169,7 @@ def test_configured_active_slots_cannot_enable_multiple_rows():
 
 def test_context_budget_rejection_uses_the_admission_error_envelope():
     stream = GenerationWorker(WorkerModel(), WorkerTokenizer(), max_batch_tokens=5)
-    with TestClient(create_app(stream)) as client:
+    with TestClient(create_app(stream, Path("configs/runtime-v1.yaml"), Path("configs/prompts-v1.yaml"))) as client:
         response = client.post("/v1/triage:stream", json={
             "request_id": "too_large", "text": "ticket", "task": "routing", "max_output_tokens": 4,
         })
@@ -180,7 +181,7 @@ def test_context_budget_rejection_uses_the_admission_error_envelope():
 
 def test_readiness_exposes_queue_and_single_row_scheduler_counters():
     stream = GenerationWorker(BlockingWorkerModel(), WorkerTokenizer(), max_batch_tokens=64)
-    with TestClient(create_app(stream)) as client:
+    with TestClient(create_app(stream, Path("configs/runtime-v1.yaml"), Path("configs/prompts-v1.yaml"))) as client:
         response = client.get("/readyz")
         assert response.status_code == 200
         assert response.json() == {

@@ -40,9 +40,12 @@ class _TrieNode:
 class CanonicalOutputTrie:
     def __init__(self, tokenizer, task):
         self.root = _TrieNode()
+        self.max_output_tokens = 0
         for text in canonical_outputs(task):
+            token_ids = tokenizer.encode(text, add_special_tokens=False)
+            self.max_output_tokens = max(self.max_output_tokens, len(token_ids))
             node = self.root
-            for token_id in tokenizer.encode(text, add_special_tokens=False):
+            for token_id in token_ids:
                 node = node.children.setdefault(token_id, _TrieNode())
             node.terminal = True
         if not self.root.children:

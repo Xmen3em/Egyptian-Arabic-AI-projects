@@ -32,6 +32,10 @@ class RuntimeConfig(BaseModel):
     max_input_characters: int = Field(gt=0)
     max_output_tokens: int = Field(gt=0)
     queue_capacity: int = Field(ge=1, le=32)
+    event_queue_capacity: int = Field(default=32, ge=1)
+    event_queue_timeout_seconds: float = Field(default=1.0, gt=0)
+    deadline_seconds: float = Field(default=120.0, gt=0)
+    heartbeat_seconds: float = Field(default=1.0, gt=0)
     active_slots: int = Field(ge=1, le=4)
     max_batch_rows: Literal[1] = 1
     max_batch_tokens: int = Field(default=1536, gt=0)
@@ -44,10 +48,24 @@ class RuntimeConfig(BaseModel):
     initial_runtime_only: bool
 
 
+ADMISSION_HTTP_STATUS = {
+    "duplicate_request_id": 409,
+    "queue_full": 429,
+    "context_budget_exceeded": 429,
+    "worker_stopped": 503,
+    "prompt_too_long": 422,
+    "invalid_request": 422,
+}
+
+
 class AdmissionError(ValueError):
     def __init__(self, code: Literal["duplicate_request_id", "queue_full", "worker_stopped", "prompt_too_long", "invalid_request", "context_budget_exceeded"], message: str):
         super().__init__(message)
         self.code = code
+
+    @property
+    def status_code(self) -> int:
+        return ADMISSION_HTTP_STATUS.get(self.code, 500)
 
 
 class StreamEvent(BaseModel):

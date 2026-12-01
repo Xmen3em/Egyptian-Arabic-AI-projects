@@ -1,0 +1,209 @@
+{
+  "kind": "local_real_model_sse_smoke_not_benchmark",
+  "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "input_sha256": "547b4f05cbe2b2dc38cb3d025e12673e0f6f1be059f17be4d844a899f6f93687",
+  "health": {
+    "status": "ok"
+  },
+  "readiness": {
+    "ready": true,
+    "active_slots": 1,
+    "queue_depth": 0,
+    "active_requests": 0,
+    "max_batch_tokens": 1536
+  },
+  "request": {
+    "request_id": "real_smoke",
+    "task": "routing",
+    "adapter_id": "base",
+    "max_output_tokens": 24,
+    "policy_version": "1.0.0"
+  },
+  "events": [
+    {
+      "event": "accepted",
+      "data": {
+        "event": "accepted",
+        "request_id": "real_smoke"
+      }
+    },
+    {
+      "event": "prefill_started",
+      "data": {
+        "event": "prefill_started",
+        "request_id": "real_smoke",
+        "queue_seconds": 0.0010451000416651368,
+        "prompt_tokens": 173
+      }
+    },
+    {
+      "event": "token",
+      "data": {
+        "event": "token",
+        "request_id": "real_smoke",
+        "sequence": 0,
+        "token_id": 4913,
+        "text": "{\""
+      }
+    },
+    {
+      "event": "token",
+      "data": {
+        "event": "token",
+        "request_id": "real_smoke",
+        "sequence": 1,
+        "token_id": 8966,
+        "text": "route"
+      }
+    },
+    {
+      "event": "token",
+      "data": {
+        "event": "token",
+        "request_id": "real_smoke",
+        "sequence": 2,
+        "token_id": 3252,
+        "text": "\":\""
+      }
+    },
+    {
+      "event": "token",
+      "data": {
+        "event": "token",
+        "request_id": "real_smoke",
+        "sequence": 3,
+        "token_id": 30267,
+        "text": "OTHER"
+      }
+    },
+    {
+      "event": "token",
+      "data": {
+        "event": "token",
+        "request_id": "real_smoke",
+        "sequence": 4,
+        "token_id": 2198,
+        "text": "\",\""
+      }
+    },
+    {
+      "event": "token",
+      "data": {
+        "event": "token",
+        "request_id": "real_smoke",
+        "sequence": 5,
+        "token_id": 55245,
+        "text": "needs"
+      }
+    },
+    {
+      "event": "token",
+      "data": {
+        "event": "token",
+        "request_id": "real_smoke",
+        "sequence": 6,
+        "token_id": 38661,
+        "text": "_review"
+      }
+    },
+    {
+      "event": "token",
+      "data": {
+        "event": "token",
+        "request_id": "real_smoke",
+        "sequence": 7,
+        "token_id": 788,
+        "text": "\":"
+      }
+    },
+    {
+      "event": "token",
+      "data": {
+        "event": "token",
+        "request_id": "real_smoke",
+        "sequence": 8,
+        "token_id": 3849,
+        "text": "false"
+      }
+    },
+    {
+      "event": "token",
+      "data": {
+        "event": "token",
+        "request_id": "real_smoke",
+        "sequence": 9,
+        "token_id": 1335,
+        "text": ",\""
+      }
+    },
+    {
+      "event": "token",
+      "data": {
+        "event": "token",
+        "request_id": "real_smoke",
+        "sequence": 10,
+        "token_id": 19417,
+        "text": "review"
+      }
+    },
+    {
+      "event": "token",
+      "data": {
+        "event": "token",
+        "request_id": "real_smoke",
+        "sequence": 11,
+        "token_id": 38229,
+        "text": "_reason"
+      }
+    },
+    {
+      "event": "token",
+      "data": {
+        "event": "token",
+        "request_id": "real_smoke",
+        "sequence": 12,
+        "token_id": 62366,
+        "text": "\":\"\""
+      }
+    },
+    {
+      "event": "token",
+      "data": {
+        "event": "token",
+        "request_id": "real_smoke",
+        "sequence": 13,
+        "token_id": 92,
+        "text": "}"
+      }
+    },
+    {
+      "event": "completed",
+      "data": {
+        "event": "completed",
+        "request_id": "real_smoke",
+        "raw_text": "{\"route\":\"OTHER\",\"needs_review\":false,\"review_reason\":\"\"}",
+        "parsed": {
+          "needs_review": false,
+          "review_reason": "",
+          "route": "OTHER"
+        },
+        "valid_json": true,
+        "generated_tokens": 14,
+        "stop_reason": "eos",
+        "queue_seconds": 0.0010451000416651368,
+        "prefill_seconds": 1.8777026000898331,
+        "ttft_seconds": 2.0788072999566793,
+        "total_seconds": 3.772270799963735,
+        "prompt_candidate": "zero_shot",
+        "prompt_sha256": "ae6db714baaafd8dff58c3e2e61d62da4c2bdfea4b2dedca5b1dc31947b328bb",
+        "parser_version": "review-reason-v2",
+        "policy_version": "1.0.0"
+      }
+    }
+  ],
+  "notes": [
+    "Original synthetic development ticket; no frozen-test input.",
+    "Runtime-owned 24-token cap permits every constrained canonical candidate plus EOS; v3 proves complete JSON.",
+    "Single real local FastAPI TestClient run; not a benchmark or quality claim."
+  ]
+}

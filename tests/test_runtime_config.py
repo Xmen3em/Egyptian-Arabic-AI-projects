@@ -67,7 +67,7 @@ def test_measures_real_maximum_few_shot_rendered_length():
 
 def test_completion_and_versions_identify_prompt_parser_policy_and_environment():
     stream = GenerationWorker(WorkerModel(), WorkerTokenizer())
-    with TestClient(create_app(stream)) as client:
+    with TestClient(create_app(stream, ROOT / "configs/runtime-v1.yaml", ROOT / "configs/prompts-v1.yaml")) as client:
         versions = client.get("/v1/versions").json()
         assert versions["prompt_candidate"] == "zero_shot"
         assert versions["max_prompt_tokens"] == 768 and versions["max_output_tokens"] == 24

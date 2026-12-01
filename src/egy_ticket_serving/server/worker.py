@@ -1,6 +1,7 @@
 """One model-owning thread with bounded admission and cancellable streaming."""
 
 from dataclasses import dataclass, field
+import logging
 import queue
 import threading
 import time
@@ -13,6 +14,15 @@ from egy_ticket_serving.engine.generation import TokenStep
 
 
 TERMINAL_EVENTS = {"completed", "cancelled", "error"}
+logger = logging.getLogger(__name__)
+
+
+class ClientTooSlowError(RuntimeError):
+    pass
+
+
+class DeadlineExceededError(RuntimeError):
+    pass
 
 
 class WorkerStoppedError(RuntimeError):
@@ -38,6 +48,16 @@ class RequestState:
     reader_started: threading.Event = field(default_factory=threading.Event)
     reserved_tokens: int = 0
     budget_released: bool = False
+    event_capacity: int = 32
+    event_timeout_seconds: float = 1.0
+    deadline_at: float = 0.0
+    heartbeat_seconds: float = 1.0
+    data_events: int = 0
+    prefill_seconds: float | None = None
+    decode_seconds: float | None = None
+    generated_tokens: int = 0
+    stop_reason: str | None = None
+    deadline_timer: threading.Timer | None = None
 
 
 class TokenTextDecoder:
@@ -85,31 +105,43 @@ def tokenize_request(tokenizer, request: TriageRequest, max_prompt_tokens: int):
 class GenerationWorker:
     def __init__(self, model, tokenizer, queue_capacity=32, max_prompt_tokens=768,
                  max_input_characters=500, max_output_tokens=64, prompt_candidate="zero_shot",
-                 demonstrations=(), runtime=None, trie_factory=None, max_batch_tokens=None):
+                 demonstrations=(), runtime=None, trie_factory=None, max_batch_tokens=None,
+                 event_queue_capacity=32, event_queue_timeout_seconds=1.0,
+                 deadline_seconds=120.0, heartbeat_seconds=1.0):
         self.model = model
         self.tokenizer = tokenizer
-        self.max_prompt_tokens = max_prompt_tokens
-        self.max_input_characters = max_input_characters
+        self.max_prompt_tokens = runtime.max_prompt_tokens if runtime is not None else max_prompt_tokens
+        self.max_input_characters = runtime.max_input_characters if runtime is not None else max_input_characters
         self.cold_start_seconds = 0.0
-        self.max_output_tokens = max_output_tokens
-        self.prompt_candidate = prompt_candidate
+        self.max_output_tokens = runtime.max_output_tokens if runtime is not None else max_output_tokens
+        self.prompt_candidate = runtime.prompt_candidate if runtime is not None else prompt_candidate
         self.demonstrations = tuple(demonstrations)
         self.runtime = runtime
+        self.event_queue_capacity = runtime.event_queue_capacity if runtime is not None else event_queue_capacity
+        self.event_queue_timeout_seconds = runtime.event_queue_timeout_seconds if runtime is not None else event_queue_timeout_seconds
+        self.deadline_seconds = runtime.deadline_seconds if runtime is not None else deadline_seconds
+        self.heartbeat_seconds = runtime.heartbeat_seconds if runtime is not None else heartbeat_seconds
         self.max_batch_rows = runtime.max_batch_rows if runtime is not None else 1
         self.max_batch_tokens = max_batch_tokens if max_batch_tokens is not None else (
-            runtime.max_batch_tokens if runtime is not None else max_prompt_tokens + queue_capacity * max_output_tokens
+            runtime.max_batch_tokens if runtime is not None else max_prompt_tokens + queue_capacity * self.max_output_tokens
         )
         if runtime is not None and runtime.active_slots > self.max_batch_rows:
             raise ValueError("active_slots exceeds the one-row scheduler")
         self._reserved_batch_tokens = 0
         self.constraints = {}
+        self.minimum_constrained_tokens = 0
         if runtime is not None and runtime.constrained_decoding:
             from egy_ticket_serving.engine.constraints import CanonicalOutputTrie
             factory = trie_factory or CanonicalOutputTrie
             self.constraints = {task: factory(tokenizer, task) for task in ("routing", "urgency")}
-        self._pending = queue.Queue(maxsize=queue_capacity)
+            self.minimum_constrained_tokens = max(trie.max_output_tokens for trie in self.constraints.values()) + 1
+            if self.max_output_tokens < self.minimum_constrained_tokens:
+                raise ValueError(f"constrained decoding requires at least {self.minimum_constrained_tokens} output tokens")
+        self._pending = queue.Queue()
+        self._pending_capacity = queue_capacity
         self._requests = {}
         self._lock = threading.RLock()
+        self._event_changed = threading.Condition(self._lock)
         self._active_request_id = None
         self._stopping = False
         self._thread = None
@@ -137,29 +169,44 @@ class GenerationWorker:
 
     @property
     def queue_depth(self):
-        return self._pending.qsize()
+        with self._lock:
+            return self._live_pending_count()
 
     @property
     def active_request_id(self):
         with self._lock:
             return self._active_request_id
 
+    def _live_pending_count(self):
+        with self._pending.mutex:
+            return sum(
+                not state.terminal and not state.closed.is_set()
+                for state in self._pending.queue if state is not None
+            )
+
+    def _prune_reclaimed_requests(self):
+        self._requests = {
+            key: state for key, state in self._requests.items()
+            if state.cleaned_at is None
+        }
+
+    def _validate_request_limits(self, request: TriageRequest):
+        if len(request.text) > self.max_input_characters:
+            raise AdmissionError("invalid_request", f"text exceeds {self.max_input_characters} characters")
+        if request.max_output_tokens > self.max_output_tokens:
+            raise AdmissionError("invalid_request", f"max_output_tokens exceeds {self.max_output_tokens}")
+        if self.minimum_constrained_tokens and request.max_output_tokens < self.minimum_constrained_tokens:
+            raise AdmissionError("invalid_request", f"constrained decoding requires at least {self.minimum_constrained_tokens} output tokens")
+
     def submit(self, request: TriageRequest) -> str:
         request_id = request.request_id or uuid4().hex
         with self._lock:
             if self._stopping:
                 raise AdmissionError("worker_stopped", "worker is shutting down")
-            now = time.perf_counter()
-            self._requests = {
-                key: state for key, state in self._requests.items()
-                if state.cleaned_at is None or now - state.cleaned_at < 5
-            }
+            self._prune_reclaimed_requests()
             if request_id in self._requests:
                 raise AdmissionError("duplicate_request_id", "duplicate active request ID")
-            if len(request.text) > self.max_input_characters:
-                raise AdmissionError("invalid_request", f"text exceeds {self.max_input_characters} characters")
-            if request.max_output_tokens > self.max_output_tokens:
-                raise AdmissionError("invalid_request", f"max_output_tokens exceeds {self.max_output_tokens}")
+            self._validate_request_limits(request)
             prompt = render_prompt(
                 self.tokenizer, request.task, request.text,
                 self.demonstrations if self.prompt_candidate == "few_shot" else (),
@@ -171,29 +218,42 @@ class GenerationWorker:
             if self._reserved_batch_tokens + required_tokens > self.max_batch_tokens:
                 raise AdmissionError("context_budget_exceeded", "admitted prompt and output tokens exceed max_batch_tokens")
             normalized_request = request.model_copy(update={"request_id": request_id})
-            state = RequestState(normalized_request, tensors["input_ids"], tensors["attention_mask"])
+            state = RequestState(
+                normalized_request, tensors["input_ids"], tensors["attention_mask"],
+                events=queue.Queue(maxsize=self.event_queue_capacity + 1),
+                event_capacity=self.event_queue_capacity,
+                event_timeout_seconds=self.event_queue_timeout_seconds,
+                deadline_at=time.perf_counter() + self.deadline_seconds,
+                heartbeat_seconds=self.heartbeat_seconds,
+            )
             state.reserved_tokens = required_tokens
+            self.start()
             self._reserved_batch_tokens += required_tokens
             self._requests[request_id] = state
-            state.events.put(StreamEvent(event="accepted", request_id=request_id))
-            try:
-                self._pending.put_nowait(request_id)
-            except queue.Full:
+            self._offer(state, StreamEvent(event="accepted", request_id=request_id))
+            if self._live_pending_count() >= self._pending_capacity:
                 del self._requests[request_id]
                 self._release_budget(state)
-                raise AdmissionError("queue_full", "queue is full") from None
-        self.start()
-        return request_id
+                raise AdmissionError("queue_full", "queue is full")
+            self._pending.put_nowait(state)
+            state.deadline_timer = threading.Timer(self.deadline_seconds, self._expire, args=(state,))
+            state.deadline_timer.daemon = True
+            state.deadline_timer.start()
+            return request_id
 
     def cancel(self, request_id: str) -> bool:
-        with self._lock:
+        with self._event_changed:
             state = self._requests.get(request_id)
             if state is None or state.terminal:
                 return False
             state.cancelled.set()
+            self._event_changed.notify_all()
             if state.started_at is None:
                 self._settle(state, None)
-        return True
+            return True
+
+    def _expire(self, state):
+        self._settle(state, DeadlineExceededError("request deadline exceeded"))
 
     def events(self, request_id: str):
         with self._lock:
@@ -202,45 +262,74 @@ class GenerationWorker:
             state = self._requests[request_id]
             if not state.closed.is_set():
                 state.reader_started.set()
+        next_heartbeat = time.perf_counter() + state.heartbeat_seconds
         try:
             while not state.closed.is_set():
-                event = state.events.get()
+                try:
+                    event = state.events.get(timeout=min(state.heartbeat_seconds, 0.05))
+                except queue.Empty:
+                    if state.started_at is None and not state.terminal and time.perf_counter() >= next_heartbeat:
+                        next_heartbeat = time.perf_counter() + state.heartbeat_seconds
+                        yield ": heartbeat\n\n"
+                    continue
                 if event is None or state.closed.is_set():
                     return
+                if event.event not in TERMINAL_EVENTS:
+                    with self._event_changed:
+                        state.data_events -= 1
+                        self._event_changed.notify_all()
                 yield event
                 if event.event in TERMINAL_EVENTS:
                     return
         finally:
             self.cancel(request_id)
             state.drained.set()
+            if state.terminal:
+                self._release(state)
 
     def close_stream(self, request_id: str):
-        with self._lock:
+        with self._event_changed:
             state = self._requests.get(request_id)
             if state is None:
                 return
             state.closed.set()
+            self._event_changed.notify_all()
             if not state.reader_started.is_set():
                 state.drained.set()
-            state.events.put(None)
         self.cancel(request_id)
         if state.reader_started.is_set() and not state.drained.is_set():
             state.drained.wait(timeout=0.1)
         self._release(state)
 
     def _release(self, state):
-        with self._lock:
+        with self._event_changed:
+            if state.cleaned_at is not None:
+                return
             state.cleaned_at = time.perf_counter()
             if state.terminal:
                 state.input_ids = None
                 state.attention_mask = None
             while not state.events.empty():
                 state.events.get_nowait()
+            state.data_events = 0
+            self._event_changed.notify_all()
+
+    def _offer(self, state, event):
+        expires = time.perf_counter() + state.event_timeout_seconds
+        with self._event_changed:
+            while not state.closed.is_set() and not state.cancelled.is_set() and not state.terminal:
+                if state.data_events < state.event_capacity:
+                    state.events.put_nowait(event)
+                    state.data_events += 1
+                    return True
+                remaining = expires - time.perf_counter()
+                if remaining <= 0:
+                    raise ClientTooSlowError("client event queue timed out")
+                self._event_changed.wait(min(remaining, 0.05))
+            return False
 
     def _emit(self, state, event):
-        with self._lock:
-            if not state.terminal and not state.closed.is_set():
-                state.events.put(event)
+        self._offer(state, event)
 
     def _run(self):
         try:
@@ -255,12 +344,15 @@ class GenerationWorker:
 
     def _serve_requests(self):
         while True:
-            request_id = self._pending.get()
-            if request_id is None:
+            state = self._pending.get()
+            if state is None:
+                self._pending.task_done()
                 return
+            request_id = state.request.request_id
             with self._lock:
-                state = self._requests.get(request_id)
-                if state is None or state.closed.is_set() or state.terminal:
+                if self._active_request_id is not None and self._active_request_id != request_id:
+                    self._active_request_id = None
+                if self._requests.get(request_id) is not state or state.closed.is_set() or state.terminal:
                     self._pending.task_done()
                     continue
                 self._active_request_id = request_id
@@ -286,9 +378,13 @@ class GenerationWorker:
             if state.request.task in self.constraints else None
         )
         batch.on_emit = emit_token
-        return batch.decode_one(self.model, should_cancel=state.cancelled.is_set)
+        return batch.decode_one(self.model, should_cancel=lambda: state.cancelled.is_set() or state.terminal)
 
     def _decode(self, state):
+        if state.terminal:
+            return
+        if state.cancelled.is_set():
+            return
         request_id = state.request.request_id
         self._emit(state, StreamEvent(
             event="prefill_started", request_id=request_id,
@@ -311,7 +407,11 @@ class GenerationWorker:
                 emit_text(*delta)
 
         trace = self._run_scheduler(state, emit_token)
-        if trace.stop_reason == "cancelled" or state.cancelled.is_set():
+        state.prefill_seconds = trace.prefill_seconds
+        state.decode_seconds = trace.total_decode_seconds
+        state.generated_tokens = len(trace.token_ids)
+        state.stop_reason = trace.stop_reason
+        if state.terminal or trace.stop_reason == "cancelled" or state.cancelled.is_set():
             return
         raw_text, final_delta = text_decoder.finish()
         if final_delta is not None:
@@ -340,38 +440,73 @@ class GenerationWorker:
             state.budget_released = True
 
     def _settle(self, state, error):
-        with self._lock:
+        with self._event_changed:
             if state.terminal:
                 return
+            if state.deadline_timer is not None:
+                state.deadline_timer.cancel()
             self._release_budget(state)
             state.terminal = True
+            if isinstance(error, ClientTooSlowError):
+                state.cancelled.set()
             if error is not None:
-                error_code = "worker_stopped" if isinstance(error, WorkerStoppedError) else "model_error"
+                if isinstance(error, DeadlineExceededError):
+                    error_code = "deadline_exceeded"
+                elif isinstance(error, ClientTooSlowError):
+                    error_code = "client_too_slow"
+                elif isinstance(error, WorkerStoppedError):
+                    error_code = "worker_stopped"
+                else:
+                    error_code = "model_error"
                 state.response = StreamEvent(
                     event="error", request_id=state.request.request_id,
                     error_code=error_code, message=f"{type(error).__name__}: {error}",
+                    queue_seconds=(state.started_at or time.perf_counter()) - state.accepted_at,
+                    prefill_seconds=state.prefill_seconds,
+                    total_seconds=time.perf_counter() - state.accepted_at,
+                    prompt_candidate=self.prompt_candidate,
+                    parser_version=PARSER_VERSION, policy_version=state.request.policy_version,
                 )
             elif state.cancelled.is_set() or state.closed.is_set():
-                state.response = StreamEvent(event="cancelled", request_id=state.request.request_id)
+                state.response = StreamEvent(
+                    event="cancelled", request_id=state.request.request_id,
+                    queue_seconds=(state.started_at or time.perf_counter()) - state.accepted_at,
+                    total_seconds=time.perf_counter() - state.accepted_at,
+                )
             elif state.response is None:
                 state.response = StreamEvent(
                     event="error", request_id=state.request.request_id,
                     error_code="model_error", message="generation ended without a response",
+                    total_seconds=time.perf_counter() - state.accepted_at,
                 )
             state.settled.set()
             if not state.closed.is_set():
-                state.events.put(state.response)
+                state.events.put_nowait(state.response)
+            self._event_changed.notify_all()
+            response = state.response
+            logger.info("request_terminal", extra={"request_fields": {
+                "request_id": state.request.request_id,
+                "task": state.request.task,
+                "prompt_candidate": self.prompt_candidate,
+                "queue_seconds": (state.started_at or time.perf_counter()) - state.accepted_at,
+                "prefill_seconds": state.prefill_seconds,
+                "decode_seconds": state.decode_seconds,
+                "generated_tokens": state.generated_tokens or response.generated_tokens,
+                "stop_reason": state.stop_reason or response.stop_reason,
+                "error_code": response.error_code,
+            }})
 
     def close(self):
-        with self._lock:
+        with self._event_changed:
             self._stopping = True
             states = list(self._requests.values())
+            for state in states:
+                state.closed.set()
+                self._event_changed.notify_all()
         for state in states:
-            state.closed.set()
-            state.events.put(None)
             self.cancel(state.request.request_id)
         if self._thread is not None and self._thread.is_alive():
-            self._pending.put(None, timeout=10)
+            self._pending.put_nowait(None)
             self._thread.join(timeout=10)
             if self._thread.is_alive():
                 raise RuntimeError("generation worker did not stop")
