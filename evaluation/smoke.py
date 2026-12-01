@@ -4,16 +4,16 @@ import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
-import re
 import time
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 import torch
 import yaml
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from egy_ticket_serving.contracts.policy import ReviewReason, RoutingLabel, UrgencyLabel
+from egy_ticket_serving.config import get_settings
+from egy_ticket_serving.runtime import preflight_model
 from egy_ticket_serving.prompts import (
     ROUTING_SYSTEM,
     URGENCY_SYSTEM,
@@ -31,29 +31,28 @@ class SmokeCase(BaseModel):
 
     id: str
     task: Literal["routing", "urgency"]
-    text: str = Field(min_length=1, max_length=500)
+    text: str = Field(min_length=1)
+
+    @field_validator("text")
+    @classmethod
+    def within_input_limit(cls, text: str) -> str:
+        limit = get_settings().evaluation.max_input_characters
+        if len(text) > limit:
+            raise ValueError(f"text exceeds {limit} characters")
+        return text
 
 
-def preflight_smoke(config: dict, manifest_path: Path) -> dict:
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    if manifest.get("model_id") != config.get("model_id"):
-        raise ValueError("model_id does not match pinned manifest")
-    revision = config.get("revision")
-    if manifest.get("revision") != revision or not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}", revision):
-        raise ValueError("revision does not match complete pinned manifest")
-    for field in ("dtype", "device", "do_sample", "eos_token_id"):
-        if manifest.get(field) != config.get(field):
-            raise ValueError(f"{field} does not match pinned manifest")
-    if manifest.get("trust_remote_code") is not False:
-        raise ValueError("remote model code must remain disabled")
-    required = {"config.json", "generation_config.json", "tokenizer_config.json", "tokenizer.json", "model.safetensors"}
-    if not required.issubset(manifest.get("file_sha256", {})):
-        raise ValueError("manifest is missing required model/tokenizer hashes")
-    if config.get("do_sample") is not False or config.get("eos_token_id") != [151645, 151643]:
-        raise ValueError("smoke requires pinned greedy decoding and both Qwen EOS IDs")
-    if config.get("dtype") != "float32" or config.get("device") != "cpu":
-        raise ValueError("smoke requires FP32 CPU")
-    return manifest
+def generation_kwargs(max_new_tokens: int) -> dict:
+    """Pinned greedy decoding arguments shared by every smoke generate call."""
+    pinned = get_settings().model
+    return {
+        "max_new_tokens": max_new_tokens, "do_sample": False,
+        "temperature": None, "top_p": None, "top_k": None, "repetition_penalty": 1.0,
+        "eos_token_id": list(pinned.eos_token_ids), "pad_token_id": pinned.pad_token_id,
+    }
+
+
+preflight_smoke = preflight_model
 
 
 def run_smoke(model, tokenizer, cases: list[SmokeCase], config: dict, output_path: Path | None = None) -> list[dict]:
@@ -82,9 +81,7 @@ def run_smoke(model, tokenizer, cases: list[SmokeCase], config: dict, output_pat
                     processors = [CanonicalOutputTrie(tokenizer, case.task).processor(inputs["input_ids"].shape[1])]
                 with torch.inference_mode():
                     generated = model.generate(
-                        **inputs, max_new_tokens=config["max_new_tokens"], do_sample=False,
-                        temperature=None, top_p=None, top_k=None, repetition_penalty=1.0,
-                        eos_token_id=[151645, 151643], pad_token_id=151643,
+                        **inputs, **generation_kwargs(config["max_new_tokens"]),
                         logits_processor=processors,
                     )
                 new_ids = generated[0][inputs["input_ids"].shape[1]:]
@@ -128,9 +125,7 @@ def main() -> None:
     torch.set_num_threads(prompt_runtime["torch_num_threads"])
     if args.constrained:
         config["constrained_decoding"] = True
-        config["max_new_tokens"] = 24
-    if config.get("do_sample") is not False or config.get("eos_token_id") != [151645, 151643]:
-        raise ValueError("smoke requires pinned greedy decoding and both Qwen EOS IDs")
+        config["max_new_tokens"] = get_settings().constrained_max_new_tokens
     manifest_path = args.config.parent / "model-manifest.json"
     manifest = preflight_smoke(config, manifest_path)
     config["model_manifest_sha256"] = sha256(manifest_path.read_bytes()).hexdigest()

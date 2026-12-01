@@ -25,7 +25,8 @@ def test_exact_grid_alternates_pair_order_with_concurrency_one_first():
 
 def test_synthetic_ticket_is_token_exact_and_reproducible():
     from transformers import AutoTokenizer
-    from egy_ticket_serving.server.app import MODEL_ID, MODEL_REVISION
+    from egy_ticket_serving.config import get_settings
+    MODEL_ID, MODEL_REVISION = get_settings().model.model_id, get_settings().model.revision
     tokenizer = AutoTokenizer.from_pretrained(MODEL_ID, revision=MODEL_REVISION, local_files_only=True, trust_remote_code=False)
     for length in (32, 128, 256):
         text = synthetic_ticket(tokenizer, length, 0)

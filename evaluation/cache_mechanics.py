@@ -22,17 +22,20 @@ from evaluation.check_generation_parity import (
     tokenize_case,
     validate_one_case_parity,
 )
+from egy_ticket_serving.config import get_settings
 from egy_ticket_serving.engine.cached import decode_cached
 from egy_ticket_serving.engine.generation import DecodeConfig, decode_full_context
 
 
 class CacheExperimentConfig(GenerationParityConfig):
-    max_prompt_tokens: Literal[256]
     trust_remote_code: Literal[False]
     repetitions: Literal[5]
     warmups_per_path: Literal[1]
     lengths: Literal[[20, 200]]
     mutation: Literal["physical_mask_length"]
+
+    def expected_max_prompt_tokens(self) -> int:
+        return get_settings().evaluation.cache_experiment_max_prompt_tokens
 
     def parity_case(self):
         selected = [case for case in self.cases if case.id == "parity_billing"]

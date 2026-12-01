@@ -7,6 +7,7 @@ import re
 
 import yaml
 
+from egy_ticket_serving.config import get_settings
 from egy_ticket_serving.contracts.api import RuntimeConfig
 from egy_ticket_serving.contracts.manifest import DatasetManifest
 from egy_ticket_serving.datasets.manifest import load_records, validate_development
@@ -43,9 +44,10 @@ def preflight_model(config: dict, manifest_path: Path) -> dict:
     required = {"config.json", "generation_config.json", "tokenizer_config.json", "tokenizer.json", "model.safetensors"}
     if not required.issubset(manifest.get("file_sha256", {})):
         raise ValueError("manifest is missing required model/tokenizer hashes")
-    if config.get("do_sample") is not False or config.get("eos_token_id") != [151645, 151643]:
+    pinned = get_settings().model
+    if config.get("do_sample") is not False or list(config.get("eos_token_id") or ()) != list(pinned.eos_token_ids):
         raise ValueError("smoke requires pinned greedy decoding and both Qwen EOS IDs")
-    if config.get("dtype") != "float32" or config.get("device") != "cpu":
+    if config.get("dtype") != pinned.dtype or config.get("device") != pinned.device:
         raise ValueError("smoke requires FP32 CPU")
     return manifest
 
@@ -90,8 +92,9 @@ def measure_prompt_lengths(tokenizer, data_path: Path) -> dict:
     by_id = {record.scenario_id: record for record in records}
     demonstrations = [by_id[f"dev_train_{index:03d}"] for index in range(1, 5)]
     record = records[0]
-    maximum = SimpleNamespace(text="x" * 500)
-    result = {"maximum_ticket_characters": 500, "representative_scenario_id": record.scenario_id}
+    maximum_characters = get_settings().serving.max_input_characters
+    maximum = SimpleNamespace(text="x" * maximum_characters)
+    result = {"maximum_ticket_characters": maximum_characters, "representative_scenario_id": record.scenario_id}
     for name, sample, use_examples in (("few_shot", maximum, True), ("zero_shot", maximum, False), ("representative_few_shot", record, True)):
         result[name] = {}
         for task in ("routing", "urgency"):

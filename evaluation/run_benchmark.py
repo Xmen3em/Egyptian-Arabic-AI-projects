@@ -13,6 +13,7 @@ import time
 import psutil
 import torch
 
+from egy_ticket_serving.config import get_settings
 from egy_ticket_serving.prompts import PARSER_VERSION, ROUTING_SYSTEM_SHA256, URGENCY_SYSTEM_SHA256
 from egy_ticket_serving.runtime import load_runtime_config, read_yaml
 from egy_ticket_serving.server.app import create_app, load_runtime_worker
@@ -49,7 +50,9 @@ def repetition_order(repetition: int) -> str:
     return "reverse" if repetition % 2 else "forward"
 
 
-def synthetic_ticket(tokenizer, length: int, seed: int, max_input_characters: int = 500) -> str:
+def synthetic_ticket(tokenizer, length: int, seed: int, max_input_characters: int | None = None) -> str:
+    if max_input_characters is None:
+        max_input_characters = get_settings().serving.max_input_characters
     digits = [tokenizer.encode(str(digit), add_special_tokens=False)[0] for digit in range(10)]
     ids = [digits[(index + seed) % len(digits)] for index in range(length)]
     text = tokenizer.decode(ids, skip_special_tokens=False)
@@ -209,7 +212,7 @@ def identity(config_path: Path, runtime_path: Path, prompt_path: Path) -> dict:
         "model_file_sha256": file_hashes,
         "tokenizer_sha256": {name: file_hashes[name] for name in ("tokenizer.json", "tokenizer_config.json")},
         "attn_implementation": "eager", "torch_num_threads": load_runtime_config(runtime_path).torch_num_threads,
-        "measured_output_budgets_include_runtime_override_to": 64,
+        "measured_output_budgets_include_runtime_override_to": max(GRID["output_budgets"]),
     }
 
 

@@ -8,6 +8,8 @@ import platform
 
 import yaml
 
+from egy_ticket_serving.config import get_settings
+
 
 PACKAGES = ("torch", "transformers", "huggingface_hub", "safetensors", "accelerate")
 
@@ -70,12 +72,13 @@ def collect_environment(runtime_path: Path | None = None, prompts_path: Path | N
 
 def load_model_candidate(path: Path) -> dict:
     config = yaml.safe_load(path.read_text(encoding="utf-8"))
+    pinned = get_settings().model
     expected = {
-        "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
-        "dtype": "float32",
-        "device": "cpu",
+        "model_id": pinned.model_id,
+        "dtype": pinned.dtype,
+        "device": pinned.device,
         "do_sample": False,
-        "eos_token_id": [151645, 151643],
+        "eos_token_id": list(pinned.eos_token_ids),
     }
     for field, value in expected.items():
         if config.get(field) != value:

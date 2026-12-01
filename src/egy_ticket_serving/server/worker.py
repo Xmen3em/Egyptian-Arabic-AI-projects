@@ -7,6 +7,7 @@ import threading
 import time
 from uuid import uuid4
 
+from egy_ticket_serving.config import get_settings
 from egy_ticket_serving.prompts import PARSER_VERSION, parse_routing, parse_urgency, render_prompt, system_sha256
 from egy_ticket_serving.contracts.api import AdmissionError, StreamEvent, TriageRequest
 from egy_ticket_serving.engine.batch import BatchState
@@ -103,27 +104,41 @@ def tokenize_request(tokenizer, request: TriageRequest, max_prompt_tokens: int):
 
 
 class GenerationWorker:
-    def __init__(self, model, tokenizer, queue_capacity=32, max_prompt_tokens=768,
-                 max_input_characters=500, max_output_tokens=64, prompt_candidate="zero_shot",
-                 demonstrations=(), runtime=None, trie_factory=None, max_batch_tokens=None,
-                 event_queue_capacity=32, event_queue_timeout_seconds=1.0,
-                 deadline_seconds=120.0, heartbeat_seconds=1.0):
+    _SETTING_NAMES = (
+        "queue_capacity", "max_prompt_tokens", "max_input_characters", "max_output_tokens",
+        "prompt_candidate", "event_queue_capacity", "event_queue_timeout_seconds",
+        "deadline_seconds", "heartbeat_seconds",
+    )
+
+    def __init__(self, model, tokenizer, runtime=None, *, demonstrations=(), trie_factory=None,
+                 max_batch_tokens=None, **overrides):
+        """Limits come from ``runtime`` when given, else from ``config.WorkerDefaults``.
+
+        ``overrides`` may replace individual default limits when no runtime is given.
+        """
+        unknown = set(overrides) - set(self._SETTING_NAMES)
+        if unknown:
+            raise TypeError(f"unknown worker settings: {sorted(unknown)}")
+        if runtime is not None and overrides:
+            raise ValueError("pass limits through runtime or overrides, not both")
+        source = runtime if runtime is not None else get_settings().worker.model_copy(update=overrides)
         self.model = model
         self.tokenizer = tokenizer
-        self.max_prompt_tokens = runtime.max_prompt_tokens if runtime is not None else max_prompt_tokens
-        self.max_input_characters = runtime.max_input_characters if runtime is not None else max_input_characters
         self.cold_start_seconds = 0.0
-        self.max_output_tokens = runtime.max_output_tokens if runtime is not None else max_output_tokens
-        self.prompt_candidate = runtime.prompt_candidate if runtime is not None else prompt_candidate
         self.demonstrations = tuple(demonstrations)
         self.runtime = runtime
-        self.event_queue_capacity = runtime.event_queue_capacity if runtime is not None else event_queue_capacity
-        self.event_queue_timeout_seconds = runtime.event_queue_timeout_seconds if runtime is not None else event_queue_timeout_seconds
-        self.deadline_seconds = runtime.deadline_seconds if runtime is not None else deadline_seconds
-        self.heartbeat_seconds = runtime.heartbeat_seconds if runtime is not None else heartbeat_seconds
+        queue_capacity = source.queue_capacity
+        self.max_prompt_tokens = source.max_prompt_tokens
+        self.max_input_characters = source.max_input_characters
+        self.max_output_tokens = source.max_output_tokens
+        self.prompt_candidate = source.prompt_candidate
+        self.event_queue_capacity = source.event_queue_capacity
+        self.event_queue_timeout_seconds = source.event_queue_timeout_seconds
+        self.deadline_seconds = source.deadline_seconds
+        self.heartbeat_seconds = source.heartbeat_seconds
         self.max_batch_rows = runtime.max_batch_rows if runtime is not None else 1
         self.max_batch_tokens = max_batch_tokens if max_batch_tokens is not None else (
-            runtime.max_batch_tokens if runtime is not None else max_prompt_tokens + queue_capacity * self.max_output_tokens
+            runtime.max_batch_tokens if runtime is not None else self.max_prompt_tokens + queue_capacity * self.max_output_tokens
         )
         if runtime is not None and runtime.active_slots > self.max_batch_rows:
             raise ValueError("active_slots exceeds the one-row scheduler")

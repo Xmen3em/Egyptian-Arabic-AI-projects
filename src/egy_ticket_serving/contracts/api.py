@@ -5,6 +5,12 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from egy_ticket_serving.config import get_settings
+
+
+def _serving(name: str):
+    return lambda: getattr(get_settings().serving, name)
+
 
 class TriageRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -13,7 +19,7 @@ class TriageRequest(BaseModel):
     text: str = Field(min_length=1)
     task: Literal["routing", "urgency"]
     adapter_id: Literal["base"] = "base"
-    max_output_tokens: int = Field(default=32, ge=1)
+    max_output_tokens: int = Field(default_factory=_serving("request_default_max_output_tokens"), ge=1)
     policy_version: Literal["1.0.0"] = "1.0.0"
 
     @field_validator("text")
@@ -29,17 +35,17 @@ class RuntimeConfig(BaseModel):
 
     runtime_version: Literal["1.0.0"]
     policy_version: Literal["1.0.0"]
-    max_input_characters: int = Field(gt=0)
-    max_output_tokens: int = Field(gt=0)
-    queue_capacity: int = Field(ge=1, le=32)
-    event_queue_capacity: int = Field(default=32, ge=1)
-    event_queue_timeout_seconds: float = Field(default=1.0, gt=0)
-    deadline_seconds: float = Field(default=120.0, gt=0)
-    heartbeat_seconds: float = Field(default=1.0, gt=0)
+    max_input_characters: int = Field(default_factory=_serving("max_input_characters"), gt=0)
+    max_output_tokens: int = Field(default_factory=_serving("max_output_tokens"), gt=0)
+    queue_capacity: int = Field(default_factory=_serving("queue_capacity"), ge=1, le=32)
+    event_queue_capacity: int = Field(default_factory=_serving("event_queue_capacity"), ge=1)
+    event_queue_timeout_seconds: float = Field(default_factory=_serving("event_queue_timeout_seconds"), gt=0)
+    deadline_seconds: float = Field(default_factory=_serving("deadline_seconds"), gt=0)
+    heartbeat_seconds: float = Field(default_factory=_serving("heartbeat_seconds"), gt=0)
     active_slots: int = Field(ge=1, le=4)
     max_batch_rows: Literal[1] = 1
-    max_batch_tokens: int = Field(default=1536, gt=0)
-    max_prompt_tokens: int = Field(gt=0)
+    max_batch_tokens: int = Field(default_factory=_serving("max_batch_tokens"), gt=0)
+    max_prompt_tokens: int = Field(default_factory=_serving("max_prompt_tokens"), gt=0)
     prompt_candidate: Literal["zero_shot", "few_shot"] = "zero_shot"
     constrained_decoding: bool = False
     attn_implementation: Literal["eager"] = "eager"

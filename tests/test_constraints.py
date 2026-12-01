@@ -10,7 +10,8 @@ from egy_ticket_serving.engine.constraints import (
     maximum_output_tokens,
 )
 from egy_ticket_serving.prompts import ROUTING_SYSTEM, URGENCY_SYSTEM, parse_routing, parse_urgency
-from egy_ticket_serving.server.app import MODEL_ID, MODEL_REVISION
+from egy_ticket_serving.config import get_settings
+MODEL_ID, MODEL_REVISION = get_settings().model.model_id, get_settings().model.revision
 
 
 def tokenizer():

@@ -6,6 +6,7 @@ from typing import Literal
 
 import torch
 
+from egy_ticket_serving.config import get_settings
 from egy_ticket_serving.contracts.policy import ReviewReason, RoutingLabel, UrgencyLabel
 
 
@@ -67,7 +68,7 @@ class PrefixConstraintProcessor:
             self.trie = CanonicalOutputTrie(trie_or_tokenizer, task_or_prompt_length)
             self.task = task_or_prompt_length
             self.prompt_lengths = prompt_length
-        self.eos_token_ids = (151645, 151643)
+        self.eos_token_ids = get_settings().model.eos_token_ids
 
     def __call__(self, input_ids: torch.Tensor, scores: torch.Tensor) -> torch.Tensor:
         if scores.ndim != 2 or input_ids.shape[0] != scores.shape[0]:

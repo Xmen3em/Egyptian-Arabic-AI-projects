@@ -54,10 +54,11 @@ def test_streaming_evidence_has_real_model_events_and_queue_cancellation_contrac
     assert len(terminal) == 1
     assert terminal[0]["data"]["valid_json"] is False
     assert "".join(event["text"] for event in token_data) == terminal[0]["data"]["raw_text"]
-    runtime = yaml.safe_load((ROOT / "configs/runtime-v1.yaml").read_text(encoding="utf-8"))
-    assert runtime["active_slots"] == 1
-    assert runtime["max_prompt_tokens"] == 768
-    assert runtime["prompt_logging"] is False
+    from egy_ticket_serving.runtime import load_runtime_config
+    runtime = load_runtime_config(ROOT / "configs/runtime-v1.yaml")
+    assert runtime.active_slots == 1
+    assert runtime.max_prompt_tokens == 768
+    assert runtime.prompt_logging is False
     evidence = document("evidence.md")
     assert "P2-05" in evidence
     assert "single-worker" in evidence

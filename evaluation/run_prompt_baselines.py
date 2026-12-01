@@ -8,11 +8,12 @@ from pathlib import Path
 import time
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 import torch
 import yaml
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
+from egy_ticket_serving.config import get_settings, validate_pinned_fields
 from egy_ticket_serving.contracts.dataset import ScenarioRecord, Split
 from egy_ticket_serving.contracts.manifest import DatasetManifest
 from egy_ticket_serving.datasets.manifest import eligible_records, load_records, validate_development
@@ -41,17 +42,30 @@ class PromptConfig(BaseModel):
     dtype: Literal["float32"]
     device: Literal["cpu"]
     do_sample: Literal[False]
-    eos_token_id: Literal[[151645, 151643]]
-    seed: Literal[42]
-    max_input_characters: Literal[500]
-    max_prompt_tokens: Literal[768]
-    max_new_tokens: Literal[96]
+    eos_token_id: list[int]
+    seed: int
+    max_input_characters: int
+    max_prompt_tokens: int
+    max_new_tokens: int
     attn_implementation: Literal["eager"]
     torch_num_threads: int = Field(gt=0)
     routing_system_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     urgency_system_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     demonstration_ids: list[str]
     candidates: list[PromptCandidate]
+
+    @model_validator(mode="after")
+    def matches_config_module(self):
+        settings = get_settings()
+        validate_pinned_fields(self, {
+            "model_id": settings.model.model_id,
+            "eos_token_id": list(settings.model.eos_token_ids),
+            "seed": settings.evaluation.seed,
+            "max_input_characters": settings.evaluation.max_input_characters,
+            "max_prompt_tokens": settings.evaluation.max_prompt_tokens,
+            "max_new_tokens": settings.evaluation.prompt_baseline_max_new_tokens,
+        })
+        return self
 
 
 def load_prompt_config(path: Path) -> PromptConfig:
@@ -110,11 +124,12 @@ def _generate(model, tokenizer, messages: list[dict[str, str]], config: PromptCo
     if constrained:
         from egy_ticket_serving.engine.constraints import CanonicalOutputTrie
         processors = [CanonicalOutputTrie(tokenizer, task).processor(inputs["input_ids"].shape[1])]
+    max_new_tokens = get_settings().constrained_max_new_tokens if constrained else config.max_new_tokens
     with torch.inference_mode():
         generated = model.generate(
-            **inputs, max_new_tokens=24 if constrained else config.max_new_tokens, do_sample=False,
+            **inputs, max_new_tokens=max_new_tokens, do_sample=False,
             temperature=None, top_p=None, top_k=None, repetition_penalty=1.0,
-            eos_token_id=config.eos_token_id, pad_token_id=151643,
+            eos_token_id=config.eos_token_id, pad_token_id=get_settings().model.pad_token_id,
             logits_processor=processors,
         )
     new_ids = generated[0][inputs["input_ids"].shape[1]:]

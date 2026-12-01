@@ -211,7 +211,8 @@ def test_unresolved_unicode_prefix_does_not_duplicate_streamed_text():
 
 def test_real_tokenizer_prefixes_reproduce_spaces_and_arabic():
     from transformers import AutoTokenizer
-    from egy_ticket_serving.server.app import MODEL_ID, MODEL_REVISION
+    from egy_ticket_serving.config import get_settings
+    MODEL_ID, MODEL_REVISION = get_settings().model.model_id, get_settings().model.revision
 
     tokenizer = AutoTokenizer.from_pretrained(
         MODEL_ID, revision=MODEL_REVISION, trust_remote_code=False,

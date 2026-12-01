@@ -11,11 +11,12 @@ from typing import Literal
 
 from huggingface_hub import snapshot_download
 import psutil
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 import torch
 import yaml
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
+from egy_ticket_serving.config import get_settings, validate_pinned_fields
 from egy_ticket_serving.engine.cached import decode_cached
 from egy_ticket_serving.engine.generation import DecodeConfig, decode_full_context
 from evaluation.run_prompt_baselines import load_prompt_config, validate_prompt_identity
@@ -35,22 +36,40 @@ class ParityCase(SmokeCase):
 class GenerationParityConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    model_id: Literal["Qwen/Qwen2.5-0.5B-Instruct"]
+    model_id: str
     revision: str = Field(pattern=r"^[0-9a-f]{40}$")
     dtype: Literal["float32"]
     device: Literal["cpu"]
     do_sample: Literal[False]
-    eos_token_id: Literal[[151645, 151643]]
-    seed: Literal[42]
-    max_input_characters: Literal[500]
-    max_prompt_tokens: Literal[768]
-    max_new_tokens: int = Field(ge=1, le=64)
+    eos_token_id: list[int]
+    seed: int
+    max_input_characters: int
+    max_prompt_tokens: int
+    max_new_tokens: int = Field(ge=1)
     attn_implementation: Literal["eager"]
     pad_left: Literal[True]
     include_eos_case: Literal[True]
     logits_atol: float = Field(gt=0)
     logits_rtol: float = Field(ge=0)
     cases: list[ParityCase] = Field(min_length=1, max_length=8)
+
+    def expected_max_prompt_tokens(self) -> int:
+        return get_settings().evaluation.max_prompt_tokens
+
+    @model_validator(mode="after")
+    def matches_config_module(self):
+        settings = get_settings()
+        validate_pinned_fields(self, {
+            "model_id": settings.model.model_id,
+            "eos_token_id": list(settings.model.eos_token_ids),
+            "seed": settings.evaluation.seed,
+            "max_input_characters": settings.evaluation.max_input_characters,
+            "max_prompt_tokens": self.expected_max_prompt_tokens(),
+        })
+        limit = settings.evaluation.generation_parity_max_new_tokens
+        if self.max_new_tokens > limit:
+            raise ValueError(f"max_new_tokens must be <= {limit}")
+        return self
 
 
 def _trace_timing(trace) -> dict:

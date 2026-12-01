@@ -5,6 +5,7 @@ import time
 
 import torch
 
+from egy_ticket_serving.config import get_settings
 from egy_ticket_serving.contracts.api import AdmissionError, TriageRequest
 from egy_ticket_serving.engine.cache import CacheState, select_cache_rows
 from egy_ticket_serving.engine.cached import forward_next_token, prefill
@@ -24,9 +25,9 @@ class BatchRow:
 class BatchState:
     """Own row/cache state; model execution is always one row in this pass."""
 
-    def __init__(self, max_batch_rows: int = 1, max_batch_tokens: int = 768):
+    def __init__(self, max_batch_rows: int = 1, max_batch_tokens: int | None = None):
         self.max_batch_rows = max_batch_rows
-        self.max_batch_tokens = max_batch_tokens
+        self.max_batch_tokens = get_settings().serving.max_prompt_tokens if max_batch_tokens is None else max_batch_tokens
         self.rows: dict[str, BatchRow] = {}
         self.row_order: list[str] = []
         self.cache = None
@@ -92,7 +93,7 @@ class BatchState:
             current_ids = torch.cat([row.input_ids, torch.tensor([row.token_ids], dtype=row.input_ids.dtype)], dim=1)
             logits = self.logits_processor(current_ids, logits)
         token = int(logits[0].argmax(dim=-1).item())
-        if token in (151645, 151643):
+        if token in get_settings().model.eos_token_ids:
             return "eos"
         row.last_token = token
         row.token_ids.append(token)

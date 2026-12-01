@@ -116,7 +116,8 @@ def test_runtime_is_authoritative_without_duplicate_positional_cap():
 
 
 def test_constrained_startup_requires_canonical_candidate_plus_eos_budget():
-    from egy_ticket_serving.server.app import MODEL_ID, MODEL_REVISION
+    from egy_ticket_serving.config import get_settings
+    MODEL_ID, MODEL_REVISION = get_settings().model.model_id, get_settings().model.revision
     from transformers import AutoTokenizer
     tokenizer = AutoTokenizer.from_pretrained(MODEL_ID, revision=MODEL_REVISION, local_files_only=True, trust_remote_code=False)
     runtime = load_runtime_config(Path("configs/runtime-v1.yaml")).model_copy(update={"max_output_tokens": 19})

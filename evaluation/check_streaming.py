@@ -7,14 +7,20 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from egy_ticket_serving.config import get_settings
 from egy_ticket_serving.server.app import create_app, load_runtime_worker
 
 
 CASE = {
     "request_id": "real_smoke", "text": "الفاتورة فيها مبلغ زيادة عن المعروض.",
-    "task": "routing", "adapter_id": "base", "max_output_tokens": 24,
+    "task": "routing", "adapter_id": "base",
     "policy_version": "1.0.0",
 }
+
+
+def smoke_case() -> dict:
+    """The streaming smoke always requests the production output cap."""
+    return CASE | {"max_output_tokens": get_settings().serving.max_output_tokens}
 
 
 def parse_sse(response_text: str) -> list[dict]:
@@ -54,7 +60,8 @@ def run_streaming_smoke(output_path: Path) -> dict:
     with TestClient(app) as client:
         health = client.get("/healthz")
         ready = client.get("/readyz")
-        response = client.post("/v1/triage:stream", json=CASE)
+        case = smoke_case()
+        response = client.post("/v1/triage:stream", json=case)
         if health.status_code != 200 or ready.status_code != 200:
             raise RuntimeError("local service did not become ready")
         events = parse_sse(response.text)
@@ -66,7 +73,7 @@ def run_streaming_smoke(output_path: Path) -> dict:
     except RuntimeError as exc:
         failed_report = {
             "kind": "failed_local_real_model_sse_smoke",
-            "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+            "model_revision": get_settings().model.revision,
             "input_sha256": sha256(CASE["text"].encode("utf-8")).hexdigest(),
             "health": health.json(), "readiness": ready.json(),
             "events": events,
@@ -76,14 +83,14 @@ def run_streaming_smoke(output_path: Path) -> dict:
         raise
     report = {
         "kind": "local_real_model_sse_smoke_not_benchmark",
-        "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+        "model_revision": get_settings().model.revision,
         "input_sha256": sha256(CASE["text"].encode("utf-8")).hexdigest(),
         "health": health.json(), "readiness": ready.json(),
-        "request": {key: value for key, value in CASE.items() if key != "text"},
+        "request": {key: value for key, value in case.items() if key != "text"},
         "events": events,
         "notes": [
             "Original synthetic development ticket; no frozen-test input.",
-            "Runtime-owned 24-token cap permits every constrained canonical candidate plus EOS; this run proves complete JSON when valid_json=true.",
+            f"Runtime-owned {case['max_output_tokens']}-token cap permits every constrained canonical candidate plus EOS; this run proves complete JSON when valid_json=true.",
             "Single real local FastAPI TestClient run; not a benchmark or quality claim.",
         ],
     }

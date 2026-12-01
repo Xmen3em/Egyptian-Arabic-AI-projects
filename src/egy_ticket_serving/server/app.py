@@ -12,6 +12,7 @@ import anyio
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer, __version__ as transformers_version
 
+from egy_ticket_serving.config import get_settings
 from egy_ticket_serving.contracts.api import AdmissionError, TriageRequest, encode_sse
 from egy_ticket_serving.engine.constraints import CanonicalOutputTrie
 from egy_ticket_serving.prompts import (
@@ -19,10 +20,6 @@ from egy_ticket_serving.prompts import (
 )
 from egy_ticket_serving.runtime import load_demonstrations, load_runtime_config, preflight_model, read_yaml, verify_pinned_files
 from egy_ticket_serving.server.worker import GenerationWorker
-
-
-MODEL_ID = "Qwen/Qwen2.5-0.5B-Instruct"
-MODEL_REVISION = "7ae557604adf67be50417f59c2c2f167def9a775"
 
 
 class BoundedRequestBody:
@@ -38,8 +35,9 @@ class BoundedRequestBody:
             declared = int(headers.get(b"content-length", "0"))
         except ValueError:
             declared = 0
-        if declared > 8192:
-            await self._reject(send)
+        limit = get_settings().serving.request_body_max_bytes
+        if declared > limit:
+            await self._reject(send, limit)
             return
         body = bytearray()
         disconnected = False
@@ -49,8 +47,8 @@ class BoundedRequestBody:
                 disconnected = True
                 break
             incoming = message.get("body", b"")
-            if len(body) + len(incoming) > 8192:
-                await self._reject(send)
+            if len(body) + len(incoming) > limit:
+                await self._reject(send, limit)
                 return
             body.extend(incoming)
             if not message.get("more_body"):
@@ -68,8 +66,8 @@ class BoundedRequestBody:
 
         await self.app(scope, replay_receive, send)
 
-    async def _reject(self, send):
-        body = json.dumps({"error": {"code": "payload_too_large", "message": "request body exceeds 8192 bytes"}}).encode()
+    async def _reject(self, send, limit):
+        body = json.dumps({"error": {"code": "payload_too_large", "message": f"request body exceeds {limit} bytes"}}).encode()
         await send({"type": "http.response.start", "status": 413, "headers": [(b"content-type", b"application/json")]})
         await send({"type": "http.response.body", "body": body})
 
@@ -118,9 +116,10 @@ def create_app(worker: GenerationWorker, runtime_path: Path, prompts_path: Path 
 
     @app.get("/v1/versions")
     async def versions():
+        model_settings = get_settings().model
         return {
             "runtime_version": runtime.runtime_version, "policy_version": runtime.policy_version,
-            "model_id": MODEL_ID, "model_revision": MODEL_REVISION,
+            "model_id": model_settings.model_id, "model_revision": model_settings.revision,
             "adapter_id": "base", "prompt_logging": False,
             "prompt_candidate": worker.prompt_candidate,
             "routing_system_sha256": ROUTING_SYSTEM_SHA256, "urgency_system_sha256": URGENCY_SYSTEM_SHA256,
@@ -168,27 +167,24 @@ def load_runtime_worker(runtime_path: Path, prompts_path: Path | None = None) ->
     runtime = load_runtime_config(runtime_path)
     torch.set_num_threads(runtime.torch_num_threads)
     root = runtime_path.parent
+    pinned = get_settings().model
     prompt_config = preflight_model(
-        {"model_id": MODEL_ID, "revision": MODEL_REVISION, "dtype": "float32", "device": "cpu", "do_sample": False, "eos_token_id": [151645, 151643]},
+        {"model_id": pinned.model_id, "revision": pinned.revision, "dtype": pinned.dtype, "device": pinned.device,
+         "do_sample": False, "eos_token_id": list(pinned.eos_token_ids)},
         root / "model-manifest.json",
     )
-    class PinnedConfig:
-        model_id = MODEL_ID
-        revision = MODEL_REVISION
-    verify_pinned_files(prompt_config, PinnedConfig())
+    verify_pinned_files(prompt_config, pinned)
     demonstrations = load_demonstrations(
         root.parent / "data/development-v1.draft.json", root,
         root.parent / "artifacts/public/development-manifest-v1.json",
     ) if runtime.prompt_candidate == "few_shot" else ()
-    tokenizer = AutoTokenizer.from_pretrained(MODEL_ID, revision=MODEL_REVISION, trust_remote_code=False, local_files_only=True)
+    tokenizer = AutoTokenizer.from_pretrained(pinned.model_id, revision=pinned.revision, trust_remote_code=False, local_files_only=True)
     model = AutoModelForCausalLM.from_pretrained(
-        MODEL_ID, revision=MODEL_REVISION, dtype=torch.float32,
+        pinned.model_id, revision=pinned.revision, dtype=getattr(torch, pinned.dtype),
         trust_remote_code=False, local_files_only=True, attn_implementation=runtime.attn_implementation,
-    ).to("cpu").eval()
+    ).to(pinned.device).eval()
     worker = GenerationWorker(
-        model, tokenizer, runtime.queue_capacity, runtime.max_prompt_tokens,
-        runtime.max_input_characters, runtime.max_output_tokens, runtime.prompt_candidate,
-        demonstrations, runtime, CanonicalOutputTrie,
+        model, tokenizer, runtime, demonstrations=demonstrations, trie_factory=CanonicalOutputTrie,
     )
     worker.cold_start_seconds = time.perf_counter() - load_started
     worker.model_manifest = prompt_config
