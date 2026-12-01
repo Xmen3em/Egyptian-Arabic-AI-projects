@@ -42,8 +42,10 @@ class CanonicalOutputTrie:
     def __init__(self, tokenizer, task):
         self.root = _TrieNode()
         self.max_output_tokens = 0
+        self.token_sequences: list[tuple[int, ...]] = []
         for text in canonical_outputs(task):
             token_ids = tokenizer.encode(text, add_special_tokens=False)
+            self.token_sequences.append(tuple(token_ids))
             self.max_output_tokens = max(self.max_output_tokens, len(token_ids))
             node = self.root
             for token_id in token_ids:

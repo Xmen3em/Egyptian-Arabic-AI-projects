@@ -19,6 +19,7 @@ from egy_ticket_serving.prompts import (
     PARSER_VERSION, ROUTING_SYSTEM_SHA256, URGENCY_SYSTEM_SHA256,
 )
 from egy_ticket_serving.runtime import load_demonstrations, load_runtime_config, preflight_model, read_yaml, verify_pinned_files
+from egy_ticket_serving.server import identity
 from egy_ticket_serving.server.worker import GenerationWorker
 
 
@@ -94,6 +95,13 @@ def create_app(worker: GenerationWorker, runtime_path: Path, prompts_path: Path 
     app.state.worker = worker
     app.state.model = model
     app.state.runtime = runtime
+    version_identity = {
+        "config_hash": identity.config_hash(runtime),
+        "constrained_decoding": bool(worker.constraints),
+        "few_shot_demonstrations_hash": identity.few_shot_demonstrations_hash(worker),
+        "trie_identity": identity.trie_identity(worker),
+        "tokenizer_identity": identity.tokenizer_identity(worker),
+    }
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(request, exc):
@@ -129,6 +137,7 @@ def create_app(worker: GenerationWorker, runtime_path: Path, prompts_path: Path 
             "attn_implementation": getattr(model.config, "_attn_implementation", None) or "eager",
             "torch_num_threads": torch.get_num_threads(), "torch_version": torch.__version__,
             "transformers_version": transformers_version,
+            **version_identity,
         }
 
     @app.post("/v1/requests/{request_id}:cancel")

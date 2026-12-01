@@ -85,8 +85,13 @@ def _example(record, task: str) -> str:
     return f"Example ticket: {record.text}\nExample output: {json.dumps(output, ensure_ascii=False)}"
 
 
+def demonstration_block(demonstrations: Sequence, task: str) -> str:
+    """The exact few-shot text placed before the ticket (empty for zero-shot)."""
+    return "\n\n".join(_example(example, task) for example in demonstrations)
+
+
 def build_prompt_messages(record, task, demonstrations: Sequence, use_demonstrations: bool) -> list[dict[str, str]]:
-    examples = "\n\n".join(_example(example, task) for example in demonstrations) if use_demonstrations else ""
+    examples = demonstration_block(demonstrations, task) if use_demonstrations else ""
     user = f"{examples}\n\nClassify this ticket:\n{record.text}" if examples else record.text
     return [{"role": "system", "content": system_for_task(task)}, {"role": "user", "content": user}]
 
