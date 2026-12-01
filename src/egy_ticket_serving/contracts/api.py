@@ -13,7 +13,7 @@ class TriageRequest(BaseModel):
     text: str = Field(min_length=1, max_length=500)
     task: Literal["routing", "urgency"]
     adapter_id: Literal["base"] = "base"
-    max_output_tokens: int = Field(default=32, ge=1, le=64)
+    max_output_tokens: int = Field(default=32, ge=1)
     policy_version: Literal["1.0.0"] = "1.0.0"
 
     @field_validator("text")
@@ -29,17 +29,19 @@ class RuntimeConfig(BaseModel):
 
     runtime_version: Literal["1.0.0"]
     policy_version: Literal["1.0.0"]
-    max_input_characters: Literal[500]
-    max_output_tokens: Literal[64]
+    max_input_characters: int = Field(gt=0)
+    max_output_tokens: int = Field(gt=0)
     queue_capacity: int = Field(ge=1, le=32)
     active_slots: Literal[1]
-    max_prompt_tokens: Literal[256]
+    max_prompt_tokens: int = Field(gt=0)
+    prompt_candidate: Literal["zero_shot", "few_shot"] = "zero_shot"
+    constrained_decoding: bool = False
     prompt_logging: Literal[False]
     initial_runtime_only: bool
 
 
 class AdmissionError(ValueError):
-    def __init__(self, code: Literal["duplicate_request_id", "queue_full", "worker_stopped", "prompt_too_long"], message: str):
+    def __init__(self, code: Literal["duplicate_request_id", "queue_full", "worker_stopped", "prompt_too_long", "invalid_request"], message: str):
         super().__init__(message)
         self.code = code
 
@@ -63,6 +65,10 @@ class StreamEvent(BaseModel):
     prefill_seconds: float | None = None
     ttft_seconds: float | None = None
     total_seconds: float | None = None
+    prompt_candidate: Literal["zero_shot", "few_shot"] | None = None
+    prompt_sha256: str | None = None
+    parser_version: str | None = None
+    policy_version: str | None = None
 
 
 def encode_sse(event: StreamEvent) -> str:

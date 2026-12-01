@@ -6,7 +6,7 @@ import threading
 import time
 from uuid import uuid4
 
-from evaluation.smoke import parse_routing, parse_urgency, render_prompt
+from egy_ticket_serving.prompts import PARSER_VERSION, parse_routing, parse_urgency, render_prompt, system_sha256
 from egy_ticket_serving.contracts.api import AdmissionError, StreamEvent, TriageRequest
 from egy_ticket_serving.engine.cached import decode_cached
 from egy_ticket_serving.engine.generation import DecodeConfig, TokenStep
@@ -80,10 +80,17 @@ def tokenize_request(tokenizer, request: TriageRequest, max_prompt_tokens: int):
 
 
 class GenerationWorker:
-    def __init__(self, model, tokenizer, queue_capacity=32, max_prompt_tokens=256):
+    def __init__(self, model, tokenizer, queue_capacity=32, max_prompt_tokens=768,
+                 max_input_characters=500, max_output_tokens=64, prompt_candidate="zero_shot",
+                 demonstrations=(), runtime=None):
         self.model = model
         self.tokenizer = tokenizer
         self.max_prompt_tokens = max_prompt_tokens
+        self.max_input_characters = max_input_characters
+        self.max_output_tokens = max_output_tokens
+        self.prompt_candidate = prompt_candidate
+        self.demonstrations = tuple(demonstrations)
+        self.runtime = runtime
         self._pending = queue.Queue(maxsize=queue_capacity)
         self._requests = {}
         self._lock = threading.RLock()
@@ -124,7 +131,17 @@ class GenerationWorker:
             }
             if request_id in self._requests:
                 raise AdmissionError("duplicate_request_id", "duplicate active request ID")
-            tensors = tokenize_request(self.tokenizer, request, self.max_prompt_tokens)
+            if len(request.text) > self.max_input_characters:
+                raise AdmissionError("invalid_request", f"text exceeds {self.max_input_characters} characters")
+            if request.max_output_tokens > self.max_output_tokens:
+                raise AdmissionError("invalid_request", f"max_output_tokens exceeds {self.max_output_tokens}")
+            prompt = render_prompt(
+                self.tokenizer, request.task, request.text,
+                self.demonstrations if self.prompt_candidate == "few_shot" else (),
+            )
+            tensors = self.tokenizer(prompt, return_tensors="pt", add_special_tokens=False, truncation=False)
+            if tensors["input_ids"].shape[1] > self.max_prompt_tokens:
+                raise AdmissionError("prompt_too_long", f"prompt exceeds {self.max_prompt_tokens} tokens")
             normalized_request = request.model_copy(update={"request_id": request_id})
             state = RequestState(normalized_request, tensors["input_ids"], tensors["attention_mask"])
             self._requests[request_id] = state
@@ -272,6 +289,8 @@ class GenerationWorker:
             stop_reason=trace.stop_reason, queue_seconds=state.started_at - state.accepted_at,
             prefill_seconds=trace.prefill_seconds, ttft_seconds=trace.ttft_seconds,
             total_seconds=trace.total_decode_seconds,
+            prompt_candidate=self.prompt_candidate, prompt_sha256=system_sha256(state.request.task),
+            parser_version=PARSER_VERSION, policy_version=state.request.policy_version,
         )
 
     def _settle(self, state, error):

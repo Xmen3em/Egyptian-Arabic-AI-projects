@@ -17,6 +17,7 @@ from egy_ticket_serving.contracts.dataset import ScenarioRecord, Split
 from egy_ticket_serving.contracts.manifest import DatasetManifest
 from egy_ticket_serving.datasets.manifest import eligible_records, load_records, validate_development
 from egy_ticket_serving.evaluation.metrics import Prediction, quality_metrics
+from egy_ticket_serving.prompts import build_prompt_messages
 from evaluation.smoke import (
     ROUTING_SYSTEM,
     URGENCY_SYSTEM,
@@ -82,26 +83,6 @@ def select_demonstrations(
             raise ValueError("demonstrations must be reviewed")
         selected.append(record)
     return selected
-
-
-def _example(record: ScenarioRecord, task: str) -> str:
-    if task == "routing":
-        output = {"route": record.routing.value, "needs_review": record.needs_review, "review_reason": record.review_reason.value}
-    else:
-        output = {"urgency": record.urgency.value, "needs_review": record.needs_review, "review_reason": record.review_reason.value}
-    return f"Example ticket: {record.text}\nExample output: {json.dumps(output, ensure_ascii=False)}"
-
-
-def build_prompt_messages(
-    record: ScenarioRecord, task: Literal["routing", "urgency"],
-    demonstrations: Sequence[ScenarioRecord], use_demonstrations: bool,
-) -> list[dict[str, str]]:
-    if len(record.text) > 500:
-        raise ValueError("ticket exceeds frozen max_input_characters")
-    system = ROUTING_SYSTEM if task == "routing" else URGENCY_SYSTEM
-    examples = "\n\n".join(_example(example, task) for example in demonstrations) if use_demonstrations else ""
-    user = f"{examples}\n\nClassify this ticket:\n{record.text}" if examples else record.text
-    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
 def _prediction(record: ScenarioRecord, task: str, parsed: dict | None) -> Prediction:

@@ -92,8 +92,7 @@ def test_invalid_tensor_shapes_are_rejected_before_forward(ids, mask, config):
 def test_output_cap_must_be_within_runtime_bounds():
     with pytest.raises(ValidationError):
         DecodeConfig(max_new_tokens=0)
-    with pytest.raises(ValidationError):
-        DecodeConfig(max_new_tokens=65)
+    assert DecodeConfig(max_new_tokens=65).max_new_tokens == 65
 
 
 def test_model_failure_propagates_without_fake_completion():

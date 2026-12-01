@@ -10,7 +10,7 @@ import torch
 class DecodeConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    max_new_tokens: int = Field(default=64, ge=1, le=64)
+    max_new_tokens: int = Field(default=64, ge=1)
     eos_token_ids: tuple[int, int] = (151645, 151643)
     pad_token_id: int = 151643
     logits_atol: float = Field(default=0.0001, gt=0)

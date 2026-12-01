@@ -4,6 +4,8 @@ max_input_characters: 500
 max_output_tokens: 64
 queue_capacity: 32
 active_slots: 1
-max_prompt_tokens: 256
+max_prompt_tokens: 768
+prompt_candidate: zero_shot
+constrained_decoding: false
 prompt_logging: false
 initial_runtime_only: true

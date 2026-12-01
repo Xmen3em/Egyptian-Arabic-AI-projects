@@ -4,7 +4,13 @@
 
 ## Scope
 
-Six original synthetic development prompts exercise `routing` and `urgency` with Egyptian Arabic and Arabizi inputs. They are not frozen-test records. The runtime uses the unchanged P0 zero-shot prompts, the pinned Qwen chat template, a 256-token prompt cap, and eight new tokens per request.
+Six original synthetic development prompts exercise `routing` and `urgency` with Egyptian Arabic and Arabizi inputs. They are not frozen-test records. The historical comparison used the unchanged P0 zero-shot prompts, the pinned Qwen chat template, a 256-token prompt cap, and eight new tokens per request.
+
+The historical comparison used a 256-token cap. The current runtime source of truth is `configs/runtime-v1.yaml`, with a 768-token rendered-prompt cap to support few-shot selection.
+
+## Current prompt-length measurement
+
+The pinned tokenizer measured the current (pre-Step-2 wording) packaged few-shot prompts with demonstrations `dev_train_001..004`: a synthetic 500-character ticket renders to **394 routing tokens** and **425 urgency tokens**. The representative `dev_train_001` ticket renders to **351 routing tokens** and **382 urgency tokens**. These are rendered chat prompts, not raw ticket lengths; length depends on the ticket and prompt wording. Reproduce with `measure_prompt_lengths(tokenizer, Path("data/development-v1.draft.json"))` from `egy_ticket_serving.runtime`.
 
 The comparison runs these paths sequentially in one process without a warmup:
 
@@ -27,7 +33,7 @@ The runner requires the existing local model snapshot at the pinned revision. It
 
 The report is written before the strict result gate runs. The gate rejects model errors, sequence mismatches, logit-tolerance failures, missing EOS evidence, missing positive left-padding evidence, and failed padded/isolated parity. Failed reports therefore remain inspectable instead of being replaced by a successful-looking command exit.
 
-`configs/prompts-v1.yaml` also contains the P1 few-shot candidate and its 768-token cap. The parity runner validates that file's identity but does not select its few-shot candidate; its own configuration fixes the runtime cap to 256 tokens.
+`configs/prompts-v1.yaml` contains the P1 few-shot candidate and its 768-token cap. The parity runner validates that file's identity; the current parity configuration uses the same 768-token cap, while its fixtures retain their original zero-shot selection.
 
 ## Actual parity result
 
@@ -73,7 +79,7 @@ The current decoder is single-request only. Static/continuous batching, cache me
 
 ## Local streaming evidence
 
-The bounded FastAPI service has one model-owning worker thread and a bounded pending queue. `configs/runtime-v1.yaml` fixes `active_slots: 1`, `max_prompt_tokens: 256`, and `prompt_logging: false`. API validation rejects invalid task/adapter combinations, control/empty text, over-budget input, and invalid output caps before generation.
+The bounded FastAPI service has one model-owning worker thread and a bounded pending queue. The current `configs/runtime-v1.yaml` fixes `active_slots: 1`, `max_prompt_tokens: 768`, `max_input_characters: 500`, `max_output_tokens: 64`, `prompt_candidate: zero_shot`, and `prompt_logging: false`. API/worker validation rejects invalid task/adapter combinations, control/empty text, over-budget input, and invalid output caps before generation.
 
 The worker emits `accepted`, `prefill_started`, visible `token` events, and exactly one terminal event. Token text is reconstructed from stable decoded prefixes rather than independently decoding each token; the final held-back delta is emitted once with its token identity. Completion preserves the full decoded raw text; task parsing uses its stripped form. Cancellation is checked before prefill and between forwards. The stream generator's `finally` path requests cancellation on disconnect and releases the request. The worker chooses a pending completion, cancellation, or model error at its cleanup boundary; invalid JSON completes with `valid_json=false` and an omitted/null `parsed` value. A worker-loop failure marks readiness false and settles outstanding requests with a structured `worker_stopped` error.
 

@@ -14,21 +14,16 @@ import yaml
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from egy_ticket_serving.contracts.policy import ReviewReason, RoutingLabel, UrgencyLabel
-
-
-ROUTING_SYSTEM = """You classify a customer ticket for an Egyptian e-commerce support team.
-Return only one JSON object with exactly these keys: route, needs_review, review_reason.
-route must be one of BILLING, DELIVERY, RETURNS, PRODUCT, OTHER.
-Use needs_review=true when the message is ambiguous, has conflicting intents, lacks essential information, is outside policy, or describes a safety hazard. Otherwise false.
-review_reason is one of empty string, multiple_intents, insufficient_information, outside_policy, safety_hazard.
-Do not infer facts not stated by the customer. Do not add explanations or Markdown."""
-URGENCY_SYSTEM = """You assign urgency to a customer ticket for an Egyptian e-commerce support team.
-Return only one JSON object with exactly these keys: urgency, needs_review, review_reason.
-urgency must be LOW, NORMAL, or HIGH.
-HIGH applies to duplicate or unrecognized charges, payment taken but order not recorded, or immediate product safety hazard. NORMAL applies to service failures such as late delivery or wrong/damaged items. LOW applies to routine questions and feedback.
-Use needs_review=true for ambiguity, multiple intents, insufficient information, outside policy, or safety hazard. Otherwise false.
-review_reason is one of empty string, multiple_intents, insufficient_information, outside_policy, safety_hazard.
-Anger alone does not increase urgency. Do not add explanations or Markdown."""
+from egy_ticket_serving.prompts import (
+    ROUTING_SYSTEM,
+    URGENCY_SYSTEM,
+    PARSER_VERSION,
+    RoutingOutput,
+    UrgencyOutput,
+    parse_routing,
+    parse_urgency,
+    render_prompt,
+)
 
 
 class SmokeCase(BaseModel):
@@ -37,56 +32,6 @@ class SmokeCase(BaseModel):
     id: str
     task: Literal["routing", "urgency"]
     text: str = Field(min_length=1, max_length=500)
-
-
-class ReviewDecision(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    needs_review: bool
-    review_reason: ReviewReason
-
-    @model_validator(mode="after")
-    def validate_review_consistency(self):
-        if self.needs_review == (self.review_reason is ReviewReason.NONE):
-            raise ValueError("review flag and reason are inconsistent")
-        return self
-
-
-class RoutingOutput(ReviewDecision):
-    route: RoutingLabel
-
-
-class UrgencyOutput(ReviewDecision):
-    urgency: UrgencyLabel
-
-
-def _strict_json(text: str) -> dict:
-    try:
-        value = json.loads(text)
-    except json.JSONDecodeError as error:
-        raise ValueError("response is not valid JSON") from error
-    if not isinstance(value, dict):
-        raise ValueError("response JSON must be an object")
-    return value
-
-
-def parse_routing(text: str) -> dict:
-    return RoutingOutput.model_validate(_strict_json(text)).model_dump(mode="json")
-
-
-def parse_urgency(text: str) -> dict:
-    return UrgencyOutput.model_validate(_strict_json(text)).model_dump(mode="json")
-
-
-def render_prompt(tokenizer, task: str, text: str) -> str:
-    if not getattr(tokenizer, "chat_template", None):
-        raise ValueError("pinned tokenizer has no chat template")
-    system = ROUTING_SYSTEM if task == "routing" else URGENCY_SYSTEM
-    return tokenizer.apply_chat_template(
-        [{"role": "system", "content": system}, {"role": "user", "content": text}],
-        tokenize=False,
-        add_generation_prompt=True,
-    )
 
 
 def preflight_smoke(config: dict, manifest_path: Path) -> dict:

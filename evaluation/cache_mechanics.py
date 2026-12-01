@@ -27,6 +27,7 @@ from egy_ticket_serving.engine.generation import DecodeConfig, decode_full_conte
 
 
 class CacheExperimentConfig(GenerationParityConfig):
+    max_prompt_tokens: Literal[256]
     trust_remote_code: Literal[False]
     repetitions: Literal[5]
     warmups_per_path: Literal[1]

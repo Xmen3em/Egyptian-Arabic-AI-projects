@@ -76,12 +76,13 @@ def test_runtime_loader_verifies_weights_with_validated_config(monkeypatch):
             assert device == "cpu"
             return self
 
-    monkeypatch.setattr("evaluation.check_generation_parity.verify_pinned_files", verify_files)
+    monkeypatch.setattr(app_module, "verify_pinned_files", verify_files)
     monkeypatch.setattr(app_module.AutoTokenizer, "from_pretrained", lambda *args, **kwargs: WorkerTokenizer())
     monkeypatch.setattr(app_module.AutoModelForCausalLM, "from_pretrained", lambda *args, **kwargs: LoadedModel())
     stream = load_runtime_worker(Path("configs/runtime-v1.yaml"))
-    assert isinstance(verified_config, GenerationParityConfig)
-    assert stream.max_prompt_tokens == 256
+    assert verified_config is not None
+    assert verified_config.model_id == "Qwen/Qwen2.5-0.5B-Instruct"
+    assert stream.max_prompt_tokens == 768
 
 
 def test_omitted_http_request_id_is_consistent_across_every_event():
@@ -136,7 +137,7 @@ def test_over_prompt_token_budget_is_rejected_before_forward():
     class LongTokenizer(WorkerTokenizer):
         def __call__(self, prompt, return_tensors, add_special_tokens, truncation):
             import torch
-            return {"input_ids": torch.ones((1, 257), dtype=torch.long), "attention_mask": torch.ones((1, 257), dtype=torch.long)}
+            return {"input_ids": torch.ones((1, 769), dtype=torch.long), "attention_mask": torch.ones((1, 769), dtype=torch.long)}
 
     stream = worker()
     stream.tokenizer = LongTokenizer()

@@ -6,7 +6,7 @@ do_sample: false
 eos_token_id: [151645, 151643]
 seed: 42
 max_input_characters: 500
-max_prompt_tokens: 256
+max_prompt_tokens: 768
 max_new_tokens: 8
 attn_implementation: eager
 pad_left: true

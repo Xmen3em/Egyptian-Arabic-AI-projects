@@ -43,7 +43,7 @@ class GenerationParityConfig(BaseModel):
     eos_token_id: Literal[[151645, 151643]]
     seed: Literal[42]
     max_input_characters: Literal[500]
-    max_prompt_tokens: Literal[256]
+    max_prompt_tokens: Literal[768]
     max_new_tokens: int = Field(ge=1, le=64)
     attn_implementation: Literal["eager"]
     pad_left: Literal[True]

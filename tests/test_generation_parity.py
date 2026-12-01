@@ -120,7 +120,7 @@ def test_report_binds_config_prompts_environment_and_actual_tokenizer():
         "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
         "dtype": "float32", "device": "cpu", "do_sample": False,
         "eos_token_id": [151645, 151643], "seed": 42,
-        "max_input_characters": 500, "max_prompt_tokens": 256,
+        "max_input_characters": 500, "max_prompt_tokens": 768,
         "max_new_tokens": 8, "attn_implementation": "eager",
         "pad_left": True, "include_eos_case": True,
         "logits_atol": 0.0001, "logits_rtol": 0.0001,

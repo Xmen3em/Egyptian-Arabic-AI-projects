@@ -4,28 +4,31 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 import anyio
 import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
-import yaml
+from transformers import AutoModelForCausalLM, AutoTokenizer, __version__ as transformers_version
 
-from egy_ticket_serving.contracts.api import AdmissionError, RuntimeConfig, TriageRequest, encode_sse
+from egy_ticket_serving.contracts.api import AdmissionError, TriageRequest, encode_sse
+from egy_ticket_serving.prompts import (
+    PARSER_VERSION, ROUTING_SYSTEM_SHA256, URGENCY_SYSTEM_SHA256,
+)
+from egy_ticket_serving.runtime import load_demonstrations, load_runtime_config, preflight_model, verify_pinned_files
 from egy_ticket_serving.server.worker import GenerationWorker
-from evaluation.check_generation_parity import GenerationParityConfig
-from evaluation.smoke import preflight_smoke
 
 
 MODEL_ID = "Qwen/Qwen2.5-0.5B-Instruct"
 MODEL_REVISION = "7ae557604adf67be50417f59c2c2f167def9a775"
 
 
-def create_app(worker: GenerationWorker) -> FastAPI:
-    runtime = RuntimeConfig.model_validate(
-        yaml.safe_load(Path("configs/runtime-v1.yaml").read_text(encoding="utf-8"))
-    ).model_dump()
+def create_app(worker: GenerationWorker, runtime_path: Path | None = None, prompts_path: Path | None = None) -> FastAPI:
+    if runtime_path is None:
+        runtime_path = Path(__file__).resolve().parents[3] / "configs/runtime-v1.yaml"
+    if prompts_path is None:
+        prompts_path = runtime_path.parent / "prompts-v1.yaml"
+    runtime = worker.runtime or load_runtime_config(runtime_path)
     model = worker.model
 
     @asynccontextmanager
@@ -43,14 +46,8 @@ def create_app(worker: GenerationWorker) -> FastAPI:
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(request, exc):
-        details = [
-            {"location": list(error["loc"]), "type": error["type"], "message": error["msg"]}
-            for error in exc.errors()
-        ]
-        return JSONResponse(status_code=422, content={"error": {
-            "code": "invalid_request", "message": "request validation failed",
-            "details": details,
-        }})
+        details = [{"location": list(error["loc"]), "type": error["type"], "message": error["msg"]} for error in exc.errors()]
+        return JSONResponse(status_code=422, content={"error": {"code": "invalid_request", "message": "request validation failed", "details": details}})
 
     @app.get("/healthz")
     async def health():
@@ -59,24 +56,28 @@ def create_app(worker: GenerationWorker) -> FastAPI:
     @app.get("/readyz")
     async def ready():
         ready = app.state.worker.is_alive
-        return JSONResponse(
-            status_code=200 if ready else 503,
-            content={"ready": ready, "active_slots": runtime["active_slots"]},
-        )
+        return JSONResponse(status_code=200 if ready else 503, content={"ready": ready, "active_slots": runtime.active_slots})
 
     @app.get("/v1/versions")
     async def versions():
         return {
-            "runtime_version": runtime["runtime_version"],
-            "policy_version": runtime["policy_version"],
+            "runtime_version": runtime.runtime_version, "policy_version": runtime.policy_version,
             "model_id": MODEL_ID, "model_revision": MODEL_REVISION,
             "adapter_id": "base", "prompt_logging": False,
+            "prompt_candidate": worker.prompt_candidate,
+            "routing_system_sha256": ROUTING_SYSTEM_SHA256, "urgency_system_sha256": URGENCY_SYSTEM_SHA256,
+            "prompt_sha256": {"routing": ROUTING_SYSTEM_SHA256, "urgency": URGENCY_SYSTEM_SHA256},
+            "parser_version": PARSER_VERSION,
+            "max_prompt_tokens": runtime.max_prompt_tokens, "max_output_tokens": runtime.max_output_tokens,
+            "attn_implementation": getattr(model.config, "_attn_implementation", None) or "eager",
+            "torch_num_threads": torch.get_num_threads(), "torch_version": torch.__version__,
+            "transformers_version": transformers_version,
         }
 
     @app.post("/v1/requests/{request_id}:cancel")
     async def cancel(request_id: str):
         if not app.state.worker.cancel(request_id):
-            raise HTTPException(status_code=404, detail="unknown or terminal request")
+            return JSONResponse(status_code=404, content={"error": {"code": "unknown_request", "message": "unknown or terminal request"}})
         return {"request_id": request_id, "cancel_requested": True}
 
     @app.post("/v1/triage:stream")
@@ -84,10 +85,8 @@ def create_app(worker: GenerationWorker) -> FastAPI:
         try:
             request_id = app.state.worker.submit(triage)
         except AdmissionError as exc:
-            status = {"duplicate_request_id": 409, "queue_full": 429, "worker_stopped": 503, "prompt_too_long": 422}[exc.code]
-            return JSONResponse(status_code=status, content={"error": {
-                "code": exc.code, "message": str(exc),
-            }})
+            status = {"duplicate_request_id": 409, "queue_full": 429, "worker_stopped": 503, "prompt_too_long": 422, "invalid_request": 422}[exc.code]
+            return JSONResponse(status_code=status, content={"error": {"code": exc.code, "message": str(exc)}})
 
         async def event_stream() -> AsyncIterator[str]:
             try:
@@ -97,42 +96,44 @@ def create_app(worker: GenerationWorker) -> FastAPI:
             finally:
                 app.state.worker.close_stream(request_id)
 
-        return StreamingResponse(
-            event_stream(), media_type="text/event-stream",
-            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
-        )
+        return StreamingResponse(event_stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
     return app
 
 
-def load_runtime_worker(runtime_path: Path) -> GenerationWorker:
-    runtime = yaml.safe_load(runtime_path.read_text(encoding="utf-8"))
+def load_runtime_worker(runtime_path: Path, prompts_path: Path | None = None) -> GenerationWorker:
+    runtime = load_runtime_config(runtime_path)
     root = runtime_path.parent
-    model_config = yaml.safe_load((root / "model-candidate.yaml").read_text(encoding="utf-8"))
-    model_config["revision"] = MODEL_REVISION
-    from evaluation.check_generation_parity import verify_pinned_files
-
-    parity_config = GenerationParityConfig.model_validate(
-        yaml.safe_load((root / "generation-parity-v1.yaml").read_text(encoding="utf-8"))
+    prompt_config = preflight_model(
+        {"model_id": MODEL_ID, "revision": MODEL_REVISION, "dtype": "float32", "device": "cpu", "do_sample": False, "eos_token_id": [151645, 151643]},
+        root / "model-manifest.json",
     )
-    manifest = preflight_smoke(parity_config.model_dump(), root / "model-manifest.json")
-    verify_pinned_files(manifest, parity_config)
-    tokenizer = AutoTokenizer.from_pretrained(
-        MODEL_ID, revision=MODEL_REVISION, trust_remote_code=False, local_files_only=True,
-    )
+    class PinnedConfig:
+        model_id = MODEL_ID
+        revision = MODEL_REVISION
+    verify_pinned_files(prompt_config, PinnedConfig())
+    demonstrations = load_demonstrations(
+        root.parent / "data/development-v1.draft.json", root,
+        root.parent / "artifacts/public/development-manifest-v1.json",
+    ) if runtime.prompt_candidate == "few_shot" else ()
+    tokenizer = AutoTokenizer.from_pretrained(MODEL_ID, revision=MODEL_REVISION, trust_remote_code=False, local_files_only=True)
     model = AutoModelForCausalLM.from_pretrained(
         MODEL_ID, revision=MODEL_REVISION, dtype=torch.float32,
         trust_remote_code=False, local_files_only=True, attn_implementation="eager",
     ).to("cpu").eval()
-    return GenerationWorker(model, tokenizer, runtime["queue_capacity"], runtime["max_prompt_tokens"])
+    return GenerationWorker(
+        model, tokenizer, runtime.queue_capacity, runtime.max_prompt_tokens,
+        runtime.max_input_characters, runtime.max_output_tokens, runtime.prompt_candidate,
+        demonstrations, runtime,
+    )
 
 
 def main():
     import uvicorn
-
-    worker = load_runtime_worker(Path("configs/runtime-v1.yaml"))
+    root = Path(__file__).resolve().parents[3] / "configs"
+    worker = load_runtime_worker(root / "runtime-v1.yaml", root / "prompts-v1.yaml")
     worker.start()
-    app = create_app(worker)
+    app = create_app(worker, root / "runtime-v1.yaml", root / "prompts-v1.yaml")
     try:
         uvicorn.run(app, host="127.0.0.1", port=8000, workers=1)
     finally:
