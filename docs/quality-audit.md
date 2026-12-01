@@ -79,6 +79,7 @@ Read against `docs/support-policy.md`. Decision is the project owner's.
 
 **Conflicts with the written policy**
 1. `dev_validation_004` routing `BILLING`: "where did the shipment get to, **and also** the payment was taken twice". Policy: "select the first clearly requested dominant intent". The first request is DELIVERY; BILLING matches "dominant" only if HIGH severity defines dominance. The policy text does not say which wins. Clarify the rule, then confirm the label.
+   **Resolved:** `docs/support-policy.md` now says the tie-break is *dominant*, with HIGH-triggering intents first, and mention order only as the last resort. That is what all three reviewed `multiple_intents` labels already do (no code implements a tie-break). Applied here: the double payment is a duplicate charge, which triggers HIGH; shipment tracking without a reported failure is LOW. Rule 1 makes BILLING dominant, so the label stays `BILLING` / `HIGH` / `needs_review=true` / `multiple_intents`. No label changed.
 2. `dev_train_009` urgency `NORMAL`: "the courier hasn't called and the order has been out for delivery since morning". No failure is reported; policy puts "ordinary tracking without a reported failure" under LOW.
 
 **Ambiguous under the policy (reasonable people could differ)**
