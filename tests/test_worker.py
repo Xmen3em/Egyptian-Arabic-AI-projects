@@ -6,7 +6,7 @@ import pytest
 import torch
 from transformers.models.qwen2.configuration_qwen2 import Qwen2Config
 
-from egy_ticket_serving.contracts.api import TriageRequest
+from egy_ticket_serving.contracts.api import AdmissionError, TriageRequest
 from egy_ticket_serving.server.worker import GenerationWorker
 
 
@@ -336,6 +336,33 @@ def test_duplicate_active_id_and_full_queue_are_rejected_before_forward():
     assert len(stream.model.calls) == 0
     stream.model.release.set()
     stream.close()
+
+
+def test_full_queue_rejects_third_request_and_cancelled_pending_request_skips_decode():
+    stream = worker(BlockingWorkerModel(), capacity=1)
+    drainer = None
+    try:
+        stream.submit(request("one"))
+        assert stream.model.started.wait(timeout=5)
+        stream.submit(request("two"))
+        with pytest.raises(AdmissionError) as exc:
+            stream.submit(request("three"))
+        assert exc.value.code == "queue_full"
+        assert len(stream.model.calls) == 0
+        assert stream.cancel("two") is True
+        events = list(stream.events("two"))
+        assert [event.event for event in events] == ["accepted", "cancelled"]
+        drainer = threading.Thread(target=stream._pending.join)
+        drainer.start()
+    finally:
+        stream.model.release.set()
+        if drainer is not None:
+            drainer.join(timeout=1)
+        stream.close()
+    assert drainer is not None and not drainer.is_alive()
+    assert stream._requests["two"].started_at is None
+    assert [call["input_ids"].tolist() for call in stream.model.calls] == [[[11, 12]], [[20]]]
+    assert [call["attention_mask"].tolist() for call in stream.model.calls] == [[[1, 1]], [[1, 1, 1]]]
 
 
 def test_shutdown_cancels_pending_work_without_another_forward():
