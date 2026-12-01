@@ -122,8 +122,8 @@ def _generate(model, tokenizer, messages: list[dict[str, str]], config: PromptCo
         raise ValueError("prompt exceeds frozen max_prompt_tokens")
     processors = None
     if constrained:
-        from egy_ticket_serving.engine.constraints import CanonicalOutputTrie
-        processors = [CanonicalOutputTrie(tokenizer, task).processor(inputs["input_ids"].shape[1])]
+        from egy_ticket_serving.engine.constraints import CanonicalOutputTrie, PrefixConstraintProcessor
+        processors = [PrefixConstraintProcessor.from_attention_mask([CanonicalOutputTrie(tokenizer, task)], inputs["attention_mask"])]
     max_new_tokens = get_settings().constrained_max_new_tokens if constrained else config.max_new_tokens
     with torch.inference_mode():
         generated = model.generate(

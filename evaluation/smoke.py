@@ -78,7 +78,9 @@ def run_smoke(model, tokenizer, cases: list[SmokeCase], config: dict, output_pat
                 processors = None
                 if config.get("constrained_decoding"):
                     from egy_ticket_serving.engine.constraints import CanonicalOutputTrie
-                    processors = [CanonicalOutputTrie(tokenizer, case.task).processor(inputs["input_ids"].shape[1])]
+                    from egy_ticket_serving.engine.constraints import PrefixConstraintProcessor
+                    trie = CanonicalOutputTrie(tokenizer, case.task)
+                    processors = [PrefixConstraintProcessor.from_attention_mask([trie], inputs["attention_mask"])]
                 with torch.inference_mode():
                     generated = model.generate(
                         **inputs, **generation_kwargs(config["max_new_tokens"]),

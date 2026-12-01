@@ -11,6 +11,7 @@ from egy_ticket_serving.config import get_settings
 from egy_ticket_serving.prompts import PARSER_VERSION, parse_routing, parse_urgency, render_prompt, system_sha256
 from egy_ticket_serving.contracts.api import AdmissionError, StreamEvent, TriageRequest
 from egy_ticket_serving.engine.batch import BatchState
+from egy_ticket_serving.engine.constraints import PrefixConstraintProcessor
 from egy_ticket_serving.engine.generation import TokenStep
 
 
@@ -389,7 +390,7 @@ class GenerationWorker:
         batch = BatchState(self.max_batch_rows, self.max_batch_tokens)
         batch.admit(state.request, state.input_ids, state.attention_mask)
         batch.logits_processor = (
-            self.constraints[state.request.task].processor(state.input_ids.shape[1])
+            PrefixConstraintProcessor.from_attention_mask([self.constraints[state.request.task]], state.attention_mask)
             if state.request.task in self.constraints else None
         )
         batch.on_emit = emit_token
