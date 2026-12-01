@@ -10,18 +10,20 @@ Artifacts:
 - `artifacts/public/development-manifest-v1.json`: exact source/split/source-registry hashes, reviewer coverage, and near-duplicate candidate findings.
 - `artifacts/public/baseline-validation-v1.json`: aggregate task-specific metrics, support, and package/config/data hashes.
 - `artifacts/public/baseline-validation-v1.jsonl`: all 180 predictions (3 models × 3 targets × 20 validation scenarios).
+- `artifacts/public/baseline-validation-v2.json` / `.jsonl`: same, with the train-only keyword baseline. Majority and TF-IDF metrics are identical to v1; v1 files are unchanged.
 
 Reproduction:
 
 ```powershell
 .venv\Scripts\python -m evaluation.validate_dataset data/development-v1.draft.json --manifest artifacts/public/development-manifest-v1.json
-.venv\Scripts\python -m evaluation.run_baselines --data data/development-v1.draft.json --manifest artifacts/public/development-manifest-v1.json --config configs/baselines-v1.yaml --output artifacts/public/baseline-validation-v1.json --predictions artifacts/public/baseline-validation-v1.jsonl
+.venv\Scripts\python -m evaluation.run_baselines --data data/development-v1.draft.json --manifest artifacts/public/development-manifest-v1.json --config configs/baselines-v1.yaml --output artifacts/public/baseline-validation-v2.json --predictions artifacts/public/baseline-validation-v2.jsonl
 ```
 
 ## Deterministic configuration
 
 - Majority: per-target most frequent reviewed-train label with deterministic ties.
-- Keyword: hand-authored policy approximation using versioned terms. It does not learn a review reason and does not establish semantic understanding.
+- Keyword (v2, current): keywords are learned from reviewed **train** text only. A lower-cased word token is a keyword for a label when it occurs in a train record with that label and in no train record with another label; prediction counts distinct keyword hits per label, with ties and no-hit records falling back to the train majority order. `KeywordBaseline.fit` rejects any non-train record. It does not learn a review reason and does not establish semantic understanding.
+- Keyword (v1, superseded): a hand-authored term list. 18 of its 40 terms occurred only in validation tickets (see `docs/quality-audit.md`), so its v1 scores below are contaminated and are kept only as the before value.
 - TF-IDF: word 1–2-grams, original Unicode casing, L2 normalization, deterministic logistic regression (`random_state=42`, `max_iter=1000`), fit only on reviewed train.
 - scikit-learn `1.9.1`, scipy `1.18.1`; exact third-party hashes are in `requirements-dev.lock`.
 - Review decisions are independent for routing, urgency, and the dedicated review classifier. No OR/AND combination. Deterministic baselines do not predict review reasons; reason accuracy is not scored.
@@ -34,10 +36,11 @@ The table shows macro-F1 for routing/urgency, HIGH recall for urgency, review re
 | Model | Routing macro-F1 | Urgency macro-F1 | HIGH recall | Review recall | Conditional accuracy |
 |---|---:|---:|---:|---:|---:|
 | Majority | 0.0800 | 0.2366 | 0 / 4 = 0.0000 | 0 / 4 = 0.0000 | Routing 0.2500; urgency 0.5625 |
-| Keyword | 0.8592 | 0.8876 | 3 / 4 = 0.7500 | 4 / 4 = 1.0000 | Routing 0.9375; urgency 0.9375 |
+| Keyword v1 (contaminated, superseded) | 0.8592 | 0.8876 | 3 / 4 = 0.7500 | 4 / 4 = 1.0000 | Routing 0.9375; urgency 0.9375 |
+| Keyword v2 (train-only) | 0.3905 | 0.4559 | 1 / 4 = 0.2500 | 0 / 4 = 0.0000 | Routing 0.5625; urgency 0.5625 |
 | TF-IDF | 0.2889 | 0.2366 | 0 / 4 = 0.0000 | 0 / 4 = 0.0000 | Routing 0.3750; urgency 0.5625 |
 
-The keyword model has **no HIGH recall margin**: one of four HIGH validation cases is missed. The majority and TF-IDF baselines miss all four. The Boolean review classifier uses the explicit `review_macro_f1` field; routing/urgency use task `macro_f1` and per-script macro-F1. No metrics were manually edited.
+The train-only keyword model (v2) finds 1 of 4 HIGH validation cases and none of the 4 review cases. The v1 figure (3 / 4) came from validation-only terms and is not a fair comparison. The majority and TF-IDF baselines miss all four. The Boolean review classifier uses the explicit `review_macro_f1` field; routing/urgency use task `macro_f1` and per-script macro-F1. No metrics were manually edited.
 
 ## Limitations and next gate
 

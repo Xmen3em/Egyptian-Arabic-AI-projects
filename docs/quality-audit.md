@@ -4,7 +4,7 @@ Branch `quality/labels-eval` (off `4edb1b0`). No serving code changes; no labels
 All numbers come from:
 
 ```powershell
-$env:PYTHONPATH="src;."; .venv\Scripts\python -m evaluation.quality_audit --output artifacts/public/quality-audit-v1.json
+$env:PYTHONPATH="src;."; .venv\Scripts\python -m evaluation.quality_audit --output artifacts/public/quality-audit-v2.json
 ```
 
 It reads `data/development-v1.draft.json` and the committed constrained predictions
@@ -100,14 +100,15 @@ Target ≥100 validation scenarios per task, with HIGH ≥20 and each review rea
 - **Two independent human labellers per ticket**, blind to model output, then adjudication. Report Cohen's κ per task; only adjudicated agreements enter gold.
 - **Model-assisted drafting is allowed only as `reviewer_status=draft`** with `label_source=model_assisted` in a separate file. It stays out of the gold manifest until you approve and a human has relabelled it.
 - **Freeze the split first** (scenario-level, de-duplicated against train by near-duplicate text) and keep a separate frozen test set that tuning never touches.
-- **Rewrite the keyword baseline from train text only** before using it as a comparison (see §4).
+- **Rewrite the keyword baseline from train text only** before using it as a comparison (done; see §4).
 
 ## 4. Baselines and model on the same validation set (with 95% bootstrap CIs)
 
 | System | Routing macro-F1 | Urgency macro-F1 | HIGH recall (n=4) |
 |---|---|---|---|
 | baseline_majority | 0.080 [0.036, 0.124] | 0.237 [0.173, 0.286] | 0.000 [0.000, 0.000] |
-| baseline_keyword | 0.859 [0.610, 1.000] | 0.888 [0.601, 1.000] | 0.750 [0.000, 1.000] |
+| baseline_keyword v1 (contaminated) | 0.859 [0.610, 1.000] | 0.888 [0.601, 1.000] | 0.750 [0.000, 1.000] |
+| baseline_keyword v2 (train-only) | 0.391 [0.187, 0.562] | 0.456 [0.236, 0.663] | 0.250 [0.000, 1.000] |
 | baseline_tfidf | 0.289 [0.113, 0.422] | 0.237 [0.173, 0.286] | 0.000 [0.000, 0.000] |
 | model_zero_shot_constrained | 0.449 [0.194, 0.607] | 0.330 [0.203, 0.475] | 0.250 [0.000, 0.800] |
 | model_few_shot_constrained | 0.447 [0.213, 0.585] | 0.244 [0.173, 0.294] | 0.000 [0.000, 0.000] |
@@ -118,6 +119,8 @@ in validation tickets, never in train. They include every term behind its HIGH a
 `عدى`/`لسه عند` (val_009), `mesh 3aref` (val_005). They were added in `6ee1c79`. Its 0.859
 routing and 0.888 urgency scores are therefore not evidence that keywords beat the model. A
 train-only keyword baseline is needed before that comparison means anything.
+
+**Fixed:** the keyword baseline now learns its keywords from train text only (`KeywordBaseline`, tests in `tests/test_baselines.py`). Re-run: routing 0.391, urgency 0.456, HIGH recall 1/4, review recall 0/4. Majority, TF-IDF and model rows are unchanged. `quality-audit-v1.json` keeps the old numbers; `quality-audit-v2.json` has the new ones. With train-only keywords, the keyword baseline is below both prompt candidates on routing (0.391 vs 0.449 / 0.447) and above both on urgency (0.456 vs 0.330 / 0.244); every interval still overlaps.
 
 With n=20 every interval is wide. The two prompt candidates are indistinguishable on routing
 (0.449 vs 0.447), and HIGH recall rests on 4 tickets: one hit moves it by 0.25.
