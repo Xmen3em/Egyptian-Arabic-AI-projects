@@ -1,0 +1,270 @@
+{
+  "kind": "single_row_scheduler_parity_not_batching",
+  "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+  "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "trust_remote_code": false,
+  "model_manifest_sha256": "1bdfa2707988428b86ea913ac740dc36eb74ff6e63a9f7c19922c82c7ceb779e",
+  "config_sha256": "ae338b87285a87e2c632a9489184b18831d2450c4acb1830dd99bad0eaee9de2",
+  "prompt_config_sha256": "c70913d64460f8067f2a85a83709189e6dbfc0ecc68128d7d94fab59e74b1dc6",
+  "environment_sha256": "a097642b8c418989f308ece06158eb5e5160dcfc8f361c11fed4cd26d5719646",
+  "environment": {
+    "python": "3.12.6",
+    "attn_implementation": "eager",
+    "torch_num_threads": 1,
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 165 Stepping 2, GenuineIntel",
+    "architecture": "AMD64",
+    "ram_gb": 15.78,
+    "packages": {
+      "torch": "2.15.0",
+      "transformers": "5.24.1",
+      "huggingface_hub": "2.5.0",
+      "safetensors": "0.8.0",
+      "accelerate": "1.16.0"
+    },
+    "device": "cpu",
+    "dtype": "float32",
+    "cuda_available": false,
+    "gpu_name": null
+  },
+  "routing_system_sha256": "ae6db714baaafd8dff58c3e2e61d62da4c2bdfea4b2dedca5b1dc31947b328bb",
+  "urgency_system_sha256": "3879e1c8c366129a9c1dcd486a9cdfa06d3452695315f4de898d16e897abbcaa",
+  "chat_template_sha256": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f",
+  "file_sha256": {
+    "config.json": "18e18afcaccafade98daf13a54092927904649e1dd4eba8299ab717d5d94ff45",
+    "generation_config.json": "e558847a8b4402616f1273797b015104dc266fe4b520056fca88823ba8f8ebe6",
+    "model.safetensors": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+    "tokenizer.json": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "tokenizer_config.json": "5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583"
+  },
+  "packages": {
+    "torch": "2.15.0",
+    "transformers": "5.24.1",
+    "huggingface_hub": "2.5.0",
+    "safetensors": "0.8.0",
+    "psutil": "7.2.2"
+  },
+  "python": "3.12.6",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "device": "cpu",
+  "dtype": "float32",
+  "attn_implementation": "eager",
+  "torch_num_threads": 1,
+  "seed": 42,
+  "decode_config": {
+    "max_new_tokens": 8,
+    "eos_token_ids": [
+      151645,
+      151643
+    ],
+    "pad_token_id": 151643,
+    "logits_atol": 0.0001,
+    "logits_rtol": 0.0001,
+    "do_sample": false
+  },
+  "timing_unit": "wall_seconds",
+  "timing_note": "Independent in-process paths, sequential runs without warmup; not a speedup benchmark.",
+  "records": [
+    {
+      "cached_tokens": [
+        4913,
+        8966,
+        3252,
+        30267,
+        2198,
+        55245,
+        38661,
+        788
+      ],
+      "single_row_tokens": [
+        4913,
+        8966,
+        3252,
+        30267,
+        2198,
+        55245,
+        38661,
+        788
+      ],
+      "cached_stop_reason": "max_new_tokens",
+      "single_row_stop_reason": "max_new_tokens",
+      "cached_forward_count": 8,
+      "single_row_forward_count": 8,
+      "sequence_parity": true,
+      "stop_reason_parity": true,
+      "forward_count_parity": true,
+      "retired_cache_empty": true,
+      "id": "parity_billing",
+      "task": "routing",
+      "left_pad_tokens": 0,
+      "prompt_tokens": 173,
+      "prompt_sha256": "1c5fe55e4b530521f033b32c5dd9339e3b25a537c777b6d6c963f92703b821a2"
+    },
+    {
+      "cached_tokens": [
+        4913,
+        5556,
+        2251,
+        3252,
+        3656,
+        73673,
+        58999,
+        2198
+      ],
+      "single_row_tokens": [
+        4913,
+        5556,
+        2251,
+        3252,
+        3656,
+        73673,
+        58999,
+        2198
+      ],
+      "cached_stop_reason": "max_new_tokens",
+      "single_row_stop_reason": "max_new_tokens",
+      "cached_forward_count": 8,
+      "single_row_forward_count": 8,
+      "sequence_parity": true,
+      "stop_reason_parity": true,
+      "forward_count_parity": true,
+      "retired_cache_empty": true,
+      "id": "parity_delivery",
+      "task": "urgency",
+      "left_pad_tokens": 0,
+      "prompt_tokens": 205,
+      "prompt_sha256": "087006ccb96c1205599208d792ac21ac7966418cc921c595aa0f4aa735c49fb0"
+    },
+    {
+      "cached_tokens": [
+        4913,
+        8966,
+        3252,
+        38332,
+        64824,
+        2198,
+        55245,
+        38661
+      ],
+      "single_row_tokens": [
+        4913,
+        8966,
+        3252,
+        38332,
+        64824,
+        2198,
+        55245,
+        38661
+      ],
+      "cached_stop_reason": "max_new_tokens",
+      "single_row_stop_reason": "max_new_tokens",
+      "cached_forward_count": 8,
+      "single_row_forward_count": 8,
+      "sequence_parity": true,
+      "stop_reason_parity": true,
+      "forward_count_parity": true,
+      "retired_cache_empty": true,
+      "id": "parity_arabizi",
+      "task": "routing",
+      "left_pad_tokens": 0,
+      "prompt_tokens": 168,
+      "prompt_sha256": "52477037b21fe04adee2bbe9c345893ee0db5ce44a9be69db1d5cc7cd8af2cc3"
+    },
+    {
+      "cached_tokens": [
+        4913,
+        5556,
+        2251,
+        3252,
+        9441,
+        2198,
+        55245,
+        38661
+      ],
+      "single_row_tokens": [
+        4913,
+        5556,
+        2251,
+        3252,
+        9441,
+        2198,
+        55245,
+        38661
+      ],
+      "cached_stop_reason": "max_new_tokens",
+      "single_row_stop_reason": "max_new_tokens",
+      "cached_forward_count": 8,
+      "single_row_forward_count": 8,
+      "sequence_parity": true,
+      "stop_reason_parity": true,
+      "forward_count_parity": true,
+      "retired_cache_empty": true,
+      "id": "parity_product",
+      "task": "urgency",
+      "left_pad_tokens": 0,
+      "prompt_tokens": 205,
+      "prompt_sha256": "493d1ad10aed4baa92a20453423f00601154835bec29e89f6bd11b31463bcb3a"
+    },
+    {
+      "cached_tokens": [
+        4913,
+        8966,
+        3252,
+        30267,
+        2198,
+        55245,
+        38661,
+        788
+      ],
+      "single_row_tokens": [
+        4913,
+        8966,
+        3252,
+        30267,
+        2198,
+        55245,
+        38661,
+        788
+      ],
+      "cached_stop_reason": "max_new_tokens",
+      "single_row_stop_reason": "max_new_tokens",
+      "cached_forward_count": 8,
+      "single_row_forward_count": 8,
+      "sequence_parity": true,
+      "stop_reason_parity": true,
+      "forward_count_parity": true,
+      "retired_cache_empty": true,
+      "id": "parity_billing_left_pad",
+      "task": "routing",
+      "left_pad_tokens": 3,
+      "prompt_tokens": 176,
+      "prompt_sha256": "1c5fe55e4b530521f033b32c5dd9339e3b25a537c777b6d6c963f92703b821a2"
+    },
+    {
+      "cached_tokens": [
+        522,
+        82,
+        29
+      ],
+      "single_row_tokens": [
+        522,
+        82,
+        29
+      ],
+      "cached_stop_reason": "eos",
+      "single_row_stop_reason": "eos",
+      "cached_forward_count": 4,
+      "single_row_forward_count": 4,
+      "sequence_parity": true,
+      "stop_reason_parity": true,
+      "forward_count_parity": true,
+      "retired_cache_empty": true,
+      "id": "parity_eos_probe",
+      "task": "routing",
+      "left_pad_tokens": 0,
+      "prompt_tokens": 180,
+      "prompt_sha256": "c97ff4c21ebb4785c1c4c54aa7dcdd40c2e16cb064d5bb29895e4e44e65dce7e"
+    }
+  ],
+  "max_batch_rows": 1
+}

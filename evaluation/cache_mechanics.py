@@ -121,8 +121,8 @@ def compare_padded_mutation(model) -> dict:
     isolated_mask = torch.ones_like(isolated_ids)
     import egy_ticket_serving.engine.cached as cached_module
 
-    original_next_token = cached_module._next_token
-    cached_module._next_token = physical_position_next_token
+    original_next_token = cached_module.forward_next_token
+    cached_module.forward_next_token = physical_position_next_token
     report = {
         "kind": "intentional_failed_cache_position_mutation",
         "mutation": "physical_mask_length",
@@ -165,7 +165,7 @@ def compare_padded_mutation(model) -> dict:
         if report["padded"]["error"] is not None:
             report["position_invariant_holds"] = False
     finally:
-        cached_module._next_token = original_next_token
+        cached_module.forward_next_token = original_next_token
     return report
 
 

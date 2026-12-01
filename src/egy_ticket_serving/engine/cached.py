@@ -20,21 +20,22 @@ def prefill(model, input_ids: torch.Tensor, attention_mask: torch.Tensor, with_t
             position_ids=position_ids, cache=cache, use_cache=True, logits_to_keep=1,
         )
         prefill_seconds = time.perf_counter() - forward_started
-    state = CacheState(outputs.cache, attention_mask, attention_mask.sum(dim=-1) - 1, outputs.logits[:, -1])
+    state = CacheState(outputs.cache, attention_mask.clone(), attention_mask.sum(dim=-1) - 1, outputs.logits[:, -1])
     return (state, prefill_seconds) if with_timing else state
 
 
-def _next_token(model, state: CacheState, token_id: int) -> torch.Tensor:
+def forward_next_token(model, state: CacheState, token_id: int) -> torch.Tensor:
     next_input = torch.tensor([[token_id]], dtype=state.attention_mask.dtype)
     state.attention_mask = torch.cat([
         state.attention_mask, torch.ones((state.attention_mask.shape[0], 1), dtype=state.attention_mask.dtype),
     ], dim=1)
     state.next_position = state.attention_mask.sum(dim=-1) - 1
-    outputs = model(
-        input_ids=next_input, attention_mask=state.attention_mask,
-        position_ids=state.next_position.unsqueeze(-1), cache=state.cache,
-        use_cache=True, logits_to_keep=1,
-    )
+    with torch.inference_mode():
+        outputs = model(
+            input_ids=next_input, attention_mask=state.attention_mask,
+            position_ids=state.next_position.unsqueeze(-1), cache=state.cache,
+            use_cache=True, logits_to_keep=1,
+        )
     state.cache = outputs.cache
     return outputs.logits[:, -1]
 
@@ -68,7 +69,7 @@ def decode_cached(
                 elapsed_seconds = time.perf_counter() - decode_started
                 ttft_seconds = elapsed_seconds
             else:
-                logits = _next_token(model, state, tokens[-1])
+                logits = forward_next_token(model, state, tokens[-1])
                 forward_count += 1
                 elapsed_seconds = time.perf_counter() - started
             if logits_processor is not None:

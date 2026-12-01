@@ -199,13 +199,13 @@ def test_mutation_exception_is_preserved_and_original_decoder_restored():
     from evaluation.cache_mechanics import compare_padded_mutation
     import egy_ticket_serving.engine.cached as cached_module
 
-    original_next_token = cached_module._next_token
+    original_next_token = cached_module.forward_next_token
     report = compare_padded_mutation(FailedModel())
     assert report["padded"]["error"] == "RuntimeError: controlled mutation failure"
     assert report["padded"]["forward_shapes"][-1]["error"] == "RuntimeError: controlled mutation failure"
     assert report["padded_isolated_parity"] is False
     assert report["isolated"] is None
-    assert cached_module._next_token is original_next_token
+    assert cached_module.forward_next_token is original_next_token
 
 
 def test_mutation_command_writes_serializable_top_level_evidence(tmp_path, monkeypatch):

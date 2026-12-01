@@ -57,7 +57,12 @@ def create_app(worker: GenerationWorker, runtime_path: Path | None = None, promp
     @app.get("/readyz")
     async def ready():
         ready = app.state.worker.is_alive
-        return JSONResponse(status_code=200 if ready else 503, content={"ready": ready, "active_slots": runtime.active_slots})
+        return JSONResponse(status_code=200 if ready else 503, content={
+            "ready": ready, "active_slots": runtime.active_slots,
+            "queue_depth": app.state.worker.queue_depth,
+            "active_requests": int(app.state.worker.active_request_id is not None),
+            "max_batch_tokens": app.state.worker.max_batch_tokens,
+        })
 
     @app.get("/v1/versions")
     async def versions():
@@ -86,7 +91,7 @@ def create_app(worker: GenerationWorker, runtime_path: Path | None = None, promp
         try:
             request_id = app.state.worker.submit(triage)
         except AdmissionError as exc:
-            status = {"duplicate_request_id": 409, "queue_full": 429, "worker_stopped": 503, "prompt_too_long": 422, "invalid_request": 422}[exc.code]
+            status = {"duplicate_request_id": 409, "queue_full": 429, "context_budget_exceeded": 429, "worker_stopped": 503, "prompt_too_long": 422, "invalid_request": 422}[exc.code]
             return JSONResponse(status_code=status, content={"error": {"code": exc.code, "message": str(exc)}})
 
         async def event_stream() -> AsyncIterator[str]:

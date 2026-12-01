@@ -48,7 +48,10 @@ def test_health_readiness_versions_and_sse_contract():
     app = create_app(stream)
     with TestClient(app) as client:
         assert client.get("/healthz").json() == {"status": "ok"}
-        assert client.get("/readyz").json() == {"ready": True, "active_slots": 1}
+        assert client.get("/readyz").json() == {
+            "ready": True, "active_slots": 1, "queue_depth": 0,
+            "active_requests": 0, "max_batch_tokens": stream.max_batch_tokens,
+        }
         versions = client.get("/v1/versions").json()
         assert versions["model_revision"] == "7ae557604adf67be50417f59c2c2f167def9a775"
         response = client.post("/v1/triage:stream", json=PAYLOAD)

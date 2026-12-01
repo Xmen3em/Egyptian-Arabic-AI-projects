@@ -8,8 +8,8 @@ from uuid import uuid4
 
 from egy_ticket_serving.prompts import PARSER_VERSION, parse_routing, parse_urgency, render_prompt, system_sha256
 from egy_ticket_serving.contracts.api import AdmissionError, StreamEvent, TriageRequest
-from egy_ticket_serving.engine.cached import decode_cached
-from egy_ticket_serving.engine.generation import DecodeConfig, TokenStep
+from egy_ticket_serving.engine.batch import BatchState
+from egy_ticket_serving.engine.generation import TokenStep
 
 
 TERMINAL_EVENTS = {"completed", "cancelled", "error"}
@@ -36,6 +36,8 @@ class RequestState:
     drained: threading.Event = field(default_factory=threading.Event)
     settled: threading.Event = field(default_factory=threading.Event)
     reader_started: threading.Event = field(default_factory=threading.Event)
+    reserved_tokens: int = 0
+    budget_released: bool = False
 
 
 class TokenTextDecoder:
@@ -83,7 +85,7 @@ def tokenize_request(tokenizer, request: TriageRequest, max_prompt_tokens: int):
 class GenerationWorker:
     def __init__(self, model, tokenizer, queue_capacity=32, max_prompt_tokens=768,
                  max_input_characters=500, max_output_tokens=64, prompt_candidate="zero_shot",
-                 demonstrations=(), runtime=None, trie_factory=None):
+                 demonstrations=(), runtime=None, trie_factory=None, max_batch_tokens=None):
         self.model = model
         self.tokenizer = tokenizer
         self.max_prompt_tokens = max_prompt_tokens
@@ -93,6 +95,13 @@ class GenerationWorker:
         self.prompt_candidate = prompt_candidate
         self.demonstrations = tuple(demonstrations)
         self.runtime = runtime
+        self.max_batch_rows = runtime.max_batch_rows if runtime is not None else 1
+        self.max_batch_tokens = max_batch_tokens if max_batch_tokens is not None else (
+            runtime.max_batch_tokens if runtime is not None else max_prompt_tokens + queue_capacity * max_output_tokens
+        )
+        if runtime is not None and runtime.active_slots > self.max_batch_rows:
+            raise ValueError("active_slots exceeds the one-row scheduler")
+        self._reserved_batch_tokens = 0
         self.constraints = {}
         if runtime is not None and runtime.constrained_decoding:
             from egy_ticket_serving.engine.constraints import CanonicalOutputTrie
@@ -122,6 +131,15 @@ class GenerationWorker:
                 self._thread.start()
 
     @property
+    def reserved_batch_tokens(self):
+        with self._lock:
+            return self._reserved_batch_tokens
+
+    @property
+    def queue_depth(self):
+        return self._pending.qsize()
+
+    @property
     def active_request_id(self):
         with self._lock:
             return self._active_request_id
@@ -149,14 +167,20 @@ class GenerationWorker:
             tensors = self.tokenizer(prompt, return_tensors="pt", add_special_tokens=False, truncation=False)
             if tensors["input_ids"].shape[1] > self.max_prompt_tokens:
                 raise AdmissionError("prompt_too_long", f"prompt exceeds {self.max_prompt_tokens} tokens")
+            required_tokens = tensors["input_ids"].shape[1] + request.max_output_tokens
+            if self._reserved_batch_tokens + required_tokens > self.max_batch_tokens:
+                raise AdmissionError("context_budget_exceeded", "admitted prompt and output tokens exceed max_batch_tokens")
             normalized_request = request.model_copy(update={"request_id": request_id})
             state = RequestState(normalized_request, tensors["input_ids"], tensors["attention_mask"])
+            state.reserved_tokens = required_tokens
+            self._reserved_batch_tokens += required_tokens
             self._requests[request_id] = state
             state.events.put(StreamEvent(event="accepted", request_id=request_id))
             try:
                 self._pending.put_nowait(request_id)
             except queue.Full:
                 del self._requests[request_id]
+                self._release_budget(state)
                 raise AdmissionError("queue_full", "queue is full") from None
         self.start()
         return request_id
@@ -254,6 +278,16 @@ class GenerationWorker:
                 self._pending.task_done()
             self._settle(state, error)
 
+    def _run_scheduler(self, state, emit_token):
+        batch = BatchState(self.max_batch_rows, self.max_batch_tokens)
+        batch.admit(state.request, state.input_ids, state.attention_mask)
+        batch.logits_processor = (
+            self.constraints[state.request.task].processor(state.input_ids.shape[1])
+            if state.request.task in self.constraints else None
+        )
+        batch.on_emit = emit_token
+        return batch.decode_one(self.model, should_cancel=state.cancelled.is_set)
+
     def _decode(self, state):
         request_id = state.request.request_id
         self._emit(state, StreamEvent(
@@ -276,15 +310,7 @@ class GenerationWorker:
             if delta is not None:
                 emit_text(*delta)
 
-        trace = decode_cached(
-            self.model, state.input_ids, state.attention_mask,
-            DecodeConfig(max_new_tokens=state.request.max_output_tokens),
-            on_token=emit_token, should_cancel=state.cancelled.is_set,
-            logits_processor=(
-                self.constraints[state.request.task].processor(state.input_ids.shape[1])
-                if state.request.task in self.constraints else None
-            ),
-        )
+        trace = self._run_scheduler(state, emit_token)
         if trace.stop_reason == "cancelled" or state.cancelled.is_set():
             return
         raw_text, final_delta = text_decoder.finish()
@@ -308,10 +334,16 @@ class GenerationWorker:
             parser_version=PARSER_VERSION, policy_version=state.request.policy_version,
         )
 
+    def _release_budget(self, state):
+        if not state.budget_released:
+            self._reserved_batch_tokens -= state.reserved_tokens
+            state.budget_released = True
+
     def _settle(self, state, error):
         with self._lock:
             if state.terminal:
                 return
+            self._release_budget(state)
             state.terminal = True
             if error is not None:
                 error_code = "worker_stopped" if isinstance(error, WorkerStoppedError) else "model_error"

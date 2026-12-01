@@ -32,7 +32,9 @@ class RuntimeConfig(BaseModel):
     max_input_characters: int = Field(gt=0)
     max_output_tokens: int = Field(gt=0)
     queue_capacity: int = Field(ge=1, le=32)
-    active_slots: Literal[1]
+    active_slots: int = Field(ge=1, le=4)
+    max_batch_rows: Literal[1] = 1
+    max_batch_tokens: int = Field(default=1536, gt=0)
     max_prompt_tokens: int = Field(gt=0)
     prompt_candidate: Literal["zero_shot", "few_shot"] = "zero_shot"
     constrained_decoding: bool = False
@@ -43,7 +45,7 @@ class RuntimeConfig(BaseModel):
 
 
 class AdmissionError(ValueError):
-    def __init__(self, code: Literal["duplicate_request_id", "queue_full", "worker_stopped", "prompt_too_long", "invalid_request"], message: str):
+    def __init__(self, code: Literal["duplicate_request_id", "queue_full", "worker_stopped", "prompt_too_long", "invalid_request", "context_budget_exceeded"], message: str):
         super().__init__(message)
         self.code = code
 
