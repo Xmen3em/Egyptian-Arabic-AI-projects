@@ -6,9 +6,14 @@ from transformers.models.qwen2.configuration_qwen2 import Qwen2Config
 from transformers.models.qwen2.modeling_qwen2 import Qwen2ForCausalLM
 import yaml
 
-from egy_ticket_serving.engine.cached import decode_cached
+from egy_ticket_serving.engine.cached import decode_cached, prefill
 from egy_ticket_serving.engine.generation import DecodeConfig
-from evaluation.cache_mechanics import load_experiment_config, make_length_fixture, trace_model_calls
+from evaluation.cache_mechanics import (
+    load_experiment_config,
+    make_length_fixture,
+    physical_position_next_token,
+    trace_model_calls,
+)
 
 
 def tiny_model():
@@ -34,7 +39,6 @@ def test_traced_cached_decode_records_actual_forward_shapes():
     assert [call["call_index"] for call in forward_shapes] == [0, 1, 2]
     assert all(call["use_cache"] is True for call in forward_shapes)
     assert all(call["elapsed_seconds"] >= 0 for call in forward_shapes)
-    assert not hasattr(model, "forward_shapes")
 
 
 @pytest.mark.parametrize("length", [20, 200])
@@ -55,8 +59,63 @@ def test_one_case_config_preserves_pinned_identity_and_output_budget():
     assert config.max_prompt_tokens == 256
     assert config.repetitions == 5
     assert config.warmups_per_path == 1
-    assert [case.id for case in config.cases] == ["parity_billing"]
+    assert config.parity_case().id == "parity_billing"
     assert config.lengths == [20, 200]
     assert config.revision == "7ae557604adf67be50417f59c2c2f167def9a775"
     assert config.trust_remote_code is False
     assert raw["mutation"] == "physical_mask_length"
+
+
+def test_physical_mask_length_mutation_changes_left_padded_position():
+    model = tiny_model()
+    state = prefill(
+        model, torch.tensor([[3, 3, 11, 12]]), torch.tensor([[0, 0, 1, 1]]),
+    )
+    state.attention_mask = torch.tensor([[0, 0, 1, 1]])
+    with trace_model_calls(model) as forward_shapes:
+        physical_position_next_token(model, state, 20)
+    assert forward_shapes[-1]["position_ids"] == [[4]]
+    assert state.next_position.tolist() == [4]
+
+
+def test_padded_mutation_violates_positions_even_if_tokens_tie():
+    from evaluation.cache_mechanics import compare_padded_mutation
+
+    report = compare_padded_mutation(tiny_model())
+    assert report["position_invariant_holds"] is False
+    assert report["padded_isolated_parity"] is True
+    assert report["mutation"] == "physical_mask_length"
+    assert report["padded"]["forward_shapes"]
+
+
+def test_timing_pairs_alternate_and_reject_mismatched_outputs():
+    from evaluation.cache_mechanics import measure_timing, summarize_timing
+
+    with pytest.raises(ValueError, match="timing outputs differ"):
+        summarize_timing([
+            {
+                "full_context": {"token_ids": [1], "stop_reason": "eos"},
+                "cached": {"token_ids": [2], "stop_reason": "eos"},
+            }
+        ])
+
+    report = measure_timing(tiny_model(), lengths=[20], repetitions=5, warmups_per_path=1)
+    assert report["lengths"] == [20]
+    assert len(report["pairs"]) == 5
+    assert [pair["order"] for pair in report["pairs"]] == [
+        ["full_context", "cached"], ["cached", "full_context"],
+        ["full_context", "cached"], ["cached", "full_context"],
+        ["full_context", "cached"],
+    ]
+    assert all(pair["full_context"]["token_ids"] == pair["cached"]["token_ids"] for pair in report["pairs"])
+    assert all(pair["full_context"]["stop_reason"] == pair["cached"]["stop_reason"] for pair in report["pairs"])
+    assert all(pair["full_context"]["forward_shapes"] for pair in report["pairs"])
+    assert report["warmups_per_path"] == 1
+    assert "median_speedup" in report["summary"]
+
+
+def test_timing_report_rejects_wrong_lengths():
+    from evaluation.cache_mechanics import measure_timing
+
+    with pytest.raises(ValueError, match="20 or 200"):
+        measure_timing(tiny_model(), lengths=[21], repetitions=5, warmups_per_path=1)

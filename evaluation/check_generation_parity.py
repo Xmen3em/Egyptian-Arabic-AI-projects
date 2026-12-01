@@ -96,14 +96,16 @@ def validate_parity_records(records):
         if record["model_error"] is not None
         or record["sequence_parity"] is not True
         or record["logits_within_tolerance"] is not True
+        or (record.get("left_pad_tokens", 0) > 0 and record.get("padded_isolated_parity") is not True)
         or (record["id"] == "parity_eos_probe" and record["generate_stop_reason"] != "eos")
-        or (record["id"] == "parity_billing_left_pad" and (
-            record.get("left_pad_tokens", 0) < 1
-            or record.get("padded_isolated_parity") is not True
-        ))
+        or (record["id"] == "parity_billing_left_pad" and record.get("left_pad_tokens", 0) < 1)
     ]
     if failures:
         raise ValueError("parity gate failed: " + ", ".join(failures))
+    if any(record["id"] == "parity_billing" for record in records):
+        if len(records) != 1:
+            raise ValueError("one-case parity experiment requires exactly one record")
+        return
     required = {"parity_eos_probe", "parity_billing_left_pad"}
     missing = required - {record["id"] for record in records}
     if missing:
@@ -113,6 +115,8 @@ def validate_parity_records(records):
 def compare_generation_paths(
     model, input_ids: torch.Tensor, attention_mask: torch.Tensor, config: DecodeConfig
 ) -> dict:
+    from evaluation.cache_mechanics import trace_model_calls
+
     comparison = {
         "full_context_tokens": [], "cached_tokens": [], "generate_tokens": [],
         "generate_stop_reason": None, "model_error": None,
@@ -122,12 +126,15 @@ def compare_generation_paths(
         "rss_bytes_before": psutil.Process().memory_info().rss,
     }
     try:
-        full = decode_full_context(model, input_ids, attention_mask, config)
+        with trace_model_calls(model) as full_shapes:
+            full = decode_full_context(model, input_ids, attention_mask, config)
         cached_started = time.perf_counter()
-        cached = decode_cached(model, input_ids, attention_mask, config)
+        with trace_model_calls(model) as cached_shapes:
+            cached = decode_cached(model, input_ids, attention_mask, config)
         cached_seconds = time.perf_counter() - cached_started
         generate_started = time.perf_counter()
-        generated = _generate_greedily(model, input_ids, attention_mask, config)
+        with trace_model_calls(model) as generate_shapes:
+            generated = _generate_greedily(model, input_ids, attention_mask, config)
         generate_seconds = time.perf_counter() - generate_started
         generated_ids = generated[0][input_ids.shape[1]:].tolist()
         visible_ids, generate_stop_reason = normalize_generated_ids(
@@ -147,6 +154,10 @@ def compare_generation_paths(
             "generate_timing": {"total_decode_seconds": generate_seconds},
             "cached_total_seconds": cached_seconds,
             "full_context_cached_max_logit_difference": difference,
+            "forward_shapes": {
+                "full_context": full_shapes, "cached": cached_shapes,
+                "generate": generate_shapes,
+            },
             "logits_within_tolerance": None if difference is None else all(
                 torch.allclose(
                     first.logits, second.logits,

@@ -1,0 +1,148 @@
+{
+  "kind": "intentional_failed_cache_position_mutation",
+  "mutation": "physical_mask_length",
+  "padded": {
+    "token_ids": [
+      16,
+      11,
+      16
+    ],
+    "stop_reason": "max_new_tokens",
+    "forward_count": 3,
+    "forward_shapes": [
+      {
+        "call_index": 0,
+        "input_shape": [
+          1,
+          4
+        ],
+        "mask_shape": [
+          1,
+          4
+        ],
+        "position_ids": [
+          [
+            0,
+            0,
+            0,
+            1
+          ]
+        ],
+        "use_cache": true,
+        "elapsed_seconds": 0.15118919999804348
+      },
+      {
+        "call_index": 1,
+        "input_shape": [
+          1,
+          1
+        ],
+        "mask_shape": [
+          1,
+          5
+        ],
+        "position_ids": [
+          [
+            4
+          ]
+        ],
+        "use_cache": true,
+        "elapsed_seconds": 0.11135860008653253
+      },
+      {
+        "call_index": 2,
+        "input_shape": [
+          1,
+          1
+        ],
+        "mask_shape": [
+          1,
+          6
+        ],
+        "position_ids": [
+          [
+            5
+          ]
+        ],
+        "use_cache": true,
+        "elapsed_seconds": 0.1061481999931857
+      }
+    ]
+  },
+  "isolated": {
+    "token_ids": [
+      16,
+      11,
+      15
+    ],
+    "stop_reason": "max_new_tokens",
+    "forward_count": 3,
+    "forward_shapes": [
+      {
+        "call_index": 0,
+        "input_shape": [
+          1,
+          2
+        ],
+        "mask_shape": [
+          1,
+          2
+        ],
+        "position_ids": [
+          [
+            0,
+            1
+          ]
+        ],
+        "use_cache": true,
+        "elapsed_seconds": 0.14503760007210076
+      },
+      {
+        "call_index": 1,
+        "input_shape": [
+          1,
+          1
+        ],
+        "mask_shape": [
+          1,
+          3
+        ],
+        "position_ids": [
+          [
+            2
+          ]
+        ],
+        "use_cache": true,
+        "elapsed_seconds": 0.10740600002463907
+      },
+      {
+        "call_index": 2,
+        "input_shape": [
+          1,
+          1
+        ],
+        "mask_shape": [
+          1,
+          4
+        ],
+        "position_ids": [
+          [
+            3
+          ]
+        ],
+        "use_cache": true,
+        "elapsed_seconds": 0.10613199998624623
+      }
+    ]
+  },
+  "padded_isolated_parity": false,
+  "position_invariant_holds": false,
+  "expected_correct_position_ids": [
+    [
+      2
+    ],
+    [
+      3
+    ]
+  ]
+}
