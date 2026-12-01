@@ -2,6 +2,8 @@
 
 **Status:** complete. All 36 cells ran to completion in fresh child processes after the project owner requested a retry of the harness's memory-pressure stop. The raw evidence contains 810 requests: 675 measured and 135 identified warmups. All 675 measured requests completed with no recorded request errors.
 
+**Mode: in-process FastAPI TestClient with the worker cap overridden to 8/32/64 — not the HTTP server path and not the production 24-token cap.** For HTTP-path numbers at the production cap see [P3 batching results](p3-batching-results.md).
+
 **Single-machine CPU measurement; not a speedup claim.** Concurrency 1 is the before reference for P3. No P3 batching improvement is measured or claimed in this pass.
 
 ## Method

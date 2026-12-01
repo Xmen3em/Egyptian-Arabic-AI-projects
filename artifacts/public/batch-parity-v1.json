@@ -1,0 +1,41 @@
+{
+  "kind": "batch_size_parity_check_not_benchmark",
+  "batch_size": 8,
+  "admission_budget_tokens": 6336,
+  "output_cap": 24,
+  "data_sha256": "f4913d6100ac414816f33f2750b3223362a4b7cb9fc221cc21365d0ba0999d72",
+  "summary": [
+    {
+      "candidate": "zero_shot",
+      "cases": 40,
+      "batch_1_valid": 40,
+      "batch_8_valid": 40,
+      "identical_batch_1_vs_n": 40,
+      "identical_batch_1_vs_generate_reference": 40,
+      "observed_batch_sizes_n": [
+        8
+      ],
+      "seconds": {
+        "batch_1": 127.11313409998547,
+        "batch_8": 91.0718593999045
+      }
+    },
+    {
+      "candidate": "few_shot",
+      "cases": 40,
+      "batch_1_valid": 40,
+      "batch_8_valid": 40,
+      "identical_batch_1_vs_n": 40,
+      "identical_batch_1_vs_generate_reference": 40,
+      "observed_batch_sizes_n": [
+        7,
+        8
+      ],
+      "seconds": {
+        "batch_1": 189.6523831000086,
+        "batch_8": 172.44221910007764
+      }
+    }
+  ],
+  "mismatches": []
+}

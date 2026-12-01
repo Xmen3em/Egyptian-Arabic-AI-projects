@@ -1,0 +1,184 @@
+"""Benchmark the real server path: a uvicorn subprocess measured over HTTP/SSE.
+
+Mode label: ``http_uvicorn_single_process``. Requests use the production output cap
+from config.py (no runtime cap override) and reviewed validation ticket texts. Each
+batching setting runs in a fresh server process; concurrency levels run in order
+after one unreported warmup round. This measures one machine; it is not a general
+speedup claim.
+"""
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
+import json
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import time
+
+import httpx
+
+from egy_ticket_serving.config import get_settings
+from egy_ticket_serving.contracts.dataset import Split
+from egy_ticket_serving.datasets.manifest import eligible_records, load_records
+from evaluation.environment import collect_environment
+from evaluation.run_benchmark import percentile
+
+
+MODE = "http_uvicorn_single_process"
+
+
+def free_port() -> int:
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+def workload(data_path: Path) -> list[dict]:
+    """Every reviewed validation ticket for both tasks, in a fixed order."""
+    records = eligible_records(load_records(data_path), Split.VALIDATION)
+    return [{"text": record.text, "task": task} for record in records for task in ("routing", "urgency")]
+
+
+def start_server(port: int, max_batch_size: int, batch_wait_ms: float, log_path: Path) -> subprocess.Popen:
+    command = [
+        sys.executable, "-m", "egy_ticket_serving.server.app", "--port", str(port),
+        "--max-batch-size", str(max_batch_size), "--batch-wait-ms", str(batch_wait_ms),
+    ]
+    log = log_path.open("w", encoding="utf-8")
+    process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT)
+    deadline = time.perf_counter() + 300
+    while time.perf_counter() < deadline:
+        if process.poll() is not None:
+            raise RuntimeError(f"server exited early; see {log_path}")
+        try:
+            if httpx.get(f"http://127.0.0.1:{port}/readyz", timeout=2).status_code == 200:
+                return process
+        except httpx.HTTPError:
+            pass
+        time.sleep(0.5)
+    process.kill()
+    raise RuntimeError("server did not become ready")
+
+
+def stream_request(base_url: str, payload: dict) -> dict:
+    started = time.perf_counter()
+    terminal = None
+    first_token = None
+    rejections = 0
+    with httpx.Client(timeout=600) as client:
+        while True:
+            with client.stream("POST", f"{base_url}/v1/triage:stream", json=payload) as response:
+                status = response.status_code
+                if status == 429:  # admission budget/queue full: retry, count it, keep the clock running
+                    response.read()
+                    rejections += 1
+                    time.sleep(0.05)
+                    continue
+                event = None
+                for line in response.iter_lines():
+                    if line.startswith("event: "):
+                        event = line[7:]
+                    elif line.startswith("data: "):
+                        if event == "token" and first_token is None:
+                            first_token = time.perf_counter()
+                        if event in {"completed", "error", "cancelled"}:
+                            terminal = {"event": event, **json.loads(line[6:])}
+                break
+    ended = time.perf_counter()
+    terminal = terminal or {}
+    return {
+        "http_status": status, "terminal_event": terminal.get("event"),
+        "client_latency_seconds": ended - started,
+        "client_ttft_seconds": (first_token - started) if first_token else None,
+        "server_total_seconds": terminal.get("total_seconds"), "queue_seconds": terminal.get("queue_seconds"),
+        "generated_tokens": terminal.get("generated_tokens"), "valid_json": terminal.get("valid_json"),
+        "stop_reason": terminal.get("stop_reason"), "raw_text": terminal.get("raw_text"),
+        "error_code": terminal.get("error_code"), "admission_429_retries": rejections,
+        "_ended": ended,
+    }
+
+
+def run_level(base_url: str, cases: list[dict], concurrency: int, requests: int, tag: str) -> list[dict]:
+    cap = get_settings().serving.max_output_tokens
+    payloads = [{
+        "request_id": f"{tag}_{index}", "text": cases[index % len(cases)]["text"],
+        "task": cases[index % len(cases)]["task"], "max_output_tokens": cap,
+    } for index in range(requests)]
+    started = time.perf_counter()
+    with ThreadPoolExecutor(max_workers=concurrency) as pool:
+        rows = list(pool.map(lambda payload: stream_request(base_url, payload), payloads))
+    for payload, row in zip(payloads, rows):
+        row.update({"request_id": payload["request_id"], "task": payload["task"],
+                    "input_sha256": sha256(payload["text"].encode("utf-8")).hexdigest(),
+                    "concurrency": concurrency, "level_started": started})
+    return rows
+
+
+def summarize(rows: list[dict]) -> dict:
+    completed = [row for row in rows if row["terminal_event"] == "completed"]
+    wall = max(row["_ended"] for row in rows) - rows[0]["level_started"]
+    latencies = [row["client_latency_seconds"] for row in completed]
+    return {
+        "requests": len(rows), "completed": len(completed),
+        "valid_json": sum(bool(row["valid_json"]) for row in completed),
+        "errors": len(rows) - len(completed),
+        "admission_429_retries": sum(row["admission_429_retries"] for row in rows),
+        "wall_seconds": wall,
+        "requests_per_second": len(completed) / wall,
+        "generated_tokens_per_second": sum(row["generated_tokens"] or 0 for row in completed) / wall,
+        "latency_seconds": {"p50": percentile(latencies, 0.5), "p95": percentile(latencies, 0.95)},
+        "ttft_seconds": {"p50": percentile([row["client_ttft_seconds"] for row in completed if row["client_ttft_seconds"]], 0.5)},
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--data", type=Path, default=Path("data/development-v1.draft.json"))
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--batch-sizes", type=int, nargs="+", default=[1, 8])
+    parser.add_argument("--batch-wait-ms", type=float, default=None)
+    parser.add_argument("--concurrency", type=int, nargs="+", default=[1, 4, 8])
+    parser.add_argument("--requests", type=int, default=40, help="measured requests per concurrency level")
+    args = parser.parse_args()
+    wait_ms = args.batch_wait_ms if args.batch_wait_ms is not None else get_settings().serving.batch_wait_ms
+    cases = workload(args.data)
+    report = {
+        "mode": MODE, "kind": "single_machine_cpu_http_benchmark_not_general_claim",
+        "output_cap": get_settings().serving.max_output_tokens,
+        "workload": {"source": str(args.data), "split": "validation", "cases": len(cases),
+                     "requests_per_level": args.requests, "warmup_round": "one request per concurrency slot, unreported"},
+        "environment": collect_environment(),
+        "percentile_method": "nearest-rank (ceil(p*N)th sorted observation)",
+        "latency_definition": "client wall time from HTTP POST to terminal SSE event",
+        "throughput_definition": "completed requests (or generated tokens) / wall time of the concurrency level",
+        "runs": [],
+    }
+    raw_path = args.output.with_suffix(".jsonl")
+    with raw_path.open("w", encoding="utf-8", newline="\n") as raw:
+        for batch_size in args.batch_sizes:
+            port = free_port()
+            log_path = args.output.with_name(f"{args.output.stem}-server-b{batch_size}.log")
+            process = start_server(port, batch_size, wait_ms, log_path)
+            base_url = f"http://127.0.0.1:{port}"
+            try:
+                versions = httpx.get(f"{base_url}/v1/versions", timeout=10).json()
+                for concurrency in args.concurrency:
+                    run_level(base_url, cases, concurrency, concurrency, f"warm_b{batch_size}_c{concurrency}")
+                    rows = run_level(base_url, cases, concurrency, args.requests, f"b{batch_size}_c{concurrency}")
+                    for row in rows:
+                        raw.write(json.dumps({"mode": MODE, "max_batch_size": batch_size, **{k: v for k, v in row.items() if not k.startswith("_")}}, ensure_ascii=False) + "\n")
+                    summary = summarize(rows)
+                    report["runs"].append({"max_batch_size": batch_size, "batch_wait_ms": wait_ms, "concurrency": concurrency,
+                                           "config_hash": versions.get("config_hash"), **summary})
+                    print(json.dumps(report["runs"][-1]), flush=True)
+            finally:
+                process.terminate()
+                process.wait(timeout=60)
+    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"report written: {args.output}")
+
+
+if __name__ == "__main__":
+    main()

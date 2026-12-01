@@ -1,0 +1,161 @@
+{
+  "mode": "http_uvicorn_single_process",
+  "kind": "single_machine_cpu_http_benchmark_not_general_claim",
+  "output_cap": 24,
+  "workload": {
+    "source": "data\\development-v1.draft.json",
+    "split": "validation",
+    "cases": 40,
+    "requests_per_level": 40,
+    "warmup_round": "one request per concurrency slot, unreported"
+  },
+  "environment": {
+    "python": "3.12.6",
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 165 Stepping 2, GenuineIntel",
+    "architecture": "AMD64",
+    "ram_gb": 15.78,
+    "packages": {
+      "torch": "2.15.0",
+      "transformers": "5.24.1",
+      "huggingface_hub": "2.5.0",
+      "safetensors": "0.8.0",
+      "accelerate": "1.16.0"
+    },
+    "device": "cpu",
+    "dtype": "float32",
+    "cuda_available": false,
+    "gpu_name": null
+  },
+  "percentile_method": "nearest-rank (ceil(p*N)th sorted observation)",
+  "latency_definition": "client wall time from HTTP POST to terminal SSE event",
+  "throughput_definition": "completed requests (or generated tokens) / wall time of the concurrency level",
+  "runs": [
+    {
+      "max_batch_size": 1,
+      "batch_wait_ms": 10.0,
+      "concurrency": 1,
+      "config_hash": "4070173a0598586b823615404b47e08d2a296bc914633297df4530ca3677d5a7",
+      "requests": 40,
+      "completed": 40,
+      "valid_json": 40,
+      "errors": 0,
+      "admission_429_retries": 0,
+      "wall_seconds": 150.3122365999734,
+      "requests_per_second": 0.26611273243476624,
+      "generated_tokens_per_second": 4.158011444293223,
+      "latency_seconds": {
+        "p50": 3.7954722000285983,
+        "p95": 3.9378268000436947
+      },
+      "ttft_seconds": {
+        "p50": 2.04739600000903
+      }
+    },
+    {
+      "max_batch_size": 1,
+      "batch_wait_ms": 10.0,
+      "concurrency": 4,
+      "config_hash": "4070173a0598586b823615404b47e08d2a296bc914633297df4530ca3677d5a7",
+      "requests": 40,
+      "completed": 40,
+      "valid_json": 40,
+      "errors": 0,
+      "admission_429_retries": 0,
+      "wall_seconds": 142.3638136999216,
+      "requests_per_second": 0.2809702758055717,
+      "generated_tokens_per_second": 4.390160559462058,
+      "latency_seconds": {
+        "p50": 14.176267600036226,
+        "p95": 14.793701600050554
+      },
+      "ttft_seconds": {
+        "p50": 12.458263500011526
+      }
+    },
+    {
+      "max_batch_size": 1,
+      "batch_wait_ms": 10.0,
+      "concurrency": 8,
+      "config_hash": "4070173a0598586b823615404b47e08d2a296bc914633297df4530ca3677d5a7",
+      "requests": 40,
+      "completed": 40,
+      "valid_json": 40,
+      "errors": 0,
+      "admission_429_retries": 2900,
+      "wall_seconds": 144.13266479992308,
+      "requests_per_second": 0.2775221012913746,
+      "generated_tokens_per_second": 4.336282832677728,
+      "latency_seconds": {
+        "p50": 25.624199299956672,
+        "p95": 39.907161799957976
+      },
+      "ttft_seconds": {
+        "p50": 23.728274199995212
+      }
+    },
+    {
+      "max_batch_size": 8,
+      "batch_wait_ms": 10.0,
+      "concurrency": 1,
+      "config_hash": "3a0485a0058327c9b7977c94e601ae7dfcd76723ff934ec95f046df5c38f89d1",
+      "requests": 40,
+      "completed": 40,
+      "valid_json": 40,
+      "errors": 0,
+      "admission_429_retries": 0,
+      "wall_seconds": 146.45381550001912,
+      "requests_per_second": 0.27312364559047475,
+      "generated_tokens_per_second": 4.267556962351168,
+      "latency_seconds": {
+        "p50": 3.7153304000385106,
+        "p95": 3.879978199955076
+      },
+      "ttft_seconds": {
+        "p50": 1.9886988999787718
+      }
+    },
+    {
+      "max_batch_size": 8,
+      "batch_wait_ms": 10.0,
+      "concurrency": 4,
+      "config_hash": "3a0485a0058327c9b7977c94e601ae7dfcd76723ff934ec95f046df5c38f89d1",
+      "requests": 40,
+      "completed": 40,
+      "valid_json": 40,
+      "errors": 0,
+      "admission_429_retries": 0,
+      "wall_seconds": 119.25416879996192,
+      "requests_per_second": 0.3354180436836249,
+      "generated_tokens_per_second": 5.240906932556639,
+      "latency_seconds": {
+        "p50": 11.763425199897029,
+        "p95": 12.701080800034106
+      },
+      "ttft_seconds": {
+        "p50": 8.733318599988706
+      }
+    },
+    {
+      "max_batch_size": 8,
+      "batch_wait_ms": 10.0,
+      "concurrency": 8,
+      "config_hash": "3a0485a0058327c9b7977c94e601ae7dfcd76723ff934ec95f046df5c38f89d1",
+      "requests": 40,
+      "completed": 40,
+      "valid_json": 40,
+      "errors": 0,
+      "admission_429_retries": 2179,
+      "wall_seconds": 110.52020719996653,
+      "requests_per_second": 0.36192476483171226,
+      "generated_tokens_per_second": 5.655074450495504,
+      "latency_seconds": {
+        "p50": 19.313179799937643,
+        "p95": 31.968768700025976
+      },
+      "ttft_seconds": {
+        "p50": 15.073931099963374
+      }
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+# P3 static batching: HTTP benchmark and parity
+
+**Mode for every number in this file: `http_uvicorn_single_process`** — a separate uvicorn server process
+measured over real HTTP/SSE by client threads. Production output cap (24 tokens from
+`config.py`, no override), production admission budget (`max_batch_tokens` 1536), zero-shot
+runtime with constrained decoding, one Torch thread, FP32 CPU, eager attention.
+
+The older [pre-P3 benchmark](benchmark-results.md) is a different mode: **in-process FastAPI
+TestClient**, with the worker cap overridden to 8/32/64. Do not compare its numbers with these.
+
+## Hardware
+
+Windows-11-10.0.26300-SP0; CPU `Intel64 Family 6 Model 165 Stepping 2, GenuineIntel` (AMD64),
+15.78 GB RAM; Python 3.12.6; torch
+2.15.0, transformers 5.24.1.
+Single machine, single run per cell; these are observations, not general speedup claims.
+
+## Command
+
+```powershell
+.venv\Scripts\python -m evaluation.run_http_benchmark --output artifacts/public/http-benchmark-v1.json --batch-sizes 1 8 --concurrency 1 4 8 --requests 40
+```
+
+Each batch setting starts a fresh server (`python -m egy_ticket_serving.server.app --port P
+--max-batch-size B --batch-wait-ms 10`). Per concurrency level: one unreported warmup round, then
+40 requests cycling through the 40 reviewed validation (ticket, task) pairs. A 429 admission
+rejection is retried after 50 ms and counted; latency runs from the first attempt.
+
+## Results
+
+| Max batch | Concurrency | Completed / valid / requests | 429 retries | Requests/s | Generated tok/s | Latency p50 / p95 (s) | TTFT p50 (s) |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1 | 40/40/40 | 0 | 0.266 | 4.16 | 3.80 / 3.94 | 2.05 |
+| 1 | 4 | 40/40/40 | 0 | 0.281 | 4.39 | 14.18 / 14.79 | 12.46 |
+| 1 | 8 | 40/40/40 | 2900 | 0.278 | 4.34 | 25.62 / 39.91 | 23.73 |
+| 8 | 1 | 40/40/40 | 0 | 0.273 | 4.27 | 3.72 / 3.88 | 1.99 |
+| 8 | 4 | 40/40/40 | 0 | 0.335 | 5.24 | 11.76 / 12.70 | 8.73 |
+| 8 | 8 | 40/40/40 | 2179 | 0.362 | 5.66 | 19.31 / 31.97 | 15.07 |
+
+- Batching (size 8) raised throughput 19% at concurrency 4 (0.281 → 0.335 req/s) and 30% at
+  concurrency 8 (0.278 → 0.362 req/s), with no change at concurrency 1.
+- The gain is small: one Torch thread on CPU makes a batched forward almost as slow as the
+  sum of single forwards for this 0.5B model.
+- At concurrency 8 the production admission budget (1536 tokens; zero-shot prompts are 172–218
+  tokens, so at most 6 requests fit) causes many 429 rejections and retries. Batches therefore
+  hold at most about 6 rows in production configuration.
+- `config_hash` differs between the two servers (`4070173a…` batch 1, `3a0485a0…` batch 8),
+  so `/v1/versions` exposes the batch setting.
+
+## Output parity (80-case set)
+
+```powershell
+.venv\Scripts\python -m evaluation.check_batch_parity --output artifacts/public/batch-parity-v1.json --batch-size 8
+```
+
+Real worker, both prompt candidates, both tasks, 20 reviewed validation tickets each:
+batch 1 vs batch 8 outputs identical 40/40 (zero-shot) and 40/40 (few-shot); valid JSON 80/80 at
+both sizes; batch-1 outputs also identical to the committed `generate` evidence
+(prompt-validation-v2.jsonl) 80/80. Observed batch sizes in the batch-8 runs: 8 (zero-shot),
+7–8 (few-shot). This check raises the admission budget to 8 × (768 + 24) tokens so few-shot
+prompts can share a batch; decoding is unaffected.
+
+## Defaults
+
+`max_batch_size` stays **1** in `config.py`, so production behavior is unchanged until it is
+switched on. Batch size 1 runs the original single-row scheduler.
