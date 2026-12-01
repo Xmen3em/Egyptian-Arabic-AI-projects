@@ -20,6 +20,9 @@ class WorkerTokenizer:
     def __call__(self, prompt, return_tensors, add_special_tokens, truncation):
         return {"input_ids": torch.tensor([[11, 12]]), "attention_mask": torch.tensor([[1, 1]])}
 
+    def encode(self, text, add_special_tokens=False):
+        return [20]
+
     def decode(self, token_ids, skip_special_tokens):
         return {20: '{"route":"BILLING","needs_review":false,"review_reason":""}', 21: 'not json'}.get(token_ids[0], "") if token_ids else ""
 

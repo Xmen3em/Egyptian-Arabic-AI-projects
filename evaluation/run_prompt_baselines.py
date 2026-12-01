@@ -99,16 +99,21 @@ def _prediction(record: ScenarioRecord, task: str, parsed: dict | None) -> Predi
     )
 
 
-def _generate(model, tokenizer, messages: list[dict[str, str]], config: PromptConfig) -> tuple[str, int]:
+def _generate(model, tokenizer, messages: list[dict[str, str]], config: PromptConfig, constrained: bool = False, task: str = "routing") -> tuple[str, int]:
     prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
     inputs = tokenizer(prompt, return_tensors="pt", add_special_tokens=False, truncation=False)
     if inputs["input_ids"].shape[1] > config.max_prompt_tokens:
         raise ValueError("prompt exceeds frozen max_prompt_tokens")
+    processors = None
+    if constrained:
+        from egy_ticket_serving.engine.constraints import CanonicalOutputTrie
+        processors = [CanonicalOutputTrie(tokenizer, task).processor(inputs["input_ids"].shape[1])]
     with torch.inference_mode():
         generated = model.generate(
-            **inputs, max_new_tokens=config.max_new_tokens, do_sample=False,
+            **inputs, max_new_tokens=24 if constrained else config.max_new_tokens, do_sample=False,
             temperature=None, top_p=None, top_k=None, repetition_penalty=1.0,
             eos_token_id=config.eos_token_id, pad_token_id=151643,
+            logits_processor=processors,
         )
     new_ids = generated[0][inputs["input_ids"].shape[1]:]
     return tokenizer.decode(new_ids, skip_special_tokens=True).strip(), len(new_ids)
@@ -120,6 +125,7 @@ def main() -> None:
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--predictions", required=True, type=Path)
+    parser.add_argument("--constrained", action="store_true")
     parser.add_argument("--manifest", type=Path, default=Path("artifacts/public/development-manifest-v1.json"))
     args = parser.parse_args()
     config = load_prompt_config(args.config)
@@ -156,7 +162,7 @@ def main() -> None:
                     new_tokens = None
                     try:
                         messages = build_prompt_messages(record, task, demonstrations, candidate.demonstrations)
-                        raw_text, new_tokens = _generate(model, tokenizer, messages, config)
+                        raw_text, new_tokens = _generate(model, tokenizer, messages, config, args.constrained, task)
                         parsed = parse_routing(raw_text) if task == "routing" else parse_urgency(raw_text)
                     except Exception as exc:
                         error = f"{type(exc).__name__}: {exc}"
@@ -167,6 +173,7 @@ def main() -> None:
                         "raw_text": raw_text, "error": error, "new_tokens": new_tokens,
                         "latency_seconds": round(time.perf_counter() - started, 4),
                         "model_revision": config.revision, "prompt_config_sha256": sha256(args.config.read_bytes()).hexdigest(),
+                        "constrained_decoding": args.constrained, "parser_version": "review-reason-v2",
                     }
                     predictions_output.write(json.dumps(row, ensure_ascii=False) + "\n")
                     predictions_output.flush()
@@ -178,6 +185,7 @@ def main() -> None:
         predictions_output.close()
     report = {
         "kind": "validation_not_frozen_test",
+        "constrained_decoding": args.constrained,
         "reviewer_count": active_manifest.reviewer_count,
         "reviewed_train": len(train), "reviewed_validation": len(validation),
         "data_sha256": sha256(args.data.read_bytes()).hexdigest(),

@@ -61,3 +61,13 @@ The predeclared comparison completed on the pinned Qwen2.5-0.5B-Instruct revisio
 Zero-shot produced 38 schema-validation failures and two non-JSON errors; few-shot produced 19 schema-validation failures. Invalid responses remain in metric denominators. Few-shot parsing is better than zero-shot on this fixture, but its HIGH recall is **zero** and its task quality is below the keyword baseline. No generalized improvement or adapter-readiness claim follows.
 
 Observed per-request wall-clock median across the 80 requests is 3.4618 seconds. This is an observational CPU run, not a warmed/repeated latency benchmark. Prompt/model/config/data hashes and exact reviewed counts are recorded in the aggregate artifact. This single comparison is not iterative prompt selection or unbiased test evidence; prompts were not modified after inspecting results.
+
+## Step 2 constrained syntax comparison — 2026-12-01
+
+The system prompts now explicitly require the JSON empty string for `needs_review=false`, one of the four enumerated reasons otherwise, and one compact valid example per task. A prefix trie enumerates only consistent policy outputs, with EOS allowed at a complete candidate. The runtime cap is 24 tokens; the longest canonical candidate is 19 tokens. Parser version remains `review-reason-v2`; policy labels and reviewed data are unchanged.
+
+- New `artifacts/public/prompt-validation-v2.json` and `prompt-validation-v2.jsonl` preserve the 80-record constrained comparison; v1 files are unchanged.
+- New `artifacts/public/smoke-v2.jsonl` contains 20 constrained smoke records.
+- Valid JSON improved from the preserved **21/80** to **80/80**: zero-shot routing 20/20, zero-shot urgency 20/20, few-shot routing 20/20, few-shot urgency 20/20. Smoke is 20/20 valid.
+
+This is a **schema-validity result, not evidence of task adequacy**. Few-shot HIGH urgency recall remains 0/4; few-shot routing macro-F1 is 0.4468 and urgency macro-F1 is 0.2444. No frozen-test or generalized quality improvement is claimed.

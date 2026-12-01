@@ -10,7 +10,7 @@ The historical comparison used a 256-token cap. The current runtime source of tr
 
 ## Current prompt-length measurement
 
-The pinned tokenizer measured the current (pre-Step-2 wording) packaged few-shot prompts with demonstrations `dev_train_001..004`: a synthetic 500-character ticket renders to **394 routing tokens** and **425 urgency tokens**. The representative `dev_train_001` ticket renders to **351 routing tokens** and **382 urgency tokens**. These are rendered chat prompts, not raw ticket lengths; length depends on the ticket and prompt wording. Reproduce with `measure_prompt_lengths(tokenizer, Path("data/development-v1.draft.json"))` from `egy_ticket_serving.runtime`.
+The pinned tokenizer measured the packaged few-shot prompts with demonstrations `dev_train_001..004`: a synthetic 500-character ticket renders to ****424 routing tokens** and **455 urgency tokens**. The representative `dev_train_001` ticket renders to **381 routing tokens** and **412 urgency tokens**. These are rendered chat prompts, not raw ticket lengths; length depends on the ticket and prompt wording. Reproduce with `measure_prompt_lengths(tokenizer, Path("data/development-v1.draft.json"))` from `egy_ticket_serving.runtime`.
 
 The comparison runs these paths sequentially in one process without a warmup:
 
@@ -79,7 +79,7 @@ The current decoder is single-request only. Static/continuous batching, cache me
 
 ## Local streaming evidence
 
-The bounded FastAPI service has one model-owning worker thread and a bounded pending queue. The current `configs/runtime-v1.yaml` fixes `active_slots: 1`, `max_prompt_tokens: 768`, `max_input_characters: 500`, `max_output_tokens: 64`, `prompt_candidate: zero_shot`, and `prompt_logging: false`. API/worker validation rejects invalid task/adapter combinations, control/empty text, over-budget input, and invalid output caps before generation.
+The bounded FastAPI service has one model-owning worker thread and a bounded pending queue. The current `configs/runtime-v1.yaml` fixes `active_slots: 1`, `max_prompt_tokens: 768`, `max_input_characters: 500`, `max_output_tokens: 24`, `prompt_candidate: zero_shot`, `constrained_decoding: true`, and `prompt_logging: false`. API/worker validation rejects invalid task/adapter combinations, control/empty text, over-budget input, and invalid output caps before generation.
 
 The worker emits `accepted`, `prefill_started`, visible `token` events, and exactly one terminal event. Token text is reconstructed from stable decoded prefixes rather than independently decoding each token; the final held-back delta is emitted once with its token identity. Completion preserves the full decoded raw text; task parsing uses its stripped form. Cancellation is checked before prefill and between forwards. The stream generator's `finally` path requests cancellation on disconnect and releases the request. The worker chooses a pending completion, cancellation, or model error at its cleanup boundary; invalid JSON completes with `valid_json=false` and an omitted/null `parsed` value. A worker-loop failure marks readiness false and settles outstanding requests with a structured `worker_stopped` error.
 

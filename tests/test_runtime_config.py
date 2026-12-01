@@ -18,9 +18,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_runtime_is_the_source_of_caps_and_candidate():
     config = load_runtime_config(ROOT / "configs/runtime-v1.yaml")
-    assert (config.max_prompt_tokens, config.max_output_tokens, config.max_input_characters) == (768, 64, 500)
+    assert (config.max_prompt_tokens, config.max_output_tokens, config.max_input_characters) == (768, 24, 500)
     assert config.prompt_candidate == "zero_shot"
-    assert config.constrained_decoding is False
+    assert config.constrained_decoding is True
 
 
 def test_request_schema_does_not_hardcode_64_token_limit():
@@ -56,7 +56,7 @@ def test_completion_and_versions_identify_prompt_parser_policy_and_environment()
     with TestClient(create_app(stream)) as client:
         versions = client.get("/v1/versions").json()
         assert versions["prompt_candidate"] == "zero_shot"
-        assert versions["max_prompt_tokens"] == 768 and versions["max_output_tokens"] == 64
+        assert versions["max_prompt_tokens"] == 768 and versions["max_output_tokens"] == 24
         for field in ("routing_system_sha256", "urgency_system_sha256", "parser_version", "policy_version", "attn_implementation", "torch_num_threads", "torch_version", "transformers_version"):
             assert versions[field]
         response = client.post("/v1/triage:stream", json={"request_id": "identity", "text": "ticket", "task": "routing", "max_output_tokens": 4})

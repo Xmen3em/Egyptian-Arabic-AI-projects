@@ -1,0 +1,474 @@
+{
+  "kind": "validation_not_frozen_test",
+  "constrained_decoding": true,
+  "reviewer_count": 1,
+  "reviewed_train": 20,
+  "reviewed_validation": 20,
+  "data_sha256": "f4913d6100ac414816f33f2750b3223362a4b7cb9fc221cc21365d0ba0999d72",
+  "manifest_sha256": "b280844a5531b466304bea01437be784e1232bb1bbe0a11d55f66291699ce7e7",
+  "prompt_config_sha256": "e1e5f87077f73c8a398be0fa02d5ed02c1cbea0307a25b97253ef4ed7d97b90c",
+  "model_manifest_sha256": "1bdfa2707988428b86ea913ac740dc36eb74ff6e63a9f7c19922c82c7ceb779e",
+  "routing_system_sha256": "ae6db714baaafd8dff58c3e2e61d62da4c2bdfea4b2dedca5b1dc31947b328bb",
+  "urgency_system_sha256": "3879e1c8c366129a9c1dcd486a9cdfa06d3452695315f4de898d16e897abbcaa",
+  "candidates": {
+    "zero_shot": {
+      "routing": {
+        "support": 20,
+        "valid_predictions": 20,
+        "macro_f1": {
+          "numerator": 2.2444444444444445,
+          "denominator": 5,
+          "value": 0.4488888888888889
+        },
+        "review_macro_f1": null,
+        "review_coverage": {
+          "numerator": 11,
+          "denominator": 20,
+          "value": 0.55
+        },
+        "review_recall": {
+          "numerator": 2,
+          "denominator": 4,
+          "value": 0.5
+        },
+        "review_precision": {
+          "numerator": 2,
+          "denominator": 11,
+          "value": 0.18181818181818182
+        },
+        "conditional_accuracy": {
+          "numerator": 8,
+          "denominator": 16,
+          "value": 0.5
+        },
+        "review_reason_accuracy": null,
+        "per_class": {
+          "BILLING": {
+            "precision": 0,
+            "recall": 0.0,
+            "f1": 0,
+            "support": 5
+          },
+          "DELIVERY": {
+            "precision": 0.2727272727272727,
+            "recall": 1.0,
+            "f1": 0.42857142857142855,
+            "support": 3
+          },
+          "RETURNS": {
+            "precision": 1.0,
+            "recall": 0.6666666666666666,
+            "f1": 0.8,
+            "support": 3
+          },
+          "PRODUCT": {
+            "precision": 1.0,
+            "recall": 0.4,
+            "f1": 0.5714285714285715,
+            "support": 5
+          },
+          "OTHER": {
+            "precision": 0.4,
+            "recall": 0.5,
+            "f1": 0.4444444444444445,
+            "support": 4
+          }
+        },
+        "per_script": {
+          "arabizi": {
+            "support": 4,
+            "macro_f1": {
+              "numerator": 1.6666666666666665,
+              "denominator": 5,
+              "value": 0.3333333333333333
+            },
+            "conditional_accuracy": {
+              "numerator": 2,
+              "denominator": 3,
+              "value": 0.6666666666666666
+            }
+          },
+          "code_switch": {
+            "support": 1,
+            "macro_f1": {
+              "numerator": 0,
+              "denominator": 5,
+              "value": 0.0
+            },
+            "conditional_accuracy": {
+              "numerator": 0,
+              "denominator": 1,
+              "value": 0.0
+            }
+          },
+          "egyptian_arabic": {
+            "support": 10,
+            "macro_f1": {
+              "numerator": 0.65,
+              "denominator": 5,
+              "value": 0.13
+            },
+            "conditional_accuracy": {
+              "numerator": 1,
+              "denominator": 7,
+              "value": 0.14285714285714285
+            }
+          },
+          "msa": {
+            "support": 5,
+            "macro_f1": {
+              "numerator": 4.0,
+              "denominator": 5,
+              "value": 0.8
+            },
+            "conditional_accuracy": {
+              "numerator": 5,
+              "denominator": 5,
+              "value": 1.0
+            }
+          }
+        }
+      },
+      "urgency": {
+        "support": 20,
+        "valid_predictions": 20,
+        "macro_f1": {
+          "numerator": 0.9914529914529914,
+          "denominator": 3,
+          "value": 0.33048433048433046
+        },
+        "review_macro_f1": null,
+        "review_coverage": {
+          "numerator": 0,
+          "denominator": 20,
+          "value": 0.0
+        },
+        "review_recall": {
+          "numerator": 0,
+          "denominator": 4,
+          "value": 0.0
+        },
+        "review_precision": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "conditional_accuracy": {
+          "numerator": 8,
+          "denominator": 16,
+          "value": 0.5
+        },
+        "review_reason_accuracy": null,
+        "per_class": {
+          "LOW": {
+            "precision": 0.6666666666666666,
+            "recall": 0.9090909090909091,
+            "f1": 0.7692307692307692,
+            "support": 11
+          },
+          "NORMAL": {
+            "precision": 0,
+            "recall": 0.0,
+            "f1": 0,
+            "support": 5
+          },
+          "HIGH": {
+            "precision": 0.2,
+            "recall": 0.25,
+            "f1": 0.22222222222222224,
+            "support": 4
+          }
+        },
+        "per_script": {
+          "arabizi": {
+            "support": 4,
+            "macro_f1": {
+              "numerator": 0.8571428571428571,
+              "denominator": 3,
+              "value": 0.2857142857142857
+            },
+            "conditional_accuracy": {
+              "numerator": 2,
+              "denominator": 3,
+              "value": 0.6666666666666666
+            }
+          },
+          "code_switch": {
+            "support": 1,
+            "macro_f1": {
+              "numerator": 1.0,
+              "denominator": 3,
+              "value": 0.3333333333333333
+            },
+            "conditional_accuracy": {
+              "numerator": 1,
+              "denominator": 1,
+              "value": 1.0
+            }
+          },
+          "egyptian_arabic": {
+            "support": 10,
+            "macro_f1": {
+              "numerator": 0.6944444444444444,
+              "denominator": 3,
+              "value": 0.23148148148148148
+            },
+            "conditional_accuracy": {
+              "numerator": 1,
+              "denominator": 7,
+              "value": 0.14285714285714285
+            }
+          },
+          "msa": {
+            "support": 5,
+            "macro_f1": {
+              "numerator": 1.0,
+              "denominator": 3,
+              "value": 0.3333333333333333
+            },
+            "conditional_accuracy": {
+              "numerator": 4,
+              "denominator": 5,
+              "value": 0.8
+            }
+          }
+        },
+        "high_recall": {
+          "numerator": 1,
+          "denominator": 4,
+          "value": 0.25
+        }
+      }
+    },
+    "few_shot": {
+      "routing": {
+        "support": 20,
+        "valid_predictions": 20,
+        "macro_f1": {
+          "numerator": 2.233760683760684,
+          "denominator": 5,
+          "value": 0.44675213675213676
+        },
+        "review_macro_f1": null,
+        "review_coverage": {
+          "numerator": 12,
+          "denominator": 20,
+          "value": 0.6
+        },
+        "review_recall": {
+          "numerator": 3,
+          "denominator": 4,
+          "value": 0.75
+        },
+        "review_precision": {
+          "numerator": 3,
+          "denominator": 12,
+          "value": 0.25
+        },
+        "conditional_accuracy": {
+          "numerator": 7,
+          "denominator": 16,
+          "value": 0.4375
+        },
+        "review_reason_accuracy": null,
+        "per_class": {
+          "BILLING": {
+            "precision": 0,
+            "recall": 0.0,
+            "f1": 0,
+            "support": 5
+          },
+          "DELIVERY": {
+            "precision": 0.6,
+            "recall": 1.0,
+            "f1": 0.7499999999999999,
+            "support": 3
+          },
+          "RETURNS": {
+            "precision": 1.0,
+            "recall": 0.6666666666666666,
+            "f1": 0.8,
+            "support": 3
+          },
+          "PRODUCT": {
+            "precision": 0.25,
+            "recall": 0.2,
+            "f1": 0.22222222222222224,
+            "support": 5
+          },
+          "OTHER": {
+            "precision": 0.3333333333333333,
+            "recall": 0.75,
+            "f1": 0.46153846153846156,
+            "support": 4
+          }
+        },
+        "per_script": {
+          "arabizi": {
+            "support": 4,
+            "macro_f1": {
+              "numerator": 2.6666666666666665,
+              "denominator": 5,
+              "value": 0.5333333333333333
+            },
+            "conditional_accuracy": {
+              "numerator": 2,
+              "denominator": 3,
+              "value": 0.6666666666666666
+            }
+          },
+          "code_switch": {
+            "support": 1,
+            "macro_f1": {
+              "numerator": 0,
+              "denominator": 5,
+              "value": 0.0
+            },
+            "conditional_accuracy": {
+              "numerator": 0,
+              "denominator": 1,
+              "value": 0.0
+            }
+          },
+          "egyptian_arabic": {
+            "support": 10,
+            "macro_f1": {
+              "numerator": 0.9523809523809523,
+              "denominator": 5,
+              "value": 0.19047619047619047
+            },
+            "conditional_accuracy": {
+              "numerator": 1,
+              "denominator": 7,
+              "value": 0.14285714285714285
+            }
+          },
+          "msa": {
+            "support": 5,
+            "macro_f1": {
+              "numerator": 3.333333333333333,
+              "denominator": 5,
+              "value": 0.6666666666666666
+            },
+            "conditional_accuracy": {
+              "numerator": 4,
+              "denominator": 5,
+              "value": 0.8
+            }
+          }
+        }
+      },
+      "urgency": {
+        "support": 20,
+        "valid_predictions": 20,
+        "macro_f1": {
+          "numerator": 0.7333333333333334,
+          "denominator": 3,
+          "value": 0.24444444444444446
+        },
+        "review_macro_f1": null,
+        "review_coverage": {
+          "numerator": 0,
+          "denominator": 20,
+          "value": 0.0
+        },
+        "review_recall": {
+          "numerator": 0,
+          "denominator": 4,
+          "value": 0.0
+        },
+        "review_precision": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null
+        },
+        "conditional_accuracy": {
+          "numerator": 9,
+          "denominator": 16,
+          "value": 0.5625
+        },
+        "review_reason_accuracy": null,
+        "per_class": {
+          "LOW": {
+            "precision": 0.5789473684210527,
+            "recall": 1.0,
+            "f1": 0.7333333333333334,
+            "support": 11
+          },
+          "NORMAL": {
+            "precision": 0,
+            "recall": 0.0,
+            "f1": 0,
+            "support": 5
+          },
+          "HIGH": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0,
+            "support": 4
+          }
+        },
+        "per_script": {
+          "arabizi": {
+            "support": 4,
+            "macro_f1": {
+              "numerator": 0.8571428571428571,
+              "denominator": 3,
+              "value": 0.2857142857142857
+            },
+            "conditional_accuracy": {
+              "numerator": 2,
+              "denominator": 3,
+              "value": 0.6666666666666666
+            }
+          },
+          "code_switch": {
+            "support": 1,
+            "macro_f1": {
+              "numerator": 1.0,
+              "denominator": 3,
+              "value": 0.3333333333333333
+            },
+            "conditional_accuracy": {
+              "numerator": 1,
+              "denominator": 1,
+              "value": 1.0
+            }
+          },
+          "egyptian_arabic": {
+            "support": 10,
+            "macro_f1": {
+              "numerator": 0.5,
+              "denominator": 3,
+              "value": 0.16666666666666666
+            },
+            "conditional_accuracy": {
+              "numerator": 2,
+              "denominator": 7,
+              "value": 0.2857142857142857
+            }
+          },
+          "msa": {
+            "support": 5,
+            "macro_f1": {
+              "numerator": 0.888888888888889,
+              "denominator": 3,
+              "value": 0.29629629629629634
+            },
+            "conditional_accuracy": {
+              "numerator": 4,
+              "denominator": 5,
+              "value": 0.8
+            }
+          }
+        },
+        "high_recall": {
+          "numerator": 0,
+          "denominator": 4,
+          "value": 0.0
+        }
+      }
+    }
+  },
+  "note": "One fixed validation comparison; no frozen-test claims or iterative prompt selection."
+}

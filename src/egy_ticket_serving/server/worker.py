@@ -82,7 +82,7 @@ def tokenize_request(tokenizer, request: TriageRequest, max_prompt_tokens: int):
 class GenerationWorker:
     def __init__(self, model, tokenizer, queue_capacity=32, max_prompt_tokens=768,
                  max_input_characters=500, max_output_tokens=64, prompt_candidate="zero_shot",
-                 demonstrations=(), runtime=None):
+                 demonstrations=(), runtime=None, trie_factory=None):
         self.model = model
         self.tokenizer = tokenizer
         self.max_prompt_tokens = max_prompt_tokens
@@ -91,6 +91,11 @@ class GenerationWorker:
         self.prompt_candidate = prompt_candidate
         self.demonstrations = tuple(demonstrations)
         self.runtime = runtime
+        self.constraints = {}
+        if runtime is not None and runtime.constrained_decoding:
+            from egy_ticket_serving.engine.constraints import CanonicalOutputTrie
+            factory = trie_factory or CanonicalOutputTrie
+            self.constraints = {task: factory(tokenizer, task) for task in ("routing", "urgency")}
         self._pending = queue.Queue(maxsize=queue_capacity)
         self._requests = {}
         self._lock = threading.RLock()
@@ -270,6 +275,10 @@ class GenerationWorker:
             self.model, state.input_ids, state.attention_mask,
             DecodeConfig(max_new_tokens=state.request.max_output_tokens),
             on_token=emit_token, should_cancel=state.cancelled.is_set,
+            logits_processor=(
+                self.constraints[state.request.task].processor(state.input_ids.shape[1])
+                if state.request.task in self.constraints else None
+            ),
         )
         if trace.stop_reason == "cancelled" or state.cancelled.is_set():
             return

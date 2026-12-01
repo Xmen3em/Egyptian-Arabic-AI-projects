@@ -15,14 +15,16 @@ ROUTING_SYSTEM = """You classify a customer ticket for an Egyptian e-commerce su
 Return only one JSON object with exactly these keys: route, needs_review, review_reason.
 route must be one of BILLING, DELIVERY, RETURNS, PRODUCT, OTHER.
 Use needs_review=true when the message is ambiguous, has conflicting intents, lacks essential information, is outside policy, or describes a safety hazard. Otherwise false.
-review_reason is one of empty string, multiple_intents, insufficient_information, outside_policy, safety_hazard.
+review_reason must be the empty JSON string "" when needs_review is false, and exactly one of multiple_intents, insufficient_information, outside_policy, safety_hazard otherwise.
+Example output: {"route":"BILLING","needs_review":false,"review_reason":""}
 Do not infer facts not stated by the customer. Do not add explanations or Markdown."""
 URGENCY_SYSTEM = """You assign urgency to a customer ticket for an Egyptian e-commerce support team.
 Return only one JSON object with exactly these keys: urgency, needs_review, review_reason.
 urgency must be LOW, NORMAL, or HIGH.
 HIGH applies to duplicate or unrecognized charges, payment taken but order not recorded, or immediate product safety hazard. NORMAL applies to service failures such as late delivery or wrong/damaged items. LOW applies to routine questions and feedback.
 Use needs_review=true for ambiguity, multiple intents, insufficient information, outside policy, or safety hazard. Otherwise false.
-review_reason is one of empty string, multiple_intents, insufficient_information, outside_policy, safety_hazard.
+review_reason must be the empty JSON string "" when needs_review is false, and exactly one of multiple_intents, insufficient_information, outside_policy, safety_hazard otherwise.
+Example output: {"urgency":"NORMAL","needs_review":false,"review_reason":""}
 Anger alone does not increase urgency. Do not add explanations or Markdown."""
 ROUTING_SYSTEM_SHA256 = sha256(ROUTING_SYSTEM.encode("utf-8")).hexdigest()
 URGENCY_SYSTEM_SHA256 = sha256(URGENCY_SYSTEM.encode("utf-8")).hexdigest()

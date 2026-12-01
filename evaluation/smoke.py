@@ -76,11 +76,16 @@ def run_smoke(model, tokenizer, cases: list[SmokeCase], config: dict, output_pat
                 if inputs["input_ids"].shape[1] > config["max_prompt_tokens"]:
                     raise ValueError("prompt exceeds max_prompt_tokens")
                 torch.manual_seed(config["seed"])
+                processors = None
+                if config.get("constrained_decoding"):
+                    from egy_ticket_serving.engine.constraints import CanonicalOutputTrie
+                    processors = [CanonicalOutputTrie(tokenizer, case.task).processor(inputs["input_ids"].shape[1])]
                 with torch.inference_mode():
                     generated = model.generate(
                         **inputs, max_new_tokens=config["max_new_tokens"], do_sample=False,
                         temperature=None, top_p=None, top_k=None, repetition_penalty=1.0,
                         eos_token_id=[151645, 151643], pad_token_id=151643,
+                        logits_processor=processors,
                     )
                 new_ids = generated[0][inputs["input_ids"].shape[1]:]
                 new_tokens = len(new_ids)
@@ -95,6 +100,7 @@ def run_smoke(model, tokenizer, cases: list[SmokeCase], config: dict, output_pat
                 "latency_seconds": round(time.perf_counter() - started, 4),
                 "model_revision": config["revision"], "seed": config["seed"],
                 "kind": "smoke_not_benchmark", "parser_version": "review-reason-v2",
+                "constrained_decoding": config.get("constrained_decoding", False),
                 "environment_sha256": config["environment_sha256"],
                 "model_manifest_sha256": config["model_manifest_sha256"],
                 "smoke_prompts_sha256": config["smoke_prompts_sha256"],
@@ -115,8 +121,12 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--constrained", action="store_true")
     args = parser.parse_args()
     config = yaml.safe_load(args.config.read_text(encoding="utf-8"))
+    if args.constrained:
+        config["constrained_decoding"] = True
+        config["max_new_tokens"] = 24
     if config.get("do_sample") is not False or config.get("eos_token_id") != [151645, 151643]:
         raise ValueError("smoke requires pinned greedy decoding and both Qwen EOS IDs")
     manifest_path = args.config.parent / "model-manifest.json"

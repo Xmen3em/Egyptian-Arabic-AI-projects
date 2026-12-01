@@ -77,7 +77,6 @@ def test_runtime_loader_verifies_weights_with_validated_config(monkeypatch):
             return self
 
     monkeypatch.setattr(app_module, "verify_pinned_files", verify_files)
-    monkeypatch.setattr(app_module.AutoTokenizer, "from_pretrained", lambda *args, **kwargs: WorkerTokenizer())
     monkeypatch.setattr(app_module.AutoModelForCausalLM, "from_pretrained", lambda *args, **kwargs: LoadedModel())
     stream = load_runtime_worker(Path("configs/runtime-v1.yaml"))
     assert verified_config is not None

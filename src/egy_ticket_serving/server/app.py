@@ -12,6 +12,7 @@ import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer, __version__ as transformers_version
 
 from egy_ticket_serving.contracts.api import AdmissionError, TriageRequest, encode_sse
+from egy_ticket_serving.engine.constraints import CanonicalOutputTrie
 from egy_ticket_serving.prompts import (
     PARSER_VERSION, ROUTING_SYSTEM_SHA256, URGENCY_SYSTEM_SHA256,
 )
@@ -124,7 +125,7 @@ def load_runtime_worker(runtime_path: Path, prompts_path: Path | None = None) ->
     return GenerationWorker(
         model, tokenizer, runtime.queue_capacity, runtime.max_prompt_tokens,
         runtime.max_input_characters, runtime.max_output_tokens, runtime.prompt_candidate,
-        demonstrations, runtime,
+        demonstrations, runtime, CanonicalOutputTrie,
     )
 
 

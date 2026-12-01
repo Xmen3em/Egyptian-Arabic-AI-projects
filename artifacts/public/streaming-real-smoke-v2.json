@@ -1,0 +1,140 @@
+{
+  "kind": "local_real_model_sse_smoke_not_benchmark",
+  "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "input_sha256": "547b4f05cbe2b2dc38cb3d025e12673e0f6f1be059f17be4d844a899f6f93687",
+  "health": {
+    "status": "ok"
+  },
+  "readiness": {
+    "ready": true,
+    "active_slots": 1
+  },
+  "request": {
+    "request_id": "real_smoke",
+    "task": "routing",
+    "adapter_id": "base",
+    "max_output_tokens": 8,
+    "policy_version": "1.0.0"
+  },
+  "events": [
+    {
+      "event": "accepted",
+      "data": {
+        "event": "accepted",
+        "request_id": "real_smoke"
+      }
+    },
+    {
+      "event": "prefill_started",
+      "data": {
+        "event": "prefill_started",
+        "request_id": "real_smoke",
+        "queue_seconds": 0.0004168000305071473
+      }
+    },
+    {
+      "event": "token",
+      "data": {
+        "event": "token",
+        "request_id": "real_smoke",
+        "sequence": 0,
+        "token_id": 4913,
+        "text": "{\""
+      }
+    },
+    {
+      "event": "token",
+      "data": {
+        "event": "token",
+        "request_id": "real_smoke",
+        "sequence": 1,
+        "token_id": 8966,
+        "text": "route"
+      }
+    },
+    {
+      "event": "token",
+      "data": {
+        "event": "token",
+        "request_id": "real_smoke",
+        "sequence": 2,
+        "token_id": 3252,
+        "text": "\":\""
+      }
+    },
+    {
+      "event": "token",
+      "data": {
+        "event": "token",
+        "request_id": "real_smoke",
+        "sequence": 3,
+        "token_id": 30267,
+        "text": "OTHER"
+      }
+    },
+    {
+      "event": "token",
+      "data": {
+        "event": "token",
+        "request_id": "real_smoke",
+        "sequence": 4,
+        "token_id": 2198,
+        "text": "\",\""
+      }
+    },
+    {
+      "event": "token",
+      "data": {
+        "event": "token",
+        "request_id": "real_smoke",
+        "sequence": 5,
+        "token_id": 55245,
+        "text": "needs"
+      }
+    },
+    {
+      "event": "token",
+      "data": {
+        "event": "token",
+        "request_id": "real_smoke",
+        "sequence": 6,
+        "token_id": 38661,
+        "text": "_review"
+      }
+    },
+    {
+      "event": "token",
+      "data": {
+        "event": "token",
+        "request_id": "real_smoke",
+        "sequence": 7,
+        "token_id": 788,
+        "text": "\":"
+      }
+    },
+    {
+      "event": "completed",
+      "data": {
+        "event": "completed",
+        "request_id": "real_smoke",
+        "raw_text": "{\"route\":\"OTHER\",\"needs_review\":",
+        "valid_json": false,
+        "generated_tokens": 8,
+        "stop_reason": "max_new_tokens",
+        "queue_seconds": 0.00041229999624192715,
+        "prefill_seconds": 1.3415782999945804,
+        "ttft_seconds": 1.34160210005939,
+        "total_seconds": 3.2731590000912547,
+        "prompt_candidate": "zero_shot",
+        "prompt_sha256": "ae6db714baaafd8dff58c3e2e61d62da4c2bdfea4b2dedca5b1dc31947b328bb",
+        "parser_version": "review-reason-v2",
+        "policy_version": "1.0.0"
+      }
+    }
+  ],
+  "notes": [
+    "Original synthetic development ticket; no frozen-test input.",
+    "Eight-token cap intentionally yields incomplete JSON; completed is not transport error.",
+    "Single real local FastAPI TestClient run; not a benchmark or quality claim."
+  ]
+}

@@ -40,6 +40,7 @@ def decode_cached(
     model, input_ids: torch.Tensor, attention_mask: torch.Tensor, config: DecodeConfig,
     on_token: Callable[[TokenStep], None] | None = None,
     should_cancel: Callable[[], bool] | None = None,
+    logits_processor: Callable | None = None,
 ) -> DecodeTrace:
     if input_ids.shape[0] != 1:
         raise ValueError("P2 cached decoder accepts one request at a time")
@@ -67,6 +68,9 @@ def decode_cached(
                 logits = _next_token(model, state, tokens[-1])
                 forward_count += 1
                 elapsed_seconds = time.perf_counter() - started
+            if logits_processor is not None:
+                current_ids = torch.cat([input_ids, torch.tensor([tokens], dtype=input_ids.dtype)], dim=1)
+                logits = logits_processor(current_ids, logits)
             next_token = int(logits[0].argmax(dim=-1).item())
             if next_token in config.eos_token_ids:
                 stop_reason = "eos"
