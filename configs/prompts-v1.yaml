@@ -9,6 +9,8 @@ seed: 42
 max_input_characters: 500
 max_prompt_tokens: 768
 max_new_tokens: 96
+attn_implementation: eager
+torch_num_threads: 1
 routing_system_sha256: ae6db714baaafd8dff58c3e2e61d62da4c2bdfea4b2dedca5b1dc31947b328bb
 urgency_system_sha256: 3879e1c8c366129a9c1dcd486a9cdfa06d3452695315f4de898d16e897abbcaa
 demonstration_ids:

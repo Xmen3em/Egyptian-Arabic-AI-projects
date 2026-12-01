@@ -84,8 +84,8 @@ def test_real_small_qwen_padded_and_isolated_decoders_match():
     isolated_ids = torch.tensor([[11, 12]])
     isolated_mask = torch.ones_like(isolated_ids)
     for decoder in (decode_cached, decode_full_context):
-        padded = decoder(model, padded_ids, padded_mask, DecodeConfig(max_new_tokens=2, pad_token_id=3))
-        isolated = decoder(model, isolated_ids, isolated_mask, DecodeConfig(max_new_tokens=2, pad_token_id=3))
+        padded = decoder(model, padded_ids, padded_mask, DecodeConfig(max_new_tokens=2, pad_token_id=3), **({"collect_logits": True} if decoder is decode_cached else {}))
+        isolated = decoder(model, isolated_ids, isolated_mask, DecodeConfig(max_new_tokens=2, pad_token_id=3), **({"collect_logits": True} if decoder is decode_cached else {}))
         assert padded.token_ids == isolated.token_ids
         assert torch.allclose(padded.steps[0].logits, isolated.steps[0].logits, atol=1e-5, rtol=1e-5)
 
@@ -131,7 +131,7 @@ def test_streaming_callback_receives_visible_tokens_in_order():
     emitted = []
     trace = decode_cached(
         model, torch.tensor([[11, 12]]), torch.tensor([[1, 1]]),
-        DecodeConfig(max_new_tokens=4), on_token=lambda step: emitted.append(step.token_id),
+        DecodeConfig(max_new_tokens=4), on_token=lambda step: emitted.append(step.token_id), collect_logits=True,
     )
     assert trace.token_ids == [20, 21]
     assert emitted == [20, 21]

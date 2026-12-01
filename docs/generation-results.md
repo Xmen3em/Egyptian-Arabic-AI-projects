@@ -29,13 +29,17 @@ From the repository root with the two hash-locked environments installed:
 .venv\Scripts\python -m evaluation.check_generation_parity --config configs/generation-parity-v1.yaml --output artifacts/public/generation-parity-v4.json
 ```
 
-The runner requires the existing local model snapshot at the pinned revision. It uses `local_files_only=True`, `trust_remote_code=False`, FP32 CPU, eager attention, and `do_sample=False`. It verifies the model/tokenizer files, including `model.safetensors`, against `configs/model-manifest.json`, checks the P0 system-prompt hashes and loaded chat template, and compares the current Python and model-package versions to `artifacts/public/environment.json`.
+The runner requires the existing local model snapshot at the pinned revision. It uses `local_files_only=True`, `trust_remote_code=False`, FP32 CPU, eager attention, and `do_sample=False`. It verifies the model/tokenizer files, including `model.safetensors`, against `configs/model-manifest.json`, checks the current system-prompt hashes and loaded chat template, and compares the current Python/model-package versions and thread settings to `artifacts/public/environment-v1.json`.
 
 The report is written before the strict result gate runs. The gate rejects model errors, sequence mismatches, logit-tolerance failures, missing EOS evidence, missing positive left-padding evidence, and failed padded/isolated parity. Failed reports therefore remain inspectable instead of being replaced by a successful-looking command exit.
 
 `configs/prompts-v1.yaml` contains the P1 few-shot candidate and its 768-token cap. The parity runner validates that file's identity; the current parity configuration uses the same 768-token cap, while its fixtures retain their original zero-shot selection.
 
-## Actual parity result
+## Current v5 parity result
+
+`.venv/Scripts/python -m evaluation.check_generation_parity --config configs/generation-parity-v1.yaml --output artifacts/public/generation-parity-v5.json` → **cases=6 parity=6**, no model errors; EOS and padded/isolated checks passed. This run pins eager attention and one Torch thread, uses `environment-v1.json`, and requests logit collection explicitly. The following v4 table remains historical and was not regenerated.
+
+## Actual v4 parity result (preserved)
 
 [Raw report](../artifacts/public/generation-parity-v4.json):
 
@@ -48,6 +52,19 @@ The report is written before the strict result gate runs. The gate rejects model
 - No model errors occurred in this run.
 
 This verifies only these six short pinned-model cases plus the synthetic boundary tests. It does not establish parity for every prompt, backend, padding layout, or generation length.
+
+## Request timing contract (current)
+
+All four request-event clocks use `time.perf_counter()` wall time:
+
+- `queue_seconds`: `started_at - accepted_at`, identical at `prefill_started` and `completed`.
+- `prefill_seconds`: only the actual prompt-forward model call. Input validation, `DynamicCache` construction, position-ID construction, and output/cache extraction are excluded.
+- `ttft_seconds`: first visible token event time minus `accepted_at`; it includes queueing. Zero visible tokens (for example immediate EOS) produce null.
+- `total_seconds`: terminal-event creation time minus `accepted_at`; it includes queueing and generation overhead, not just decoding.
+
+`DecodeTrace.ttft_seconds`, `TokenStep.elapsed_seconds`, and `DecodeTrace.total_decode_seconds` remain **decode-relative** for parity/cache-mechanics comparisons. They are not the request SSE clocks. `decode_cached` defaults `collect_logits=False`; only the parity runner explicitly collects CPU logit copies.
+
+The current runtime/prompt configuration pins `attn_implementation=eager` and `torch_num_threads=1` and applies both in every model entry point. Preserved v1 smoke/prompt baselines used the library-default attention and were not regenerated. New parity uses `environment-v1.json`; the original `environment.json` is preserved.
 
 ## Observational timing
 

@@ -9,16 +9,19 @@ from egy_ticket_serving.engine.cache import CacheState, new_cache
 from egy_ticket_serving.engine.generation import DecodeConfig, DecodeTrace, TokenStep, validate_inputs
 
 
-def prefill(model, input_ids: torch.Tensor, attention_mask: torch.Tensor) -> CacheState:
+def prefill(model, input_ids: torch.Tensor, attention_mask: torch.Tensor, with_timing: bool = False):
     validate_inputs(input_ids, attention_mask)
     cache = new_cache(model)
     position_ids = (attention_mask.long().cumsum(-1) - 1).clamp_min(0)
     with torch.inference_mode():
+        forward_started = time.perf_counter()
         outputs = model(
             input_ids=input_ids, attention_mask=attention_mask,
             position_ids=position_ids, cache=cache, use_cache=True, logits_to_keep=1,
         )
-    return CacheState(outputs.cache, attention_mask, attention_mask.sum(dim=-1) - 1, outputs.logits[:, -1])
+        prefill_seconds = time.perf_counter() - forward_started
+    state = CacheState(outputs.cache, attention_mask, attention_mask.sum(dim=-1) - 1, outputs.logits[:, -1])
+    return (state, prefill_seconds) if with_timing else state
 
 
 def _next_token(model, state: CacheState, token_id: int) -> torch.Tensor:
@@ -41,6 +44,7 @@ def decode_cached(
     on_token: Callable[[TokenStep], None] | None = None,
     should_cancel: Callable[[], bool] | None = None,
     logits_processor: Callable | None = None,
+    collect_logits: bool = False,
 ) -> DecodeTrace:
     if input_ids.shape[0] != 1:
         raise ValueError("P2 cached decoder accepts one request at a time")
@@ -53,8 +57,7 @@ def decode_cached(
     forward_count = 1
     ttft_seconds = None
     with torch.inference_mode():
-        state = prefill(model, input_ids, attention_mask)
-        prefill_seconds = time.perf_counter() - decode_started
+        state, prefill_seconds = prefill(model, input_ids, attention_mask, with_timing=True)
         for sequence in range(config.max_new_tokens):
             if should_cancel is not None and should_cancel():
                 stop_reason = "cancelled"
@@ -79,7 +82,7 @@ def decode_cached(
             steps.append(TokenStep(
                 token_id=next_token, sequence=sequence,
                 elapsed_seconds=elapsed_seconds,
-                logits=logits[0].detach().cpu().clone(),
+                logits=logits[0].detach().cpu().clone() if collect_logits else None,
             ))
             if on_token is not None:
                 on_token(steps[-1])

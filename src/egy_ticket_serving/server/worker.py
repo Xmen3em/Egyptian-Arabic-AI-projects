@@ -28,6 +28,7 @@ class RequestState:
     cancelled: threading.Event = field(default_factory=threading.Event)
     accepted_at: float = field(default_factory=time.perf_counter)
     started_at: float | None = None
+    first_token_at: float | None = None
     terminal: bool = False
     cleaned_at: float | None = None
     response: StreamEvent | None = None
@@ -256,11 +257,13 @@ class GenerationWorker:
         request_id = state.request.request_id
         self._emit(state, StreamEvent(
             event="prefill_started", request_id=request_id,
-            queue_seconds=time.perf_counter() - state.accepted_at,
+            queue_seconds=state.started_at - state.accepted_at,
         ))
         text_decoder = TokenTextDecoder(self.tokenizer)
 
         def emit_text(token_id: int, sequence: int, text: str):
+            if state.first_token_at is None:
+                state.first_token_at = time.perf_counter()
             self._emit(state, StreamEvent(
                 event="token", request_id=request_id, token_id=token_id,
                 text=text, sequence=sequence,
@@ -296,8 +299,9 @@ class GenerationWorker:
             event="completed", request_id=request_id, raw_text=raw_text,
             parsed=parsed, valid_json=valid_json, generated_tokens=len(trace.token_ids),
             stop_reason=trace.stop_reason, queue_seconds=state.started_at - state.accepted_at,
-            prefill_seconds=trace.prefill_seconds, ttft_seconds=trace.ttft_seconds,
-            total_seconds=trace.total_decode_seconds,
+            prefill_seconds=trace.prefill_seconds,
+            ttft_seconds=(state.first_token_at - state.accepted_at) if state.first_token_at is not None else None,
+            total_seconds=time.perf_counter() - state.accepted_at,
             prompt_candidate=self.prompt_candidate, prompt_sha256=system_sha256(state.request.task),
             parser_version=PARSER_VERSION, policy_version=state.request.policy_version,
         )

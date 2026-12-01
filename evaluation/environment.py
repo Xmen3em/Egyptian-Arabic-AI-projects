@@ -12,7 +12,18 @@ import yaml
 PACKAGES = ("torch", "transformers", "huggingface_hub", "safetensors", "accelerate")
 
 
-def collect_environment() -> dict:
+def collect_environment(runtime_path: Path | None = None, prompts_path: Path | None = None) -> dict:
+    import torch
+    execution = {}
+    if runtime_path is not None:
+        runtime = yaml.safe_load(runtime_path.read_text(encoding="utf-8"))
+        torch.set_num_threads(runtime["torch_num_threads"])
+        execution = {"attn_implementation": runtime["attn_implementation"], "torch_num_threads": torch.get_num_threads()}
+    if prompts_path is not None:
+        prompts = yaml.safe_load(prompts_path.read_text(encoding="utf-8"))
+        if execution and (execution["attn_implementation"], execution["torch_num_threads"]) != (prompts["attn_implementation"], prompts["torch_num_threads"]):
+            raise ValueError("runtime and prompt execution environments differ")
+
     packages = {}
     for package in PACKAGES:
         try:
@@ -44,6 +55,7 @@ def collect_environment() -> dict:
             memory_gb = round(status.total_physical / (1024**3), 2)
     return {
         "python": platform.python_version(),
+        **execution,
         "os": platform.platform(),
         "cpu": platform.processor() or "unknown",
         "architecture": platform.machine(),
@@ -77,9 +89,11 @@ def load_model_candidate(path: Path) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--runtime-config", type=Path)
+    parser.add_argument("--prompt-config", type=Path)
     args = parser.parse_args()
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(collect_environment(), indent=2) + "\n", encoding="utf-8")
+    args.output.write_text(json.dumps(collect_environment(args.runtime_config, args.prompt_config), indent=2) + "\n", encoding="utf-8")
     print(f"environment written: {args.output}")
 
 

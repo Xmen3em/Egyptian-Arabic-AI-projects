@@ -146,7 +146,7 @@ def compare_generation_paths(
             full = decode_full_context(model, input_ids, attention_mask, config)
         cached_started = time.perf_counter()
         with trace_model_calls(model) as cached_shapes:
-            cached = decode_cached(model, input_ids, attention_mask, config)
+            cached = decode_cached(model, input_ids, attention_mask, config, collect_logits=True)
         cached_seconds = time.perf_counter() - cached_started
         generate_started = time.perf_counter()
         with trace_model_calls(model) as generate_shapes:
@@ -217,6 +217,12 @@ def validate_environment(environment: dict) -> None:
             raise ValueError(f"{package} does not match the environment snapshot")
     if environment["device"] != "cpu" or environment["dtype"] != "float32":
         raise ValueError("environment must describe CPU FP32")
+    if environment.get("torch_num_threads") is not None:
+        import torch
+        if environment["torch_num_threads"] != torch.get_num_threads():
+            raise ValueError("torch_num_threads does not match the environment snapshot")
+        if environment["attn_implementation"] != "eager":
+            raise ValueError("environment must pin eager attention")
 
 
 def build_generation_report(
@@ -224,6 +230,7 @@ def build_generation_report(
 ) -> dict:
     manifest = preflight_smoke(config.model_dump(), manifest_path)
     prompt_config = load_prompt_config(root / "configs" / "prompts-v1.yaml")
+    torch.set_num_threads(prompt_config.torch_num_threads)
     validate_prompt_identity(prompt_config)
     tokenizer = AutoTokenizer.from_pretrained(
         config.model_id, revision=config.revision, trust_remote_code=False,
@@ -231,7 +238,7 @@ def build_generation_report(
     )
     if not tokenizer.chat_template:
         raise ValueError("pinned tokenizer has no chat template")
-    environment_path = root / "artifacts" / "public" / "environment.json"
+    environment_path = root / "artifacts" / "public" / "environment-v1.json"
     environment = json.loads(environment_path.read_text(encoding="utf-8"))
     validate_environment(environment)
     return {
@@ -255,6 +262,7 @@ def build_generation_report(
         "platform": platform.platform(),
         "device": config.device, "dtype": config.dtype,
         "attn_implementation": config.attn_implementation,
+        "torch_num_threads": torch.get_num_threads(),
         "seed": config.seed,
         "decode_config": DecodeConfig(
             max_new_tokens=config.max_new_tokens,
@@ -283,6 +291,8 @@ def main() -> None:
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
+    prompt_settings = load_prompt_config(args.config.parent / "prompts-v1.yaml")
+    torch.set_num_threads(prompt_settings.torch_num_threads)
     config = GenerationParityConfig.model_validate(
         yaml.safe_load(args.config.read_text(encoding="utf-8"))
     )

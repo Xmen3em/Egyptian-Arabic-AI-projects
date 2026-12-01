@@ -7,5 +7,7 @@ active_slots: 1
 max_prompt_tokens: 768
 prompt_candidate: zero_shot
 constrained_decoding: true
+attn_implementation: eager
+torch_num_threads: 1
 prompt_logging: false
 initial_runtime_only: true

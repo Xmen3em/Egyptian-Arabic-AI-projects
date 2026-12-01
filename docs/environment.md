@@ -4,6 +4,8 @@
 
 Python 3.12 on the local Windows CPU, with `float32` inference. The local CUDA GPU is not assumed to work. The project uses a fresh `.venv`, not another project's environment.
 
+For new pre-P3 evidence, `configs/runtime-v1.yaml` and `configs/prompts-v1.yaml` both pin `attn_implementation=eager` and `torch_num_threads=1`; every model entry point applies the thread count. The new `artifacts/public/environment-v1.json` records these settings with the package snapshot. The original `environment.json` and historical baseline outputs remain preserved.
+
 ## Locks
 
 `requirements-dev.lock` contains lightweight test/schema dependencies. `requirements-model.lock` adds the pinned model stack and package hashes. Both are generated with pip-tools for Python 3.12 using `--allow-unsafe` to include the required hashed `setuptools` package; pip-tools otherwise comments it out and a fresh hash-enforcing install fails. The local editable project is installed separately with `--no-deps`, because an editable local directory has no distributable hash and should not appear as an absolute path in a lockfile.

@@ -104,6 +104,7 @@ def create_app(worker: GenerationWorker, runtime_path: Path | None = None, promp
 
 def load_runtime_worker(runtime_path: Path, prompts_path: Path | None = None) -> GenerationWorker:
     runtime = load_runtime_config(runtime_path)
+    torch.set_num_threads(runtime.torch_num_threads)
     root = runtime_path.parent
     prompt_config = preflight_model(
         {"model_id": MODEL_ID, "revision": MODEL_REVISION, "dtype": "float32", "device": "cpu", "do_sample": False, "eos_token_id": [151645, 151643]},
@@ -120,7 +121,7 @@ def load_runtime_worker(runtime_path: Path, prompts_path: Path | None = None) ->
     tokenizer = AutoTokenizer.from_pretrained(MODEL_ID, revision=MODEL_REVISION, trust_remote_code=False, local_files_only=True)
     model = AutoModelForCausalLM.from_pretrained(
         MODEL_ID, revision=MODEL_REVISION, dtype=torch.float32,
-        trust_remote_code=False, local_files_only=True, attn_implementation="eager",
+        trust_remote_code=False, local_files_only=True, attn_implementation=runtime.attn_implementation,
     ).to("cpu").eval()
     return GenerationWorker(
         model, tokenizer, runtime.queue_capacity, runtime.max_prompt_tokens,

@@ -46,6 +46,8 @@ class PromptConfig(BaseModel):
     max_input_characters: Literal[500]
     max_prompt_tokens: Literal[768]
     max_new_tokens: Literal[96]
+    attn_implementation: Literal["eager"]
+    torch_num_threads: int = Field(gt=0)
     routing_system_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     urgency_system_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     demonstration_ids: list[str]
@@ -129,6 +131,7 @@ def main() -> None:
     parser.add_argument("--manifest", type=Path, default=Path("artifacts/public/development-manifest-v1.json"))
     args = parser.parse_args()
     config = load_prompt_config(args.config)
+    torch.set_num_threads(config.torch_num_threads)
     root = Path("configs")
     manifest = preflight_smoke(config.model_dump(), root / "model-manifest.json")
     validate_prompt_identity(config)
@@ -147,6 +150,7 @@ def main() -> None:
         raise ValueError("pinned tokenizer has no chat template")
     model = AutoModelForCausalLM.from_pretrained(
         config.model_id, revision=config.revision, dtype=torch.float32, trust_remote_code=False,
+        attn_implementation=config.attn_implementation,
     ).to("cpu").eval()
     predictions_output = args.predictions.open("w", encoding="utf-8", newline="\n")
     results = {}

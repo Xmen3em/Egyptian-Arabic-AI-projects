@@ -36,6 +36,8 @@ class RuntimeConfig(BaseModel):
     max_prompt_tokens: int = Field(gt=0)
     prompt_candidate: Literal["zero_shot", "few_shot"] = "zero_shot"
     constrained_decoding: bool = False
+    attn_implementation: Literal["eager"] = "eager"
+    torch_num_threads: int = Field(gt=0, default=1)
     prompt_logging: Literal[False]
     initial_runtime_only: bool
 

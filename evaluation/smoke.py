@@ -124,6 +124,8 @@ def main() -> None:
     parser.add_argument("--constrained", action="store_true")
     args = parser.parse_args()
     config = yaml.safe_load(args.config.read_text(encoding="utf-8"))
+    prompt_runtime = yaml.safe_load((args.config.parent / "prompts-v1.yaml").read_text(encoding="utf-8"))
+    torch.set_num_threads(prompt_runtime["torch_num_threads"])
     if args.constrained:
         config["constrained_decoding"] = True
         config["max_new_tokens"] = 24
@@ -148,7 +150,7 @@ def main() -> None:
         raise ValueError("pinned tokenizer has no chat template")
     model = AutoModelForCausalLM.from_pretrained(
         config["model_id"], revision=config["revision"], dtype=torch.float32,
-        trust_remote_code=False,
+        trust_remote_code=False, attn_implementation=prompt_runtime["attn_implementation"],
     ).to("cpu").eval()
     records = run_smoke(model, tokenizer, cases, config, args.output)
 
