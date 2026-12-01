@@ -3,8 +3,8 @@
 import argparse
 from hashlib import sha256
 import json
-from statistics import median
 from contextlib import contextmanager
+from statistics import median
 from pathlib import Path
 import time
 from typing import Literal
@@ -17,9 +17,10 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 from evaluation.check_generation_parity import (
     GenerationParityConfig,
     build_generation_report,
+    compare_forward_logits,
     compare_generation_paths,
     tokenize_case,
-    validate_parity_records,
+    validate_one_case_parity,
 )
 from egy_ticket_serving.engine.cached import decode_cached
 from egy_ticket_serving.engine.generation import DecodeConfig, decode_full_context
@@ -52,19 +53,30 @@ def trace_model_calls(model):
 
     def traced_forward(*args, **kwargs):
         started = time.perf_counter()
+        model_outputs = None
+        model_error = None
         try:
-            return original_forward(*args, **kwargs)
+            model_outputs = original_forward(*args, **kwargs)
+            return model_outputs
+        except Exception as exc:
+            model_error = exc
+            raise
         finally:
-            input_ids = kwargs["input_ids"]
-            attention_mask = kwargs["attention_mask"]
-            forward_shapes.append({
+            position_ids = kwargs.get("position_ids")
+            call_record = {
                 "call_index": len(forward_shapes),
-                "input_shape": list(input_ids.shape),
-                "mask_shape": list(attention_mask.shape),
-                "position_ids": kwargs.get("position_ids").tolist() if kwargs.get("position_ids") is not None else None,
+                "input_shape": list(kwargs["input_ids"].shape),
+                "mask_shape": list(kwargs["attention_mask"].shape),
+                "position_ids": position_ids.tolist() if position_ids is not None else None,
                 "use_cache": kwargs["use_cache"],
                 "elapsed_seconds": time.perf_counter() - started,
-            })
+            }
+            if model_outputs is None:
+                call_record["error"] = f"{type(model_error).__name__}: {model_error}"
+            else:
+                call_record["error"] = None
+                call_record["_logits"] = model_outputs.logits[0, -1].detach().cpu().clone()
+            forward_shapes.append(call_record)
 
     setattr(model, attribute_name, traced_forward)
     try:
@@ -110,32 +122,50 @@ def compare_padded_mutation(model) -> dict:
 
     original_next_token = cached_module._next_token
     cached_module._next_token = physical_position_next_token
-    try:
-        with trace_model_calls(model) as forward_shapes:
-            padded = decode_cached(model, padded_ids, padded_mask, config)
-        with trace_model_calls(model) as isolated_shapes:
-            isolated = decode_cached(model, isolated_ids, isolated_mask, config)
-    finally:
-        cached_module._next_token = original_next_token
-    padded_positions = [call["position_ids"] for call in forward_shapes[1:]]
-    correct_positions = [[index + 2] for index in range(padded.forward_count - 1)]
-    return {
+    report = {
         "kind": "intentional_failed_cache_position_mutation",
         "mutation": "physical_mask_length",
-        "padded": {
-            "token_ids": padded.token_ids, "stop_reason": padded.stop_reason,
-            "forward_count": padded.forward_count, "forward_shapes": forward_shapes,
-        },
-        "isolated": {
-            "token_ids": isolated.token_ids, "stop_reason": isolated.stop_reason,
-            "forward_count": isolated.forward_count, "forward_shapes": isolated_shapes,
-        },
-        "padded_isolated_parity": (
-            padded.token_ids == isolated.token_ids and padded.stop_reason == isolated.stop_reason
-        ),
-        "position_invariant_holds": padded_positions == correct_positions,
-        "expected_correct_position_ids": correct_positions,
+        "padded": {"forward_shapes": [], "error": None},
+        "isolated": None,
+        "padded_isolated_parity": False,
+        "position_invariant_holds": None,
     }
+    try:
+        for path, input_ids, attention_mask in (
+            ("padded", padded_ids, padded_mask),
+            ("isolated", isolated_ids, isolated_mask),
+        ):
+            with trace_model_calls(model) as forward_shapes:
+                try:
+                    trace = decode_cached(model, input_ids, attention_mask, config)
+                except Exception as exc:
+                    report[path] = {
+                        "forward_shapes": public_forward_shapes(forward_shapes),
+                        "error": f"{type(exc).__name__}: {exc}",
+                    }
+                    break
+            report[path] = {
+                "token_ids": trace.token_ids, "stop_reason": trace.stop_reason,
+                "forward_count": trace.forward_count,
+                "forward_shapes": public_forward_shapes(forward_shapes), "error": None,
+            }
+        else:
+            padded, isolated = report["padded"], report["isolated"]
+            report["padded_isolated_parity"] = (
+                padded["token_ids"] == isolated["token_ids"]
+                and padded["stop_reason"] == isolated["stop_reason"]
+            )
+            report["expected_correct_position_ids"] = [
+                [index + 2] for index in range(padded["forward_count"] - 1)
+            ]
+            report["position_invariant_holds"] = [
+                call["position_ids"] for call in padded["forward_shapes"][1:]
+            ] == report["expected_correct_position_ids"]
+        if report["padded"]["error"] is not None:
+            report["position_invariant_holds"] = False
+    finally:
+        cached_module._next_token = original_next_token
+    return report
 
 
 def summarize_timing(pairs: list[dict]) -> dict:
@@ -146,6 +176,8 @@ def summarize_timing(pairs: list[dict]) -> dict:
         cached = pair["cached"]
         if full["token_ids"] != cached["token_ids"] or full["stop_reason"] != cached["stop_reason"]:
             raise ValueError("timing outputs differ")
+        if pair["compared_logit_steps"] == 0:
+            raise ValueError("timing forwards occurred without retained logits")
         if not pair["logits_within_tolerance"]:
             raise ValueError("timing logits differ")
         full_seconds.append(full["wall_seconds"])
@@ -154,7 +186,8 @@ def summarize_timing(pairs: list[dict]) -> dict:
     return {
         "median_full_seconds": median(full_seconds),
         "median_cached_seconds": median(cached_seconds),
-        "median_speedup": median(ratios),
+        "median_paired_wall_ratio": median(ratios),
+        "ratio_definition": "median(full_context_wall_seconds / cached_wall_seconds per matched pair)",
         "min_speedup": min(ratios),
         "max_speedup": max(ratios),
         "ratios": ratios,
@@ -200,24 +233,20 @@ def measure_decoder(model, decoder, decode_config, input_ids, attention_mask) ->
         "token_ids": trace.token_ids,
         "generated_tokens": len(trace.token_ids),
         "stop_reason": trace.stop_reason,
-        "_logits": [step.logits for step in trace.steps],
     }
 
 
+def public_forward_shapes(shapes):
+    return [{key: value for key, value in call.items() if key != "_logits"} for call in shapes]
+
+
 def compare_pair_logits(pair: dict, decode_config: DecodeConfig) -> None:
-    full_logits = pair["full_context"].pop("_logits")
-    cached_logits = pair["cached"].pop("_logits")
-    pair["max_logit_difference"] = max(
-        (float((first - second).abs().max()) for first, second in zip(
-            full_logits, cached_logits, strict=True,
-        )), default=0.0,
-    )
-    pair["logits_within_tolerance"] = all(
-        torch.allclose(
-            first, second, atol=decode_config.logits_atol, rtol=decode_config.logits_rtol,
-        )
-        for first, second in zip(full_logits, cached_logits, strict=True)
-    )
+    full_shapes = pair["full_context"]["forward_shapes"]
+    cached_shapes = pair["cached"]["forward_shapes"]
+    tolerance = {"atol": decode_config.logits_atol, "rtol": decode_config.logits_rtol}
+    pair.update(compare_forward_logits(full_shapes, cached_shapes, tolerance))
+    pair["full_context"]["forward_shapes"] = public_forward_shapes(full_shapes)
+    pair["cached"]["forward_shapes"] = public_forward_shapes(cached_shapes)
 
 
 def measure_timing(model, config: CacheExperimentConfig) -> dict:
@@ -254,6 +283,10 @@ def main() -> None:
     config = load_experiment_config(args.config)
     root = args.config.parent.parent
     report = build_generation_report(config, args.config, root / "configs" / "model-manifest.json", root)
+    report["timing_note"] = (
+        "Five alternating matched pairs per length after one warmup per path; "
+        "shape tracing included; not a production benchmark."
+    )
     tokenizer = AutoTokenizer.from_pretrained(
         config.model_id, revision=config.revision, trust_remote_code=False,
         local_files_only=True,
@@ -279,12 +312,11 @@ def main() -> None:
             "prompt_sha256": sha256(prompt.encode("utf-8")).hexdigest(),
         }]
     elif args.command == "mutation":
-        report = compare_padded_mutation(model)
+        report["kind"] = "intentional_failed_cache_position_mutation"
+        report.update(compare_padded_mutation(model))
     else:
-        report = measure_timing(model, config)
-        report["logit_tolerance"] = {
-            "atol": config.logits_atol, "rtol": config.logits_rtol,
-        }
+        report["kind"] = "local_cache_timing_not_benchmark"
+        report.update(measure_timing(model, config))
         report["fixture"] = {
             "kind": "synthetic_token_length_fixture_not_chat_prompt",
             "batch_size": 1,
@@ -296,13 +328,10 @@ def main() -> None:
         report["logit_tolerance"] = {
             "atol": config.logits_atol, "rtol": config.logits_rtol,
         }
-        report["logit_tolerance"] = {
-            "atol": config.logits_atol, "rtol": config.logits_rtol,
-        }
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"report written: {args.output}")
     if args.command == "parity":
-        validate_parity_records(report["records"])
+        validate_one_case_parity(report["records"][0])
     if args.command == "mutation" and report["position_invariant_holds"]:
         raise RuntimeError("intentional position mutation did not violate the position invariant")
 

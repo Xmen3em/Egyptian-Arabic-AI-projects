@@ -95,13 +95,23 @@ def test_p1_weak_quality_findings_and_p3_scope_remain_visible():
 
 def test_cache_mechanics_evidence_preserves_measured_ratios_and_mutation_failure():
     timing = json.loads((ROOT / "artifacts/public/cache-timing-v1.json").read_text(encoding="utf-8"))
-    assert len(timing["pairs"]) == 10
+    assert timing["model_revision"] == "7ae557604adf67be50417f59c2c2f167def9a775"
+    assert timing["config_sha256"] and timing["environment_sha256"]
+    assert timing["environment"]["packages"]["transformers"] == "5.24.1"
+    assert timing["decode_config"]["do_sample"] is False
+    assert timing["decode_config"]["eos_token_ids"] == [151645, 151643]
+    assert timing["repetitions"] == 5
     assert timing["warmups_per_path"] == 1
     assert all(pair["logits_within_tolerance"] for pair in timing["pairs"])
     assert all(pair["full_context"]["token_ids"] == pair["cached"]["token_ids"] for pair in timing["pairs"])
+    assert all(pair["compared_logit_steps"] > 0 for pair in timing["pairs"])
     results = document("cache-mechanics.md")
     for summary in timing["by_length"].values():
-        for key in ("median_full_seconds", "median_cached_seconds", "median_speedup", "min_speedup", "max_speedup"):
+        assert summary["pairs"] == 5
+        for key in (
+            "median_full_seconds", "median_cached_seconds", "median_paired_wall_ratio",
+            "min_speedup", "max_speedup",
+        ):
             assert f"{summary[key]:.3f}" in results
     mutation = json.loads((ROOT / "artifacts/public/cache-position-mutation-v1.json").read_text(encoding="utf-8"))
     assert mutation["position_invariant_holds"] is False
@@ -109,7 +119,7 @@ def test_cache_mechanics_evidence_preserves_measured_ratios_and_mutation_failure
     assert mutation["padded"]["token_ids"] != mutation["isolated"]["token_ids"]
     assert "[16, 11, 16]" in results and "[16, 11, 15]" in results
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "1.403x" in readme and "3.222x" in readme
+    assert "1.386x" in readme and "3.246x" in readme
     assert "cache-mechanics.md" in readme
 
 

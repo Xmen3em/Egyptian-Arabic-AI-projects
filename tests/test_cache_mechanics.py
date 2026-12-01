@@ -1,4 +1,6 @@
+import json
 from pathlib import Path
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -30,6 +32,16 @@ def tiny_model():
     )).eval()
 
 
+class FailedModel:
+    config = Qwen2Config(hidden_size=8, num_hidden_layers=1, num_attention_heads=1, num_key_value_heads=1)
+
+    def forward(self, **kwargs):
+        raise RuntimeError("controlled mutation failure")
+
+    def __call__(self, **kwargs):
+        return self.forward(**kwargs)
+
+
 def eos_model():
     class EosModel:
         config = Qwen2Config(
@@ -37,7 +49,7 @@ def eos_model():
             num_attention_heads=1, num_key_value_heads=1, vocab_size=151700,
         )
 
-        def __call__(self, input_ids, attention_mask, position_ids, use_cache, cache=None, logits_to_keep=1):
+        def forward(self, input_ids, attention_mask, position_ids, use_cache, cache=None, logits_to_keep=1):
             cache = cache or DynamicCache(config=self.config)
             cache.update(
                 torch.zeros((1, 1, input_ids.shape[1], 8)),
@@ -46,6 +58,9 @@ def eos_model():
             logits = torch.full((1, 1, 151700), -1000.0)
             logits[0, 0, 151645] = 1000.0
             return SimpleNamespace(logits=logits, cache=cache)
+
+        def __call__(self, *args, **kwargs):
+            return self.forward(*args, **kwargs)
 
     return EosModel()
 
@@ -110,6 +125,9 @@ def test_padded_mutation_violates_positions_even_if_tokens_tie():
     assert report["padded_isolated_parity"] is True
     assert report["mutation"] == "physical_mask_length"
     assert report["padded"]["forward_shapes"]
+    assert report["expected_correct_position_ids"] == [[2], [3]]
+    serialized = json.dumps(report)
+    assert "_logits" not in serialized
 
 
 @pytest.mark.parametrize("lengths", [(20,), (20, 200)])
@@ -130,12 +148,13 @@ def test_timing_summarizes_lengths_separately(lengths):
     ]
     assert all(pair["full_context"]["forward_shapes"] for pair in report["pairs"])
     assert report["warmups_per_path"] == 1
-    assert "median_speedup" in report["summary"]
+    assert "median_paired_wall_ratio" in report["summary"]
+    assert report["summary"]["ratio_definition"].startswith("median(")
 
 
 def test_timing_rejects_logits_outside_tolerance():
     pair = {
-        "logits_within_tolerance": False,
+        "logits_within_tolerance": False, "compared_logit_steps": 1,
         "full_context": {
             "token_ids": [1], "stop_reason": "eos", "generated_tokens": 1,
             "wall_seconds": 2.0,
@@ -157,6 +176,65 @@ def test_first_step_eos_keeps_zero_tokens_and_actual_forward_counts():
     assert pair["full_context"]["forward_count"] == 1
     assert pair["cached"]["forward_count"] == 1
     assert pair["full_context"]["stop_reason"] == pair["cached"]["stop_reason"] == "eos"
+    assert pair["compared_logit_steps"] == 1
+    assert pair["max_logit_difference"] == 0.0
+    assert all(
+        "_logits" not in call
+        for path in ("full_context", "cached")
+        for call in pair[path]["forward_shapes"]
+    )
+
+
+def test_timing_does_not_compare_traces_without_retained_logits():
+    pair = {
+        "logits_within_tolerance": True, "compared_logit_steps": 0,
+        "full_context": {"token_ids": [], "stop_reason": "eos", "forward_count": 1, "wall_seconds": 2.0},
+        "cached": {"token_ids": [], "stop_reason": "eos", "forward_count": 1, "wall_seconds": 1.0},
+    }
+    with pytest.raises(ValueError, match="without retained logits"):
+        summarize_timing([pair])
+
+
+def test_mutation_exception_is_preserved_and_original_decoder_restored():
+    from evaluation.cache_mechanics import compare_padded_mutation
+    import egy_ticket_serving.engine.cached as cached_module
+
+    original_next_token = cached_module._next_token
+    report = compare_padded_mutation(FailedModel())
+    assert report["padded"]["error"] == "RuntimeError: controlled mutation failure"
+    assert report["padded"]["forward_shapes"][-1]["error"] == "RuntimeError: controlled mutation failure"
+    assert report["padded_isolated_parity"] is False
+    assert report["isolated"] is None
+    assert cached_module._next_token is original_next_token
+
+
+def test_mutation_command_writes_serializable_top_level_evidence(tmp_path, monkeypatch):
+    from evaluation import cache_mechanics
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    class LoadedModel:
+        def to(self, device):
+            return self
+
+        def eval(self):
+            return tiny_model()
+
+    class Loader:
+        @staticmethod
+        def from_pretrained(*args, **kwargs):
+            return LoadedModel()
+
+    monkeypatch.setattr(cache_mechanics, "AutoModelForCausalLM", Loader)
+    monkeypatch.setattr(cache_mechanics, "build_generation_report", lambda *args: {"kind": "stub"})
+    monkeypatch.setattr(sys, "argv", [
+        "cache_mechanics", "mutation", "--config", "configs/cache-mechanics-v1.yaml",
+        "--output", str(tmp_path / "mutation.json"),
+    ])
+    cache_mechanics.main()
+    report = json.loads((tmp_path / "mutation.json").read_text(encoding="utf-8"))
+    assert "experiment" not in report
+    assert report["position_invariant_holds"] is False
+    assert report["padded_isolated_parity"] is True
 
 
 def test_timing_report_rejects_wrong_lengths():

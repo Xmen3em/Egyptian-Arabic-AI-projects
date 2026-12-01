@@ -62,13 +62,22 @@ def _trace_timing(trace) -> dict:
     }
 
 
-def _max_logit_difference(first, second) -> float | None:
-    if not first.steps or not second.steps:
-        return None
-    return max(
-        float((first.steps[index].logits - second.steps[index].logits).abs().max())
-        for index in range(min(len(first.steps), len(second.steps)))
-    )
+def compare_forward_logits(full_shapes, cached_shapes, tolerance):
+    differences = [
+        float((first["_logits"] - second["_logits"]).abs().max())
+        for first, second in zip(full_shapes, cached_shapes, strict=True)
+    ]
+    return {
+        "max_logit_difference": max(differences, default=None),
+        "compared_logit_steps": len(differences),
+        "logits_within_tolerance": bool(differences) and all(
+            torch.allclose(
+                first["_logits"], second["_logits"],
+                atol=tolerance["atol"], rtol=tolerance["rtol"],
+            )
+            for first, second in zip(full_shapes, cached_shapes, strict=True)
+        ),
+    }
 
 
 def _generate_greedily(model, input_ids, attention_mask, config):
@@ -102,20 +111,27 @@ def validate_parity_records(records):
     ]
     if failures:
         raise ValueError("parity gate failed: " + ", ".join(failures))
-    if any(record["id"] == "parity_billing" for record in records):
-        if len(records) != 1:
-            raise ValueError("one-case parity experiment requires exactly one record")
-        return
     required = {"parity_eos_probe", "parity_billing_left_pad"}
     missing = required - {record["id"] for record in records}
     if missing:
         raise ValueError("parity gate failed: missing " + ", ".join(sorted(missing)))
 
 
+def validate_one_case_parity(record):
+    failures = (
+        record["model_error"] is not None,
+        record["sequence_parity"] is not True,
+        record["logits_within_tolerance"] is not True,
+        record.get("left_pad_tokens", 0) > 0 and record.get("padded_isolated_parity") is not True,
+    )
+    if any(failures):
+        raise ValueError("one-case parity gate failed: " + record.get("id", "<unknown>"))
+
+
 def compare_generation_paths(
     model, input_ids: torch.Tensor, attention_mask: torch.Tensor, config: DecodeConfig
 ) -> dict:
-    from evaluation.cache_mechanics import trace_model_calls
+    from evaluation.cache_mechanics import public_forward_shapes, trace_model_calls
 
     comparison = {
         "full_context_tokens": [], "cached_tokens": [], "generate_tokens": [],
@@ -140,8 +156,9 @@ def compare_generation_paths(
         visible_ids, generate_stop_reason = normalize_generated_ids(
             generated_ids, config.eos_token_ids, config.pad_token_id,
         )
-        difference = _max_logit_difference(full, cached)
         tolerance = comparison["logit_tolerance"]
+        comparison.update(compare_forward_logits(full_shapes, cached_shapes, tolerance))
+        difference = comparison["max_logit_difference"]
         comparison.update({
             "full_context_tokens": full.token_ids,
             "cached_tokens": cached.token_ids,
@@ -155,16 +172,10 @@ def compare_generation_paths(
             "cached_total_seconds": cached_seconds,
             "full_context_cached_max_logit_difference": difference,
             "forward_shapes": {
-                "full_context": full_shapes, "cached": cached_shapes,
-                "generate": generate_shapes,
+                "full_context": public_forward_shapes(full_shapes),
+                "cached": public_forward_shapes(cached_shapes),
+                "generate": public_forward_shapes(generate_shapes),
             },
-            "logits_within_tolerance": None if difference is None else all(
-                torch.allclose(
-                    first.logits, second.logits,
-                    atol=tolerance["atol"], rtol=tolerance["rtol"],
-                )
-                for first, second in zip(full.steps, cached.steps, strict=True)
-            ),
             "sequence_parity": (
                 full.token_ids == cached.token_ids == visible_ids
                 and full.stop_reason == cached.stop_reason == generate_stop_reason
@@ -231,6 +242,7 @@ def build_generation_report(
         "config_sha256": sha256(config_path.read_bytes()).hexdigest(),
         "prompt_config_sha256": sha256((root / "configs" / "prompts-v1.yaml").read_bytes()).hexdigest(),
         "environment_sha256": sha256(environment_path.read_bytes()).hexdigest(),
+        "environment": environment,
         "routing_system_sha256": sha256(ROUTING_SYSTEM.encode("utf-8")).hexdigest(),
         "urgency_system_sha256": sha256(URGENCY_SYSTEM.encode("utf-8")).hexdigest(),
         "chat_template_sha256": sha256(tokenizer.chat_template.encode("utf-8")).hexdigest(),
@@ -247,7 +259,7 @@ def build_generation_report(
         "decode_config": DecodeConfig(
             max_new_tokens=config.max_new_tokens,
             logits_atol=config.logits_atol, logits_rtol=config.logits_rtol,
-        ).model_dump(mode="json"),
+        ).model_dump(mode="json") | {"do_sample": config.do_sample},
         "timing_unit": "wall_seconds",
         "timing_note": "Independent in-process paths, sequential runs without warmup; not a speedup benchmark.",
         "records": [],

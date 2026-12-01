@@ -1,5 +1,67 @@
 {
   "kind": "intentional_failed_cache_position_mutation",
+  "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+  "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "trust_remote_code": false,
+  "model_manifest_sha256": "1bdfa2707988428b86ea913ac740dc36eb74ff6e63a9f7c19922c82c7ceb779e",
+  "config_sha256": "fe77e34a89f3ef07a48fe270076107f85713247aa195ab292211144ff4209aaf",
+  "prompt_config_sha256": "3c85351e716e17ca3bfe007665d1074cf56e202a6be0e00bfacd11bffa1d09d6",
+  "environment_sha256": "059a86d5e501b5b5d386f9d7c8f87fb8a7d362f23de10c22d06ec109ad9c36e0",
+  "environment": {
+    "python": "3.12.6",
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 165 Stepping 2, GenuineIntel",
+    "architecture": "AMD64",
+    "ram_gb": 15.78,
+    "packages": {
+      "torch": "2.15.0",
+      "transformers": "5.24.1",
+      "huggingface_hub": "2.5.0",
+      "safetensors": "0.8.0",
+      "accelerate": "1.16.0"
+    },
+    "device": "cpu",
+    "dtype": "float32",
+    "cuda_available": false,
+    "gpu_name": null
+  },
+  "routing_system_sha256": "c6b86edc1dc958db8b4564e602c9883da7e84b5653a057f97c3f8c4dfbe3d19b",
+  "urgency_system_sha256": "40a8004ba1959ed941f15f7d5e650dd464f52860f52b697707aaa189be933f2a",
+  "chat_template_sha256": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f",
+  "file_sha256": {
+    "config.json": "18e18afcaccafade98daf13a54092927904649e1dd4eba8299ab717d5d94ff45",
+    "generation_config.json": "e558847a8b4402616f1273797b015104dc266fe4b520056fca88823ba8f8ebe6",
+    "model.safetensors": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+    "tokenizer.json": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "tokenizer_config.json": "5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583"
+  },
+  "packages": {
+    "torch": "2.15.0",
+    "transformers": "5.24.1",
+    "huggingface_hub": "2.5.0",
+    "safetensors": "0.8.0",
+    "psutil": "7.2.2"
+  },
+  "python": "3.12.6",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "device": "cpu",
+  "dtype": "float32",
+  "attn_implementation": "eager",
+  "seed": 42,
+  "decode_config": {
+    "max_new_tokens": 8,
+    "eos_token_ids": [
+      151645,
+      151643
+    ],
+    "pad_token_id": 151643,
+    "logits_atol": 0.0001,
+    "logits_rtol": 0.0001,
+    "do_sample": false
+  },
+  "timing_unit": "wall_seconds",
+  "timing_note": "Five alternating matched pairs per length after one warmup per path; shape tracing included; not a production benchmark.",
+  "records": [],
   "mutation": "physical_mask_length",
   "padded": {
     "token_ids": [
@@ -29,7 +91,8 @@
           ]
         ],
         "use_cache": true,
-        "elapsed_seconds": 0.15118919999804348
+        "elapsed_seconds": 0.24762689997442067,
+        "error": null
       },
       {
         "call_index": 1,
@@ -47,7 +110,8 @@
           ]
         ],
         "use_cache": true,
-        "elapsed_seconds": 0.11135860008653253
+        "elapsed_seconds": 0.23964239994529635,
+        "error": null
       },
       {
         "call_index": 2,
@@ -65,9 +129,11 @@
           ]
         ],
         "use_cache": true,
-        "elapsed_seconds": 0.1061481999931857
+        "elapsed_seconds": 0.20227340003475547,
+        "error": null
       }
-    ]
+    ],
+    "error": null
   },
   "isolated": {
     "token_ids": [
@@ -95,7 +161,8 @@
           ]
         ],
         "use_cache": true,
-        "elapsed_seconds": 0.14503760007210076
+        "elapsed_seconds": 0.23170450003817677,
+        "error": null
       },
       {
         "call_index": 1,
@@ -113,7 +180,8 @@
           ]
         ],
         "use_cache": true,
-        "elapsed_seconds": 0.10740600002463907
+        "elapsed_seconds": 0.19794260000344366,
+        "error": null
       },
       {
         "call_index": 2,
@@ -131,9 +199,11 @@
           ]
         ],
         "use_cache": true,
-        "elapsed_seconds": 0.10613199998624623
+        "elapsed_seconds": 0.18271810002624989,
+        "error": null
       }
-    ]
+    ],
+    "error": null
   },
   "padded_isolated_parity": false,
   "position_invariant_holds": false,

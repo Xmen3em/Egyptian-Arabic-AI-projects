@@ -1,6 +1,6 @@
 # KV-cache mechanics: shapes, position invariants, and measured latency
 
-This is a small **pre-P3 local experiment**, not a production benchmark or a task-quality evaluation. It uses `Qwen/Qwen2.5-0.5B-Instruct` at revision `7ae557604adf67be50417f59c2c2f167def9a775`, Python 3.12.6, Transformers 5.24.1, Torch 2.15.0+cpu, FP32 CPU, eager attention, and greedy decoding. Production decoding source is unchanged.
+This is a small **pre-P3 local experiment**, not a production benchmark or a task-quality evaluation. It uses `Qwen/Qwen2.5-0.5B-Instruct` at revision `7ae557604adf67be50417f59c2c2f167def9a775`, Python 3.12.6, Transformers 5.24.1, Torch 2.15.0, FP32 CPU, eager attention, and greedy decoding. Production decoding source is unchanged.
 
 ## One prompt: forwards are not tensor work
 
@@ -37,8 +37,8 @@ Each length uses batch size one, an eight-token output cap, one unreported warmu
 
 | Valid prompt tokens | Median full wall (s) | Median cached wall (s) | Median full/cached ratio | Observed ratio range |
 |---:|---:|---:|---:|---:|
-| 20 | 1.233 | 0.920 | **1.403x** | 1.313x–1.485x |
-| 200 | 4.036 | 1.266 | **3.222x** | 2.892x–3.990x |
+| 20 | 1.438 | 1.147 | **1.386x** | 1.234x–1.713x |
+| 200 | 5.230 | 1.470 | **3.246x** | 2.539x–4.094x |
 
 The ratio is the median of the five paired wall-clock ratios for each length. The reported wall time includes the shape tracer, so these are local exploratory observations, not uninstrumented production latency. They support a speedup claim only for this exact pinned single-request CPU workload. They do not establish throughput, concurrency, cache-memory tradeoffs, or quality improvements.
 

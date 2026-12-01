@@ -17,6 +17,7 @@ from evaluation.check_generation_parity import (
     compare_generation_paths,
     normalize_generated_ids,
     validate_environment,
+    validate_one_case_parity,
     validate_parity_records,
     validate_pinned_files,
 )
@@ -30,7 +31,7 @@ class ParityStub:
     def __init__(self):
         self.generate_kwargs = []
 
-    def __call__(self, input_ids, attention_mask, use_cache, logits_to_keep, position_ids=None, cache=None):
+    def forward(self, input_ids, attention_mask, use_cache, logits_to_keep, position_ids=None, cache=None):
         if cache is None:
             cache = DynamicCache(config=self.config)
         length = input_ids.shape[1]
@@ -38,6 +39,9 @@ class ParityStub:
         logits = torch.full((1, 1, 151700), -1000.0)
         logits[0, 0, 20 if length == 2 else 151645] = 1000.0
         return SimpleNamespace(logits=logits, cache=cache)
+
+    def __call__(self, *args, **kwargs):
+        return self.forward(*args, **kwargs)
 
     def generate(self, **kwargs):
         self.generate_kwargs.append(kwargs)
@@ -77,8 +81,11 @@ def test_parity_runner_forwards_exact_greedy_settings_and_counts():
 
 def test_failed_comparison_preserves_error_and_null_counts():
     class FailedModel(ParityStub):
-        def __call__(self, **kwargs):
+        def forward(self, **kwargs):
             raise RuntimeError("controlled model failure")
+
+        def __call__(self, *args, **kwargs):
+            return self.forward(*args, **kwargs)
 
     comparison = compare_generation_paths(
         FailedModel(), torch.tensor([[11, 12]]), torch.tensor([[1, 1]]),
@@ -154,14 +161,17 @@ def test_pinned_file_mismatch_is_rejected(tmp_path):
 
 def test_logit_tolerance_rejects_meaningful_difference():
     class DifferentLogitsStub(ParityStub):
-        def __call__(self, input_ids, attention_mask, use_cache, **kwargs):
-            output = super().__call__(
+        def forward(self, input_ids, attention_mask, use_cache, **kwargs):
+            output = super().forward(
                 input_ids=input_ids, attention_mask=attention_mask,
                 use_cache=use_cache, **kwargs,
             )
             if use_cache:
                 output.logits[0, 0, 100] += 0.01
             return output
+
+        def __call__(self, *args, **kwargs):
+            return self.forward(*args, **kwargs)
 
     comparison = compare_generation_paths(
         DifferentLogitsStub(), torch.tensor([[11, 12]]), torch.tensor([[1, 1]]),
@@ -196,20 +206,44 @@ def test_parity_gate_rejects_errors_mismatches_and_logit_violations():
             validate_parity_records([base | {field: failure}])
 
 
+def test_general_parity_gate_accepts_valid_six_case_records():
+    import yaml
+
+    config = yaml.safe_load(Path("configs/generation-parity-v1.yaml").read_text(encoding="utf-8"))
+    records = []
+    for case in config["cases"]:
+        records.append({
+            "id": case["id"], "model_error": None,
+            "sequence_parity": True, "logits_within_tolerance": True,
+            "generate_stop_reason": "eos" if case["id"] == "parity_eos_probe" else "max_new_tokens",
+            "left_pad_tokens": case.get("left_pad_tokens", 0),
+            "padded_isolated_parity": True,
+        })
+    validate_parity_records(records)
+
+
+def test_one_case_cache_experiment_validates_correctness_without_full_suite_cases():
+    record = {
+        "id": "parity_billing", "model_error": None,
+        "sequence_parity": True, "logits_within_tolerance": True,
+        "generate_stop_reason": "max_new_tokens", "left_pad_tokens": 0,
+    }
+    validate_one_case_parity(record)
+    with pytest.raises(ValueError, match="parity_billing"):
+        validate_one_case_parity(record | {"sequence_parity": False})
+
+
 def test_required_eos_and_padding_evidence_is_enforced():
     base = {"model_error": None, "sequence_parity": True, "logits_within_tolerance": True}
-    with pytest.raises(ValueError, match="parity_eos_probe"):
-        validate_parity_records([
-            base | {"id": "parity_eos_probe", "generate_stop_reason": "max_new_tokens"},
-        ])
-    with pytest.raises(ValueError, match="parity_billing_left_pad"):
-        validate_parity_records([
-            base | {"id": "parity_billing_left_pad", "left_pad_tokens": 0},
-        ])
-    validate_parity_records([
+    records = [
         base | {"id": "parity_eos_probe", "generate_stop_reason": "eos"},
         base | {"id": "parity_billing_left_pad", "left_pad_tokens": 3, "padded_isolated_parity": True},
-    ])
+    ]
+    validate_parity_records(records)
+    with pytest.raises(ValueError, match="parity_eos_probe"):
+        validate_parity_records([records[0] | {"generate_stop_reason": "max_new_tokens"}, records[1]])
+    with pytest.raises(ValueError, match="parity_billing_left_pad"):
+        validate_parity_records([records[0], records[1] | {"left_pad_tokens": 0}])
 
 
 def test_environment_mismatch_invalidates_reproducibility_claim():
