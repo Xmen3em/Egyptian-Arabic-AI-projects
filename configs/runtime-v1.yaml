@@ -1,10 +1,9 @@
 # Numeric serving limits (max_output_tokens=24, max_prompt_tokens, max_input_characters,
-# queue/event capacities, deadlines, max_batch_tokens) come from
+# queue/event capacities, deadlines, max_batch_tokens, max_batch_size/batch_wait_ms) come from
 # src/egy_ticket_serving/config.py (ServingSettings). Do not repeat them here.
 runtime_version: 1.0.0
 policy_version: 1.0.0
 active_slots: 1
-max_batch_rows: 1
 prompt_candidate: zero_shot
 constrained_decoding: true
 attn_implementation: eager

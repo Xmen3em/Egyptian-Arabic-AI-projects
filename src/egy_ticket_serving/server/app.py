@@ -118,7 +118,7 @@ def create_app(worker: GenerationWorker, runtime_path: Path, prompts_path: Path 
         return JSONResponse(status_code=200 if ready else 503, content={
             "ready": ready, "active_slots": runtime.active_slots,
             "queue_depth": app.state.worker.queue_depth,
-            "active_requests": int(app.state.worker.active_request_id is not None),
+            "active_requests": app.state.worker.active_request_count,
             "max_batch_tokens": app.state.worker.max_batch_tokens,
         })
 
@@ -200,14 +200,24 @@ def load_runtime_worker(runtime_path: Path, prompts_path: Path | None = None) ->
     return worker
 
 
-def main():
+def main(argv=None):
+    import argparse
     import uvicorn
+    from egy_ticket_serving.config import replace_settings
+    parser = argparse.ArgumentParser(description="Serve the triage API on 127.0.0.1.")
+    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--max-batch-size", type=int, help="override config.ServingSettings.max_batch_size")
+    parser.add_argument("--batch-wait-ms", type=float, help="override config.ServingSettings.batch_wait_ms")
+    args = parser.parse_args(argv)
+    batch = {key: value for key, value in (("max_batch_size", args.max_batch_size), ("batch_wait_ms", args.batch_wait_ms)) if value is not None}
+    if batch:
+        replace_settings(serving=batch)
     root = Path(__file__).resolve().parents[3] / "configs"
     worker = load_runtime_worker(root / "runtime-v1.yaml", root / "prompts-v1.yaml")
     worker.start()
     app = create_app(worker, root / "runtime-v1.yaml", root / "prompts-v1.yaml")
     try:
-        uvicorn.run(app, host="127.0.0.1", port=8000, workers=1)
+        uvicorn.run(app, host="127.0.0.1", port=args.port, workers=1)
     finally:
         worker.close()
 

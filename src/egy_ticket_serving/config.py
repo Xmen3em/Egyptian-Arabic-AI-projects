@@ -44,6 +44,9 @@ class ServingSettings(_Frozen):
     max_batch_tokens: int = Field(default=1536, gt=0)
     request_default_max_output_tokens: int = Field(default=32, ge=1)
     request_body_max_bytes: int = Field(default=8192, gt=0)
+    # P3 static batching. 1 keeps the one-request-at-a-time scheduler.
+    max_batch_size: int = Field(default=1, ge=1, le=32)
+    batch_wait_ms: float = Field(default=10.0, ge=0)  # how long the worker waits to fill a batch
 
 
 class WorkerDefaults(_Frozen):
@@ -58,6 +61,8 @@ class WorkerDefaults(_Frozen):
     event_queue_timeout_seconds: float = Field(default=1.0, gt=0)
     deadline_seconds: float = Field(default=120.0, gt=0)
     heartbeat_seconds: float = Field(default=1.0, gt=0)
+    max_batch_rows: int = Field(default=1, ge=1)
+    batch_wait_ms: float = Field(default=10.0, ge=0)
 
 
 class EvaluationSettings(_Frozen):
@@ -94,16 +99,27 @@ def get_settings() -> Settings:
     return _settings
 
 
+def _updated(previous: Settings, sections: dict) -> Settings:
+    updates = {}
+    for name, changes in sections.items():
+        current = getattr(previous, name)
+        updates[name] = type(current).model_validate(current.model_dump() | changes)
+    return previous.model_copy(update=updates)
+
+
+def replace_settings(**sections: dict) -> Settings:
+    """Permanently change settings for this process (CLI flags only, before loading)."""
+    global _settings
+    _settings = _updated(_settings, sections)
+    return _settings
+
+
 @contextmanager
 def override_settings(**sections: dict) -> Iterator[Settings]:
     """Temporarily replace fields, e.g. ``override_settings(model={"eos_token_ids": (7,)})``."""
     global _settings
     previous = _settings
-    updates = {}
-    for name, changes in sections.items():
-        current = getattr(previous, name)
-        updates[name] = type(current).model_validate(current.model_dump() | changes)
-    _settings = previous.model_copy(update=updates)
+    _settings = _updated(previous, sections)
     try:
         yield _settings
     finally:

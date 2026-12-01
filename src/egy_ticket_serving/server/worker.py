@@ -62,6 +62,13 @@ class RequestState:
     deadline_timer: threading.Timer | None = None
 
 
+@dataclass
+class _RowStream:
+    text_decoder: "TokenTextDecoder"
+    emit_token: object
+    emit_text: object
+
+
 class TokenTextDecoder:
     """Delay one token so text is never sliced from a changing decoded prefix."""
 
@@ -108,7 +115,7 @@ class GenerationWorker:
     _SETTING_NAMES = (
         "queue_capacity", "max_prompt_tokens", "max_input_characters", "max_output_tokens",
         "prompt_candidate", "event_queue_capacity", "event_queue_timeout_seconds",
-        "deadline_seconds", "heartbeat_seconds",
+        "deadline_seconds", "heartbeat_seconds", "max_batch_rows", "batch_wait_ms",
     )
 
     def __init__(self, model, tokenizer, runtime=None, *, demonstrations=(), trie_factory=None,
@@ -137,12 +144,13 @@ class GenerationWorker:
         self.event_queue_timeout_seconds = source.event_queue_timeout_seconds
         self.deadline_seconds = source.deadline_seconds
         self.heartbeat_seconds = source.heartbeat_seconds
-        self.max_batch_rows = runtime.max_batch_rows if runtime is not None else 1
+        self.max_batch_rows = source.max_batch_rows
+        self.batch_wait_seconds = source.batch_wait_ms / 1000.0
         self.max_batch_tokens = max_batch_tokens if max_batch_tokens is not None else (
             runtime.max_batch_tokens if runtime is not None else self.max_prompt_tokens + queue_capacity * self.max_output_tokens
         )
         if runtime is not None and runtime.active_slots > self.max_batch_rows:
-            raise ValueError("active_slots exceeds the one-row scheduler")
+            raise ValueError("active_slots exceeds max_batch_rows")
         self._reserved_batch_tokens = 0
         self.constraints = {}
         self.minimum_constrained_tokens = 0
@@ -159,6 +167,7 @@ class GenerationWorker:
         self._lock = threading.RLock()
         self._event_changed = threading.Condition(self._lock)
         self._active_request_id = None
+        self._active_request_ids = set()
         self._stopping = False
         self._thread = None
 
@@ -191,7 +200,14 @@ class GenerationWorker:
     @property
     def active_request_id(self):
         with self._lock:
-            return self._active_request_id
+            if self._active_request_id is not None:
+                return self._active_request_id
+            return next(iter(sorted(self._active_request_ids)), None)
+
+    @property
+    def active_request_count(self):
+        with self._lock:
+            return len(self._active_request_ids) or int(self._active_request_id is not None)
 
     def _live_pending_count(self):
         with self._pending.mutex:
@@ -364,6 +380,10 @@ class GenerationWorker:
             if state is None:
                 self._pending.task_done()
                 return
+            if self.max_batch_rows > 1:
+                if self._serve_batch(state):
+                    return
+                continue
             request_id = state.request.request_id
             with self._lock:
                 if self._active_request_id is not None and self._active_request_id != request_id:
@@ -386,6 +406,95 @@ class GenerationWorker:
                 self._pending.task_done()
             self._settle(state, error)
 
+    def _claim(self, state) -> bool:
+        """Take a dequeued request for decoding, or retire a stale queue entry."""
+        with self._lock:
+            request_id = state.request.request_id
+            if self._requests.get(request_id) is not state or state.closed.is_set() or state.terminal:
+                self._pending.task_done()
+                return False
+            self._active_request_ids.add(request_id)
+            return True
+
+    def _collect_batch(self, first) -> tuple[list, bool]:
+        """Gather up to max_batch_rows live requests, waiting at most batch_wait_seconds."""
+        states = [first] if self._claim(first) else []
+        stop = False
+        deadline = time.perf_counter() + self.batch_wait_seconds
+        while len(states) < self.max_batch_rows:
+            remaining = deadline - time.perf_counter()
+            try:
+                state = self._pending.get(timeout=remaining) if remaining > 0 else self._pending.get_nowait()
+            except queue.Empty:
+                break
+            if state is None:
+                self._pending.task_done()
+                stop = True
+                break
+            if self._claim(state):
+                states.append(state)
+        return states, stop
+
+    def _serve_batch(self, first) -> bool:
+        """Decode one static batch; returns True when shutdown was requested."""
+        states, stop = self._collect_batch(first)
+        started = time.perf_counter()
+        for state in states:
+            state.started_at = started
+        errors = {}
+        try:
+            if len(states) == 1:
+                try:
+                    self._decode(states[0])
+                except Exception as exc:
+                    errors[id(states[0])] = exc
+            elif states:
+                errors = self._decode_batch(states)
+        finally:
+            for state in states:
+                state.input_ids = None
+                state.attention_mask = None
+                with self._lock:
+                    self._active_request_ids.discard(state.request.request_id)
+                self._pending.task_done()
+        for state in states:
+            self._settle(state, errors.get(id(state)))
+        return stop
+
+    def _decode_batch(self, states) -> dict:
+        """Run live rows together; each row's failure is recorded only for that row."""
+        from egy_ticket_serving.engine.batched import BatchRow, decode_batch
+
+        errors = {}
+        live = []
+        for state in states:
+            if state.terminal or state.cancelled.is_set():
+                continue
+            try:
+                live.append((state, self._begin(state)))
+            except Exception as exc:
+                errors[id(state)] = exc
+        if not live:
+            return errors
+        rows = [BatchRow(
+            input_ids=state.input_ids, attention_mask=state.attention_mask,
+            max_new_tokens=state.request.max_output_tokens,
+            trie=self.constraints.get(state.request.task),
+            on_token=stream.emit_token,
+            should_cancel=lambda state=state: state.cancelled.is_set() or state.terminal,
+        ) for state, stream in live]
+        settings = get_settings().model
+        outcomes = decode_batch(self.model, rows, pad_token_id=settings.pad_token_id, eos_token_ids=settings.eos_token_ids)
+        for (state, stream), outcome in zip(live, outcomes):
+            if outcome.error is not None:
+                errors[id(state)] = outcome.error
+                continue
+            try:
+                self._finish(state, outcome.trace, stream)
+            except Exception as exc:
+                errors[id(state)] = exc
+        return errors
+
     def _run_scheduler(self, state, emit_token):
         batch = BatchState(self.max_batch_rows, self.max_batch_tokens)
         batch.admit(state.request, state.input_ids, state.attention_mask)
@@ -401,6 +510,12 @@ class GenerationWorker:
             return
         if state.cancelled.is_set():
             return
+        stream = self._begin(state)
+        trace = self._run_scheduler(state, stream.emit_token)
+        self._finish(state, trace, stream)
+
+    def _begin(self, state) -> "_RowStream":
+        """Send prefill_started and build the per-request token-to-SSE emitter."""
         request_id = state.request.request_id
         self._emit(state, StreamEvent(
             event="prefill_started", request_id=request_id,
@@ -422,16 +537,20 @@ class GenerationWorker:
             if delta is not None:
                 emit_text(*delta)
 
-        trace = self._run_scheduler(state, emit_token)
+        return _RowStream(text_decoder, emit_token, emit_text)
+
+    def _finish(self, state, trace, stream: "_RowStream"):
+        """Record timing, flush the last text delta, and build the completed event."""
+        request_id = state.request.request_id
         state.prefill_seconds = trace.prefill_seconds
         state.decode_seconds = trace.total_decode_seconds
         state.generated_tokens = len(trace.token_ids)
         state.stop_reason = trace.stop_reason
         if state.terminal or trace.stop_reason == "cancelled" or state.cancelled.is_set():
             return
-        raw_text, final_delta = text_decoder.finish()
+        raw_text, final_delta = stream.text_decoder.finish()
         if final_delta is not None:
-            emit_text(*final_delta)
+            stream.emit_text(*final_delta)
         try:
             stripped_text = raw_text.strip()
             parsed = parse_routing(stripped_text) if state.request.task == "routing" else parse_urgency(stripped_text)

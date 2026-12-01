@@ -43,7 +43,8 @@ class RuntimeConfig(BaseModel):
     deadline_seconds: float = Field(default_factory=_serving("deadline_seconds"), gt=0)
     heartbeat_seconds: float = Field(default_factory=_serving("heartbeat_seconds"), gt=0)
     active_slots: int = Field(ge=1, le=4)
-    max_batch_rows: Literal[1] = 1
+    max_batch_rows: int = Field(default_factory=_serving("max_batch_size"), ge=1, le=32)
+    batch_wait_ms: float = Field(default_factory=_serving("batch_wait_ms"), ge=0)
     max_batch_tokens: int = Field(default_factory=_serving("max_batch_tokens"), gt=0)
     max_prompt_tokens: int = Field(default_factory=_serving("max_prompt_tokens"), gt=0)
     prompt_candidate: Literal["zero_shot", "few_shot"] = "zero_shot"
