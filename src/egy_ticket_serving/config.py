@@ -42,11 +42,19 @@ class ServingSettings(_Frozen):
     deadline_seconds: float = Field(default=120.0, gt=0)
     heartbeat_seconds: float = Field(default=1.0, gt=0)
     max_batch_tokens: int = Field(default=1536, gt=0)
-    request_default_max_output_tokens: int = Field(default=32, ge=1)
     request_body_max_bytes: int = Field(default=8192, gt=0)
     # P3 static batching. 1 keeps the one-request-at-a-time scheduler.
     max_batch_size: int = Field(default=1, ge=1, le=32)
     batch_wait_ms: float = Field(default=10.0, ge=0)  # how long the worker waits to fill a batch
+
+    @property
+    def request_default_max_output_tokens(self) -> int:
+        """Budget for a request that omits max_output_tokens: always the production cap.
+
+        Derived rather than stored so it cannot drift above the cap and turn an
+        omitted field into a rejected request.
+        """
+        return self.max_output_tokens
 
 
 class WorkerDefaults(_Frozen):

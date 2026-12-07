@@ -98,6 +98,43 @@ def test_cap_override_reaches_runtime_worker_app_and_smoke():
     assert load_runtime_config(ROOT / "configs/runtime-v1.yaml").max_output_tokens == 24
 
 
+def test_request_omitting_max_output_tokens_succeeds_under_production_config():
+    import json
+    runtime = load_runtime_config(ROOT / "configs/runtime-v1.yaml")
+    assert runtime.max_output_tokens == 24
+    stream = GenerationWorker(WorkerModel(), WorkerTokenizer(), runtime)
+    with TestClient(create_app(stream, ROOT / "configs/runtime-v1.yaml", ROOT / "configs/prompts-v1.yaml")) as client:
+        response = client.post("/v1/triage:stream", json={"request_id": "omitted", "text": "ticket", "task": "routing"})
+    assert response.status_code == 200, response.text
+    events = [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith("data: ")]
+    assert events[-1]["event"] == "completed"
+
+
+def test_omitted_budget_also_clears_the_constrained_minimum():
+    from transformers import AutoTokenizer
+    from egy_ticket_serving.contracts.api import TriageRequest
+    model = get_settings().model
+    tokenizer = AutoTokenizer.from_pretrained(model.model_id, revision=model.revision, local_files_only=True, trust_remote_code=False)
+    stream = GenerationWorker(WorkerModel(), tokenizer, load_runtime_config(ROOT / "configs/runtime-v1.yaml"), trie_factory=CanonicalOutputTrie)
+    try:
+        default = TriageRequest(text="ticket", task="routing")
+        assert stream.minimum_constrained_tokens <= default.max_output_tokens == stream.max_output_tokens == 24
+        stream.submit(default)
+    finally:
+        stream.close()
+
+
+@pytest.mark.parametrize("cap", [1, 20, 24, 30, 64])
+def test_request_default_is_the_cap_and_cannot_be_set_separately(cap):
+    from egy_ticket_serving.contracts.api import TriageRequest
+    with override_settings(serving={"max_output_tokens": cap}):
+        assert get_settings().serving.request_default_max_output_tokens == cap
+        assert TriageRequest(text="ticket", task="routing").max_output_tokens == cap
+    with pytest.raises(ValueError):
+        with override_settings(serving={"request_default_max_output_tokens": cap + 8}):
+            pass
+
+
 def test_worker_defaults_come_from_config_and_reject_unknown_settings():
     with override_settings(worker={"max_output_tokens": 9, "queue_capacity": 3}):
         stream = GenerationWorker(WorkerModel(), WorkerTokenizer())
