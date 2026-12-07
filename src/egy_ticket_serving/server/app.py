@@ -114,12 +114,22 @@ def create_app(worker: GenerationWorker, runtime_path: Path, prompts_path: Path 
 
     @app.get("/readyz")
     async def ready():
-        ready = app.state.worker.is_alive
+        worker = app.state.worker
+        ready = worker.is_alive
         return JSONResponse(status_code=200 if ready else 503, content={
-            "ready": ready, "active_slots": runtime.active_slots,
-            "queue_depth": app.state.worker.queue_depth,
-            "active_requests": app.state.worker.active_request_count,
-            "max_batch_tokens": app.state.worker.max_batch_tokens,
+            "ready": ready,
+            # Most requests the worker decodes together in one batch: its effective
+            # max_batch_rows, i.e. the concurrency ceiling. 1 means one request at a time.
+            "max_batch_size": worker.max_batch_rows,
+            # Requests decoding right now (live, never above max_batch_size).
+            "active_requests": worker.active_request_count,
+            # Admitted requests still waiting for a batch.
+            "queue_depth": worker.queue_depth,
+            # Prompt + output token budget shared by active and queued requests at admission.
+            "max_batch_tokens": worker.max_batch_tokens,
+            # runtime.active_slots as configured. Only checked at startup
+            # (active_slots <= max_batch_size); it does not limit concurrency.
+            "configured_active_slots": runtime.active_slots,
         })
 
     @app.get("/v1/versions")

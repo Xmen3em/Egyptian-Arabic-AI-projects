@@ -185,8 +185,8 @@ def test_readiness_exposes_queue_and_single_row_scheduler_counters():
         response = client.get("/readyz")
         assert response.status_code == 200
         assert response.json() == {
-            "ready": True, "active_slots": 1, "queue_depth": 0,
-            "active_requests": 0, "max_batch_tokens": 64,
+            "ready": True, "max_batch_size": 1, "active_requests": 0, "queue_depth": 0,
+            "max_batch_tokens": 64, "configured_active_slots": 1,
         }
         stream.submit(request("one"))
         assert stream.model.started.wait(timeout=5)
@@ -196,3 +196,12 @@ def test_readiness_exposes_queue_and_single_row_scheduler_counters():
         assert response["active_requests"] == 1
         stream.model.release.set()
     stream.close()
+
+
+def test_readiness_reports_the_effective_batch_size_not_the_configured_slots():
+    stream = GenerationWorker(WorkerModel(), WorkerTokenizer(), max_batch_rows=8, max_batch_tokens=64)
+    with TestClient(create_app(stream, Path("configs/runtime-v1.yaml"), Path("configs/prompts-v1.yaml"))) as client:
+        payload = client.get("/readyz").json()
+    assert payload["max_batch_size"] == 8
+    assert payload["configured_active_slots"] == 1
+    assert "active_slots" not in payload
