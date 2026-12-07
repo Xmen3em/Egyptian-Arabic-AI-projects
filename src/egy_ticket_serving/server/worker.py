@@ -449,7 +449,13 @@ class GenerationWorker:
                 except Exception as exc:
                     errors[id(states[0])] = exc
             elif states:
-                errors = self._decode_batch(states)
+                try:
+                    errors = self._decode_batch(states)
+                except Exception as exc:
+                    # Backstop: _decode_batch contains its own failures, but nothing raised in the
+                    # batch path may reach _run, which would stop the worker for every request.
+                    logger.exception("batch_decode_failed")
+                    errors = {id(state): exc for state in states}
         finally:
             for state in states:
                 state.input_ids = None
@@ -476,23 +482,30 @@ class GenerationWorker:
                 errors[id(state)] = exc
         if not live:
             return errors
-        rows = [BatchRow(
-            input_ids=state.input_ids, attention_mask=state.attention_mask,
-            max_new_tokens=state.request.max_output_tokens,
-            trie=self.constraints.get(state.request.task),
-            on_token=stream.emit_token,
-            should_cancel=lambda state=state: state.cancelled.is_set() or state.terminal,
-        ) for state, stream in live]
-        settings = get_settings().model
-        outcomes = decode_batch(self.model, rows, pad_token_id=settings.pad_token_id, eos_token_ids=settings.eos_token_ids)
-        for (state, stream), outcome in zip(live, outcomes):
-            if outcome.error is not None:
-                errors[id(state)] = outcome.error
-                continue
-            try:
-                self._finish(state, outcome.trace, stream)
-            except Exception as exc:
-                errors[id(state)] = exc
+        try:
+            rows = [BatchRow(
+                input_ids=state.input_ids, attention_mask=state.attention_mask,
+                max_new_tokens=state.request.max_output_tokens,
+                trie=self.constraints.get(state.request.task),
+                on_token=stream.emit_token,
+                should_cancel=lambda state=state: state.cancelled.is_set() or state.terminal,
+            ) for state, stream in live]
+            settings = get_settings().model
+            outcomes = decode_batch(self.model, rows, pad_token_id=settings.pad_token_id, eos_token_ids=settings.eos_token_ids)
+            for (state, stream), outcome in zip(live, outcomes):
+                if outcome.error is not None:
+                    errors[id(state)] = outcome.error
+                    continue
+                try:
+                    self._finish(state, outcome.trace, stream)
+                except Exception as exc:
+                    errors[id(state)] = exc
+        except Exception as exc:
+            # Rows may already have streamed tokens, so they are failed, never re-run: a re-run
+            # would repeat token events and timing. A row's own earlier error is kept.
+            logger.exception("batch_decode_failed")
+            for state, _ in live:
+                errors.setdefault(id(state), exc)
         return errors
 
     def _run_scheduler(self, state, emit_token):
