@@ -63,4 +63,28 @@ prompts can share a batch; decoding is unaffected.
 ## Defaults
 
 `max_batch_size` stays **1** in `config.py`, so production behavior is unchanged until it is
-switched on. Batch size 1 runs the original single-row scheduler.
+switched on. Batch size 1 runs the original single-row scheduler. `test_batching_is_off_by_default`
+in `tests/test_config.py` fails if that default changes.
+
+## Admission budget: choose it per deployed prompt candidate
+
+`max_batch_tokens` (1536, unchanged) bounds reserved prompt + output tokens across active and
+queued requests. Before raising `max_batch_size`, size it for the prompt candidate actually
+deployed, at the target batch size B: **B × (longest prompt + 24)**, where 24 is the production
+output cap.
+
+Prompt lengths measured with the pinned tokenizer on the 20 reviewed validation tickets × 2 tasks
+(`render_prompt` + the 4 few-shot demonstrations, the same path the worker uses):
+
+| Candidate | Prompt tokens (min–max) | Budget for B = 8 | Rows that fit in 1536 |
+|---|---:|---:|---:|
+| zero_shot | 172–218 | 8 × (218 + 24) = **1936** | 6 |
+| few_shot, measured | 372–419 | 8 × (419 + 24) = 3544 | 3 |
+| few_shot, worst case (prompt cap 768) | ≤ 768 | 8 × (768 + 24) = **6336** | 1 |
+
+- Size few-shot with the worst case: tickets are allowed up to 500 characters, so a longer
+  ticket than any in validation can still be admitted up to the 768-token prompt cap.
+- The 80-case batch parity run above already uses 8 × (768 + 24) for exactly this reason.
+- A budget below B × (prompt + 24) does not break correctness. It caps the batch at fewer rows
+  and turns the excess into `context_budget_exceeded` (HTTP 429) retries, as in the
+  concurrency-8 rows of the results table.

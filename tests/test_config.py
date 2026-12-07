@@ -48,6 +48,18 @@ def test_defaults_hold_the_pinned_values():
     assert settings.evaluation.cache_experiment_max_prompt_tokens == 256
 
 
+def test_batching_is_off_by_default():
+    # Static batching ships disabled: one row per forward until max_batch_size is raised on purpose.
+    assert get_settings().serving.max_batch_size == 1
+    runtime = load_runtime_config(ROOT / "configs/runtime-v1.yaml")
+    assert runtime.max_batch_rows == 1
+    stream = GenerationWorker(WorkerModel(), WorkerTokenizer(), runtime)
+    try:
+        assert stream.max_batch_rows == 1
+    finally:
+        stream.close()
+
+
 def test_eos_override_reaches_constraints_worker_smoke_and_app(monkeypatch):
     with override_settings(model={"eos_token_ids": (7, 8)}):
         # constraints: a finished canonical output may only be followed by the overridden EOS ids
