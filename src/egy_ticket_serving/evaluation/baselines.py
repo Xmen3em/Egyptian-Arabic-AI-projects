@@ -2,12 +2,13 @@
 
 from collections import Counter
 from collections.abc import Sequence
+import re
 
 from pydantic import BaseModel, ConfigDict
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 
-from egy_ticket_serving.contracts.dataset import ScenarioRecord
+from egy_ticket_serving.contracts.dataset import ScenarioRecord, Split
 from egy_ticket_serving.contracts.policy import RoutingLabel, UrgencyLabel
 from egy_ticket_serving.evaluation.metrics import Prediction, quality_metrics
 
@@ -72,37 +73,57 @@ def _majority(train: Sequence[ScenarioRecord], task: str):
     return min(counts, key=lambda label: (-counts[label], str(label)))
 
 
-def _keyword_labels(record: ScenarioRecord) -> dict[str, str | bool]:
-    text = record.text
-    if any(word in text for word in ("خصم", "خصمين", "فاتورة", "إيصال", "اِيصال", "refund")):
-        route = "BILLING"
-    elif any(word in text for word in ("شحن", "مندوب", "التوصيل", "shipment", "delivery", "الكابتن")):
-        route = "DELIVERY"
-    elif any(word in text for word in ("إرجاع", "ارجاع", "أستبدل", "استبدال", "return", "أبدل")):
-        route = "RETURNS"
-    elif any(word in text for word in ("منتج", "سماعة", "موبايل", "ساعة", "ضمان", "headphone", "mouse", "الذكية")):
-        route = "PRODUCT"
-    else:
-        route = "OTHER"
-    urgent = any(word in text for word in ("خصمين", "ماطلبتش", "معرفش سببها", "احتراق", "شرر"))
-    failure = any(word in text for word in ("متأخر", "مكسور", "كسر", "مختلف", "إرجاع", "ارجاع", "أستبدل", "أبدل", "عدى", "لسه عند"))
-    urgency = "HIGH" if urgent else "NORMAL" if failure else "LOW"
-    review = any(word in text for word in ("احتراق", "شرر", "معرفش", "mesh 3aref", "كمان", "شخصي"))
-    return {"routing": route, "urgency": urgency, "review": review}
+def _tokens(text: str) -> set[str]:
+    return set(re.findall(r"\w+", text.lower()))
+
+
+class KeywordBaseline:
+    """Keywords learned from reviewed train text only.
+
+    A token is a keyword for a label when it occurs in at least one train record with that
+    label and in no train record with any other label. Prediction counts distinct keyword
+    hits per label; ties and no-hit records fall back to the train majority order.
+    ``fit`` rejects any non-train record, so no other split can contribute a keyword.
+    """
+
+    def __init__(self) -> None:
+        self.keywords: dict[str, dict[str | bool, frozenset[str]]] = {}
+        self.label_order: dict[str, list[str | bool]] = {}
+
+    def fit(self, train: Sequence[ScenarioRecord]) -> None:
+        non_train = sorted(record.scenario_id for record in train if record.split is not Split.TRAIN)
+        if non_train:
+            raise ValueError(f"keyword baseline accepts train records only, got: {non_train}")
+        for task in ("routing", "urgency", "review"):
+            by_label: dict[str | bool, set[str]] = {}
+            for record in train:
+                by_label.setdefault(_gold_label(record, task), set()).update(_tokens(record.text))
+            self.keywords[task] = {
+                label: frozenset(tokens - set().union(*(other for key, other in by_label.items() if key != label)))
+                for label, tokens in by_label.items()
+            }
+            counts = Counter(_gold_label(record, task) for record in train)
+            self.label_order[task] = sorted(counts, key=lambda label: (-counts[label], str(label)))
+
+    def predict_labels(self, records: Sequence[ScenarioRecord], task: str) -> list[str | bool]:
+        order = self.label_order[task]
+        predicted = []
+        for record in records:
+            tokens = _tokens(record.text)
+            hits = {label: len(self.keywords[task][label] & tokens) for label in order}
+            predicted.append(max(order, key=lambda label: (hits[label], -order.index(label))))
+        return predicted
 
 
 def _model_predictions(
     train: Sequence[ScenarioRecord], validation: Sequence[ScenarioRecord], model: str, config: BaselineConfig
 ) -> list[Prediction]:
-    if model == "tfidf":
-        baseline = TfidfBaseline(config)
+    if model in ("tfidf", "keyword"):
+        baseline = TfidfBaseline(config) if model == "tfidf" else KeywordBaseline()
         baseline.fit(train)
         predicted = {task: baseline.predict_labels(validation, task) for task in ("routing", "urgency", "review")}
     else:
-        predicted = {
-            task: [_keyword_labels(record)[task] if model == "keyword" else _majority(train, task) for record in validation]
-            for task in ("routing", "urgency", "review")
-        }
+        predicted = {task: [_majority(train, task) for _ in validation] for task in ("routing", "urgency", "review")}
     return [
         _prediction(record, task, predicted[task][index], predicted["review"][index])
         for index, record in enumerate(validation) for task in ("routing", "urgency", "review")

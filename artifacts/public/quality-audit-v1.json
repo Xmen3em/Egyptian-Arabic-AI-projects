@@ -1,0 +1,622 @@
+{
+  "kind": "quality_audit_validation_not_test",
+  "n_validation_scenarios": 20,
+  "bootstrap": {
+    "unit": "scenario_id",
+    "resamples": 10000,
+    "seed": 2026,
+    "interval": "percentile 2.5/97.5"
+  },
+  "label_counts": {
+    "train": {
+      "records": 20,
+      "routing": {
+        "BILLING": 4,
+        "DELIVERY": 3,
+        "OTHER": 4,
+        "PRODUCT": 5,
+        "RETURNS": 4
+      },
+      "urgency": {
+        "HIGH": 3,
+        "LOW": 11,
+        "NORMAL": 6
+      },
+      "needs_review": {
+        "false": 16,
+        "true": 4
+      },
+      "review_reason": {
+        "insufficient_information": 1,
+        "multiple_intents": 1,
+        "none": 16,
+        "outside_policy": 1,
+        "safety_hazard": 1
+      },
+      "script": {
+        "arabizi": 4,
+        "code_switch": 1,
+        "egyptian_arabic": 10,
+        "msa": 5
+      }
+    },
+    "validation": {
+      "records": 20,
+      "routing": {
+        "BILLING": 5,
+        "DELIVERY": 3,
+        "OTHER": 4,
+        "PRODUCT": 5,
+        "RETURNS": 3
+      },
+      "urgency": {
+        "HIGH": 4,
+        "LOW": 11,
+        "NORMAL": 5
+      },
+      "needs_review": {
+        "false": 16,
+        "true": 4
+      },
+      "review_reason": {
+        "insufficient_information": 1,
+        "multiple_intents": 1,
+        "none": 16,
+        "outside_policy": 1,
+        "safety_hazard": 1
+      },
+      "script": {
+        "arabizi": 4,
+        "code_switch": 1,
+        "egyptian_arabic": 10,
+        "msa": 5
+      }
+    }
+  },
+  "systems": {
+    "baseline_majority": {
+      "routing_macro_f1": {
+        "point": 0.08,
+        "ci95": [
+          0.03636363636363636,
+          0.12413793103448276
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "urgency_macro_f1": {
+        "point": 0.23655913978494625,
+        "ci95": [
+          0.1728395061728395,
+          0.2857142857142857
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "high_recall": {
+        "point": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "resamples_with_defined_value": 9879
+      },
+      "confusion": {
+        "routing": {
+          "rows_gold_columns_predicted": {
+            "BILLING": {
+              "BILLING": 0,
+              "DELIVERY": 0,
+              "RETURNS": 0,
+              "PRODUCT": 5,
+              "OTHER": 0,
+              "INVALID": 0
+            },
+            "DELIVERY": {
+              "BILLING": 0,
+              "DELIVERY": 0,
+              "RETURNS": 0,
+              "PRODUCT": 3,
+              "OTHER": 0,
+              "INVALID": 0
+            },
+            "RETURNS": {
+              "BILLING": 0,
+              "DELIVERY": 0,
+              "RETURNS": 0,
+              "PRODUCT": 3,
+              "OTHER": 0,
+              "INVALID": 0
+            },
+            "PRODUCT": {
+              "BILLING": 0,
+              "DELIVERY": 0,
+              "RETURNS": 0,
+              "PRODUCT": 5,
+              "OTHER": 0,
+              "INVALID": 0
+            },
+            "OTHER": {
+              "BILLING": 0,
+              "DELIVERY": 0,
+              "RETURNS": 0,
+              "PRODUCT": 4,
+              "OTHER": 0,
+              "INVALID": 0
+            }
+          }
+        },
+        "urgency": {
+          "rows_gold_columns_predicted": {
+            "LOW": {
+              "LOW": 11,
+              "NORMAL": 0,
+              "HIGH": 0,
+              "INVALID": 0
+            },
+            "NORMAL": {
+              "LOW": 5,
+              "NORMAL": 0,
+              "HIGH": 0,
+              "INVALID": 0
+            },
+            "HIGH": {
+              "LOW": 4,
+              "NORMAL": 0,
+              "HIGH": 0,
+              "INVALID": 0
+            }
+          }
+        }
+      }
+    },
+    "baseline_keyword": {
+      "routing_macro_f1": {
+        "point": 0.8592063492063492,
+        "ci95": [
+          0.6097402597402597,
+          1.0
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "urgency_macro_f1": {
+        "point": 0.8875661375661376,
+        "ci95": [
+          0.6009661835748793,
+          1.0
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "high_recall": {
+        "point": 0.75,
+        "ci95": [
+          0.0,
+          1.0
+        ],
+        "resamples_with_defined_value": 9879
+      },
+      "confusion": {
+        "routing": {
+          "rows_gold_columns_predicted": {
+            "BILLING": {
+              "BILLING": 4,
+              "DELIVERY": 1,
+              "RETURNS": 0,
+              "PRODUCT": 0,
+              "OTHER": 0,
+              "INVALID": 0
+            },
+            "DELIVERY": {
+              "BILLING": 0,
+              "DELIVERY": 3,
+              "RETURNS": 0,
+              "PRODUCT": 0,
+              "OTHER": 0,
+              "INVALID": 0
+            },
+            "RETURNS": {
+              "BILLING": 0,
+              "DELIVERY": 0,
+              "RETURNS": 3,
+              "PRODUCT": 0,
+              "OTHER": 0,
+              "INVALID": 0
+            },
+            "PRODUCT": {
+              "BILLING": 0,
+              "DELIVERY": 0,
+              "RETURNS": 0,
+              "PRODUCT": 3,
+              "OTHER": 2,
+              "INVALID": 0
+            },
+            "OTHER": {
+              "BILLING": 0,
+              "DELIVERY": 0,
+              "RETURNS": 0,
+              "PRODUCT": 0,
+              "OTHER": 4,
+              "INVALID": 0
+            }
+          }
+        },
+        "urgency": {
+          "rows_gold_columns_predicted": {
+            "LOW": {
+              "LOW": 11,
+              "NORMAL": 0,
+              "HIGH": 0,
+              "INVALID": 0
+            },
+            "NORMAL": {
+              "LOW": 1,
+              "NORMAL": 4,
+              "HIGH": 0,
+              "INVALID": 0
+            },
+            "HIGH": {
+              "LOW": 1,
+              "NORMAL": 0,
+              "HIGH": 3,
+              "INVALID": 0
+            }
+          }
+        }
+      }
+    },
+    "baseline_tfidf": {
+      "routing_macro_f1": {
+        "point": 0.2888888888888889,
+        "ci95": [
+          0.11333333333333333,
+          0.42181818181818176
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "urgency_macro_f1": {
+        "point": 0.23655913978494625,
+        "ci95": [
+          0.1728395061728395,
+          0.2857142857142857
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "high_recall": {
+        "point": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "resamples_with_defined_value": 9879
+      },
+      "confusion": {
+        "routing": {
+          "rows_gold_columns_predicted": {
+            "BILLING": {
+              "BILLING": 2,
+              "DELIVERY": 0,
+              "RETURNS": 2,
+              "PRODUCT": 1,
+              "OTHER": 0,
+              "INVALID": 0
+            },
+            "DELIVERY": {
+              "BILLING": 0,
+              "DELIVERY": 0,
+              "RETURNS": 1,
+              "PRODUCT": 1,
+              "OTHER": 1,
+              "INVALID": 0
+            },
+            "RETURNS": {
+              "BILLING": 0,
+              "DELIVERY": 0,
+              "RETURNS": 0,
+              "PRODUCT": 2,
+              "OTHER": 1,
+              "INVALID": 0
+            },
+            "PRODUCT": {
+              "BILLING": 0,
+              "DELIVERY": 0,
+              "RETURNS": 1,
+              "PRODUCT": 3,
+              "OTHER": 1,
+              "INVALID": 0
+            },
+            "OTHER": {
+              "BILLING": 0,
+              "DELIVERY": 0,
+              "RETURNS": 0,
+              "PRODUCT": 2,
+              "OTHER": 2,
+              "INVALID": 0
+            }
+          }
+        },
+        "urgency": {
+          "rows_gold_columns_predicted": {
+            "LOW": {
+              "LOW": 11,
+              "NORMAL": 0,
+              "HIGH": 0,
+              "INVALID": 0
+            },
+            "NORMAL": {
+              "LOW": 5,
+              "NORMAL": 0,
+              "HIGH": 0,
+              "INVALID": 0
+            },
+            "HIGH": {
+              "LOW": 4,
+              "NORMAL": 0,
+              "HIGH": 0,
+              "INVALID": 0
+            }
+          }
+        }
+      }
+    },
+    "model_zero_shot_constrained": {
+      "routing_macro_f1": {
+        "point": 0.4488888888888889,
+        "ci95": [
+          0.1942857142857143,
+          0.6066666666666667
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "urgency_macro_f1": {
+        "point": 0.33048433048433046,
+        "ci95": [
+          0.2028985507246377,
+          0.4751515151515151
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "high_recall": {
+        "point": 0.25,
+        "ci95": [
+          0.0,
+          0.8
+        ],
+        "resamples_with_defined_value": 9879
+      },
+      "confusion": {
+        "routing": {
+          "rows_gold_columns_predicted": {
+            "BILLING": {
+              "BILLING": 0,
+              "DELIVERY": 5,
+              "RETURNS": 0,
+              "PRODUCT": 0,
+              "OTHER": 0,
+              "INVALID": 0
+            },
+            "DELIVERY": {
+              "BILLING": 0,
+              "DELIVERY": 3,
+              "RETURNS": 0,
+              "PRODUCT": 0,
+              "OTHER": 0,
+              "INVALID": 0
+            },
+            "RETURNS": {
+              "BILLING": 0,
+              "DELIVERY": 1,
+              "RETURNS": 2,
+              "PRODUCT": 0,
+              "OTHER": 0,
+              "INVALID": 0
+            },
+            "PRODUCT": {
+              "BILLING": 0,
+              "DELIVERY": 0,
+              "RETURNS": 0,
+              "PRODUCT": 2,
+              "OTHER": 3,
+              "INVALID": 0
+            },
+            "OTHER": {
+              "BILLING": 0,
+              "DELIVERY": 2,
+              "RETURNS": 0,
+              "PRODUCT": 0,
+              "OTHER": 2,
+              "INVALID": 0
+            }
+          }
+        },
+        "urgency": {
+          "rows_gold_columns_predicted": {
+            "LOW": {
+              "LOW": 10,
+              "NORMAL": 0,
+              "HIGH": 1,
+              "INVALID": 0
+            },
+            "NORMAL": {
+              "LOW": 2,
+              "NORMAL": 0,
+              "HIGH": 3,
+              "INVALID": 0
+            },
+            "HIGH": {
+              "LOW": 3,
+              "NORMAL": 0,
+              "HIGH": 1,
+              "INVALID": 0
+            }
+          }
+        }
+      }
+    },
+    "model_few_shot_constrained": {
+      "routing_macro_f1": {
+        "point": 0.44675213675213676,
+        "ci95": [
+          0.21333333333333332,
+          0.5852813852813853
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "urgency_macro_f1": {
+        "point": 0.24444444444444446,
+        "ci95": [
+          0.1728395061728395,
+          0.29411764705882354
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "high_recall": {
+        "point": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "resamples_with_defined_value": 9879
+      },
+      "confusion": {
+        "routing": {
+          "rows_gold_columns_predicted": {
+            "BILLING": {
+              "BILLING": 0,
+              "DELIVERY": 2,
+              "RETURNS": 0,
+              "PRODUCT": 1,
+              "OTHER": 2,
+              "INVALID": 0
+            },
+            "DELIVERY": {
+              "BILLING": 0,
+              "DELIVERY": 3,
+              "RETURNS": 0,
+              "PRODUCT": 0,
+              "OTHER": 0,
+              "INVALID": 0
+            },
+            "RETURNS": {
+              "BILLING": 0,
+              "DELIVERY": 0,
+              "RETURNS": 2,
+              "PRODUCT": 1,
+              "OTHER": 0,
+              "INVALID": 0
+            },
+            "PRODUCT": {
+              "BILLING": 0,
+              "DELIVERY": 0,
+              "RETURNS": 0,
+              "PRODUCT": 1,
+              "OTHER": 4,
+              "INVALID": 0
+            },
+            "OTHER": {
+              "BILLING": 0,
+              "DELIVERY": 0,
+              "RETURNS": 0,
+              "PRODUCT": 1,
+              "OTHER": 3,
+              "INVALID": 0
+            }
+          }
+        },
+        "urgency": {
+          "rows_gold_columns_predicted": {
+            "LOW": {
+              "LOW": 11,
+              "NORMAL": 0,
+              "HIGH": 0,
+              "INVALID": 0
+            },
+            "NORMAL": {
+              "LOW": 4,
+              "NORMAL": 0,
+              "HIGH": 1,
+              "INVALID": 0
+            },
+            "HIGH": {
+              "LOW": 4,
+              "NORMAL": 0,
+              "HIGH": 0,
+              "INVALID": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "high_validation_cases": [
+    {
+      "scenario_id": "dev_validation_001",
+      "script": "egyptian_arabic",
+      "text": "كشف البطاقة فيه خصمين لنفس الأوردر، ممكن تتحققوا؟",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "BILLING",
+        "needs_review": false,
+        "review_reason": ""
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "HIGH",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "dev_validation_003",
+      "script": "egyptian_arabic",
+      "text": "لقيت خصم على الكارت من متجركم وأنا ماطلبتش حاجة.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "BILLING",
+        "needs_review": false,
+        "review_reason": ""
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "HIGH",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "dev_validation_004",
+      "script": "egyptian_arabic",
+      "text": "عايز أعرف الشحنة وصلت فين، وكمان الدفع اتسحب مرتين عندي.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "BILLING",
+        "needs_review": true,
+        "review_reason": "multiple_intents"
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "LOW",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "dev_validation_006",
+      "script": "egyptian_arabic",
+      "text": "شاحن اللابتوب بيصدر شرر من الكابل، أوقف استخدامه؟",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "PRODUCT",
+        "needs_review": true,
+        "review_reason": "safety_hazard"
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "HIGH",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "HIGH",
+        "model_few_shot_constrained": "LOW"
+      }
+    }
+  ]
+}

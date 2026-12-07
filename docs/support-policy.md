@@ -18,7 +18,13 @@ Read the whole message, especially negation, the requested remedy, and whether a
 | `PRODUCT` | Specifications, compatibility, availability, usage, warranty/product-condition questions, or safety hazard. | The customer is unhappy; route to the dominant request. Safety hazard also requires review. |
 | `OTHER` | Out-of-scope requests, general feedback, or no supported dominant intent. | A support keyword appears without a supported actionable intent. |
 
-For multiple independent actionable intents that require different teams, select the first clearly requested dominant intent and set `needs_review=true` with `multiple_intents`. If missing information changes the route, use `insufficient_information`; use `outside_policy` for unsupported or unsafe-to-automate situations.
+For multiple independent actionable intents that require different teams, set `needs_review=true` with `multiple_intents` and route to the **dominant** intent, not simply the first one mentioned. Decide dominance in this order:
+
+1. An intent that triggers a `HIGH` urgency rule (duplicate or unrecognized charge, payment captured with no order, immediate safety hazard) dominates intents that do not.
+2. Otherwise apply the precedence notes in the table above (for example, a clear return/exchange intent dominates its monetary consequence).
+3. Only if intents are still equally dominant, route to the one the customer mentions first.
+
+Every reviewed `multiple_intents` label follows this rule, and none follows mention order alone: `delivery_05` (late delivery, then duplicate charge → `BILLING`), `dev_validation_004` (shipment tracking, then double payment → `BILLING`), and `dev_train_004` (refund status, then missing return pickup → `RETURNS`). No code applies this rule; it governs human labels only. If missing information changes the route, use `insufficient_information`; use `outside_policy` for unsupported or unsafe-to-automate situations.
 
 ## Urgency
 
