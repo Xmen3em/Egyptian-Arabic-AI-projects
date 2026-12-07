@@ -169,6 +169,94 @@ def test_batch_size_one_switch_keeps_the_single_row_scheduler():
         assert results[f"s{index}"][-1].raw_text == expected_text(text)
 
 
+class DecodeFailureModel(RowEchoModel):
+    """Prefills normally, then raises on the first decode forward that holds ``min_rows`` or more rows."""
+
+    def __init__(self, min_rows):
+        super().__init__()
+        self.min_rows = min_rows
+        self.decode_failures = []
+
+    def __call__(self, **kwargs):
+        cache = kwargs["cache"]
+        rows = kwargs["input_ids"].shape[0]
+        if cache is not None and cache.get_seq_length() > 0 and rows >= self.min_rows:
+            self.decode_failures.append(rows)
+            raise RuntimeError("synthetic decode failure")
+        return super().__call__(**kwargs)
+
+
+def submit_then_read(worker, requests):
+    """Queue every request before reading, so one batch collects them all within batch_wait_ms."""
+    ids = [worker.submit(req) for req in requests]
+    with ThreadPoolExecutor(max_workers=len(ids)) as pool:
+        return dict(zip(ids, pool.map(lambda request_id: list(worker.events(request_id)), ids)))
+
+
+def assert_worker_still_serves(worker, request_id):
+    assert worker.is_alive
+    follow_up = run_concurrently(worker, [request(request_id, "ok")])[request_id][-1]
+    assert follow_up.event == "completed", follow_up
+    assert follow_up.raw_text == expected_text("ok")
+
+
+def test_mid_decode_forward_failure_fails_every_active_row_and_the_worker_keeps_serving():
+    model = DecodeFailureModel(min_rows=2)
+    worker = GenerationWorker(model, LengthTokenizer(), max_batch_rows=8, batch_wait_ms=300)
+    try:
+        requests = [request(f"m{index}", text) for index, text in enumerate(["aa", "bbbb", "c"])]
+        results = submit_then_read(worker, requests)
+        assert model.prefill_batch_sizes == [3]
+        assert model.decode_failures == [3]
+        for request_id in ("m0", "m1", "m2"):
+            terminal = results[request_id][-1]
+            assert (terminal.event, terminal.error_code) == ("error", "model_error"), terminal
+            assert "synthetic decode failure" in terminal.message
+        assert_worker_still_serves(worker, "m-after")
+    finally:
+        worker.close()
+
+
+def test_exception_raised_inside_the_batch_path_fails_the_batch_not_the_worker(monkeypatch):
+    import egy_ticket_serving.engine.batched as batched
+
+    original = batched.decode_batch
+    batch_sizes = []
+
+    def fail_first_batch(model, rows, **kwargs):
+        batch_sizes.append(len(rows))
+        if len(batch_sizes) == 1:
+            raise RuntimeError("synthetic batch failure")
+        return original(model, rows, **kwargs)
+
+    monkeypatch.setattr(batched, "decode_batch", fail_first_batch)
+    worker = GenerationWorker(RowEchoModel(), LengthTokenizer(), max_batch_rows=8, batch_wait_ms=300)
+    try:
+        results = submit_then_read(worker, [request("b0", "aa"), request("b1", "bbbb")])
+        assert batch_sizes == [2]
+        for request_id in ("b0", "b1"):
+            terminal = results[request_id][-1]
+            assert (terminal.event, terminal.error_code) == ("error", "model_error"), terminal
+            assert "synthetic batch failure" in terminal.message
+        assert_worker_still_serves(worker, "b-after")
+    finally:
+        worker.close()
+
+
+@pytest.mark.parametrize("max_batch_rows", [1, 8])
+def test_single_row_decode_failure_is_a_model_error_and_the_worker_keeps_serving(max_batch_rows):
+    model = DecodeFailureModel(min_rows=1)
+    worker = GenerationWorker(model, LengthTokenizer(), max_batch_rows=max_batch_rows, batch_wait_ms=0)
+    try:
+        terminal = run_concurrently(worker, [request("one", "aa")])["one"][-1]
+        assert (terminal.event, terminal.error_code) == ("error", "model_error"), terminal
+        assert "synthetic decode failure" in terminal.message
+        model.min_rows = 2  # let the follow-up single row decode normally
+        assert_worker_still_serves(worker, "one-after")
+    finally:
+        worker.close()
+
+
 def test_runtime_batch_settings_come_from_config():
     from pathlib import Path
     from egy_ticket_serving.config import override_settings
