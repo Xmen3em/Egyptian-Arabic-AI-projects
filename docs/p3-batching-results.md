@@ -88,3 +88,30 @@ Prompt lengths measured with the pinned tokenizer on the 20 reviewed validation 
 - A budget below B × (prompt + 24) does not break correctness. It caps the batch at fewer rows
   and turns the excess into `context_budget_exceeded` (HTTP 429) retries, as in the
   concurrency-8 rows of the results table.
+
+## Failure isolation: prefill yes, mid-decode no
+
+When `max_batch_size` > 1, the two kinds of model failure behave differently
+(`src/egy_ticket_serving/engine/batched.py`, `decode_batch`):
+
+- **Prefill failure: isolated.** If the batched prefill raises, the batch is split in half and
+  each half is retried, down to single rows (lines 54–62). Only the row that still fails gets
+  an error, before any of its neighbours has streamed a token.
+  `test_one_bad_request_does_not_fail_the_rest_of_the_batch` covers this case.
+- **Mid-decode forward failure: NOT isolated.** After prefill, every step runs one forward for
+  the whole batch (`forward_batch_tokens`, line 88). If that forward raises, the same exception
+  is stored on **every row still active** and decoding stops (lines 89–94). The worker then ends
+  each of those requests with an `error` event, `error_code="model_error"`, after whatever
+  tokens it has already streamed. There is no retry and no bisection.
+  Rows that had already stopped (EOS, their own `max_new_tokens`, cancellation, or a failed
+  token callback) keep their own result.
+
+What this means in practice:
+
+- One forward failure during decode fails up to `max_batch_size` in-flight requests, not one.
+- At batch size 1 (the default) this is the same as before: the single active request fails.
+- A client that receives `model_error` after partial tokens cannot tell whether its own
+  input caused it. Retrying the request alone is the safe response.
+- No test exercises a mid-decode failure with more than one active row. The docstring of
+  `GenerationWorker._decode_batch` ("each row's failure is recorded only for that row") is
+  true for prefill and per-row callback errors but not for this case.
