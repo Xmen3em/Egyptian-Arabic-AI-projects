@@ -89,10 +89,11 @@ Prompt lengths measured with the pinned tokenizer on the 20 reviewed validation 
   and turns the excess into `context_budget_exceeded` (HTTP 429) retries, as in the
   concurrency-8 rows of the results table.
 
-## Failure isolation: prefill yes, mid-decode no
+## Failure isolation: prefill yes, mid-decode no, worker always survives
 
-When `max_batch_size` > 1, the two kinds of model failure behave differently
-(`src/egy_ticket_serving/engine/batched.py`, `decode_batch`):
+When `max_batch_size` > 1, the kinds of failure behave differently
+(`src/egy_ticket_serving/engine/batched.py`, `decode_batch`, and
+`GenerationWorker._decode_batch` in `src/egy_ticket_serving/server/worker.py`):
 
 - **Prefill failure: isolated.** If the batched prefill raises, the batch is split in half and
   each half is retried, down to single rows (lines 54–62). Only the row that still fails gets
@@ -105,13 +106,41 @@ When `max_batch_size` > 1, the two kinds of model failure behave differently
   tokens it has already streamed. There is no retry and no bisection.
   Rows that had already stopped (EOS, their own `max_new_tokens`, cancellation, or a failed
   token callback) keep their own result.
+- **Any other exception in the batch path: contained to the batch.** Something can raise
+  after a successful prefill outside the two cases above: the mixed constrained/unconstrained
+  `ValueError`, `PrefixConstraintProcessor.from_attention_mask`, `BatchRow` construction, or
+  the loop that turns outcomes into responses. `_decode_batch` catches it, logs
+  `batch_decode_failed` with the traceback, and records it on **every live row in that batch**
+  that has no error of its own, including rows whose result had already been built. Each of
+  those clients gets an `error` event with `error_code="model_error"` and a message naming the
+  exception (for example `RuntimeError: ...`), after whatever tokens it had already streamed.
+  Rows are not re-run, because re-running would repeat `token` events and timing. The call in
+  `_serve_batch` is wrapped as a backstop that fails every row in the batch the same way. The
+  worker keeps serving: later requests are admitted and decoded normally. Before this was
+  contained, the exception reached the worker loop, every in-flight request ended with
+  `worker_stopped`, the worker thread exited, and every later submit was rejected.
+
+Per-row failures stay per row: a failed `prefill_started` send or a failed token callback
+fails only that row. A slow client whose event queue stays full ends with `client_too_slow`
+instead of `model_error`.
 
 What this means in practice:
 
-- One forward failure during decode fails up to `max_batch_size` in-flight requests, not one.
-- At batch size 1 (the default) this is the same as before: the single active request fails.
+- One forward failure during decode, or one contained batch-path exception, fails up to
+  `max_batch_size` in-flight requests, not one. No batch failure stops the worker.
+- At batch size 1 (the default) this is the same as before: the single active request fails
+  with `model_error` and the worker keeps serving.
 - A client that receives `model_error` after partial tokens cannot tell whether its own
   input caused it. Retrying the request alone is the safe response.
-- No test exercises a mid-decode failure with more than one active row. The docstring of
-  `GenerationWorker._decode_batch` ("each row's failure is recorded only for that row") is
-  true for prefill and per-row callback errors but not for this case.
+
+Tests (`tests/test_worker_batching.py`):
+
+- `test_one_bad_request_does_not_fail_the_rest_of_the_batch`: prefill failure, bisected.
+- `test_mid_decode_forward_failure_fails_every_active_row_and_the_worker_keeps_serving`:
+  three active rows, the decode-step forward raises, all three end `model_error`, the worker
+  stays alive and the next request completes.
+- `test_exception_raised_inside_the_batch_path_fails_the_batch_not_the_worker`: `decode_batch`
+  raises with two rows, both end `model_error` (not `worker_stopped`), the worker stays alive
+  and the next request completes.
+- `test_single_row_decode_failure_is_a_model_error_and_the_worker_keeps_serving`: one row at
+  `max_batch_rows` 1 and 8, `model_error`, worker alive.

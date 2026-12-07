@@ -468,7 +468,26 @@ class GenerationWorker:
         return stop
 
     def _decode_batch(self, states) -> dict:
-        """Run live rows together; each row's failure is recorded only for that row."""
+        """Run live rows together and return ``{id(state): exception}`` for the rows that failed.
+
+        Which rows a failure lands on depends on where it is raised:
+
+        - ``_begin`` (sending ``prefill_started``) raises: only that row; it is left out of the batch.
+        - Prefill raises: ``decode_batch`` bisects the batch and retries each half, so only a row
+          that still fails on its own gets the error.
+        - A row's token callback or ``_finish`` raises: only that row.
+        - The batched forward of a decode step raises: every row still active at that step gets
+          the same exception, after the tokens it has already streamed. Rows that had already
+          stopped (EOS, ``max_new_tokens``, cancellation) keep their own result.
+        - Anything else raised after the live rows are built (``BatchRow`` construction,
+          ``decode_batch`` outside the cases above, the outcome loop): every live row gets that
+          exception unless it already has an error of its own, including rows whose result was
+          already built. Rows are never re-run, because they may have streamed tokens.
+
+        ``_settle`` turns each recorded exception into ``error_code="model_error"``, except
+        ``ClientTooSlowError`` from a full client event queue, which becomes ``client_too_slow``.
+        None of them stops the worker.
+        """
         from egy_ticket_serving.engine.batched import BatchRow, decode_batch
 
         errors = {}
