@@ -42,13 +42,16 @@ def test_runtime_declares_eager_and_thread_count():
     assert (prompts["attn_implementation"], prompts["torch_num_threads"]) == ("eager", config.torch_num_threads)
 
 
-def test_request_clocks_include_queue_and_terminal_time():
+def test_request_clocks_include_queue_and_terminal_time(monkeypatch):
+    import itertools
     import egy_ticket_serving.server.worker as worker_module
-    times = iter([100.0, 102.0, 104.0, 104.5, 105.0])
-    original = worker_module.time.perf_counter
-    worker_module.time.perf_counter = lambda: next(times, original())
+    # Replace only the worker module's ``time`` binding (it uses nothing but perf_counter).
+    # The shared ``time`` module stays real, so the engine's prefill timing never mixes
+    # fake and real clock values.
+    ticks = itertools.count(100.0, 0.5)
+    monkeypatch.setattr(worker_module, "time", SimpleNamespace(perf_counter=lambda: next(ticks)))
+    stream = GenerationWorker(WorkerModel(), WorkerTokenizer())
     try:
-        stream = GenerationWorker(WorkerModel(), WorkerTokenizer())
         stream.start = lambda: None
         stream.model.worker_thread = __import__("threading").get_ident()
         stream.submit(request())
@@ -60,5 +63,4 @@ def test_request_clocks_include_queue_and_terminal_time():
         assert state.response.prefill_seconds >= 0
         assert state.response.total_seconds > state.response.prefill_seconds
     finally:
-        worker_module.time.perf_counter = original
         stream.close()
