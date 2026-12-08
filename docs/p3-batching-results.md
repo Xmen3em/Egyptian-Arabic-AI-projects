@@ -2,7 +2,7 @@
 
 **Mode for every number in this file: `http_uvicorn_single_process`** — a separate uvicorn server process
 measured over real HTTP/SSE by client threads. Production output cap (24 tokens from
-`config.py`, no override), production admission budget (`max_batch_tokens` 1536), zero-shot
+`config.py`, no override), admission budget `max_batch_tokens` 1536 (the production value when v1 was measured), zero-shot
 runtime with constrained decoding, one Torch thread, FP32 CPU, eager attention.
 
 The older [pre-P3 benchmark](benchmark-results.md) is a different mode: **in-process FastAPI
@@ -71,10 +71,10 @@ measured before this switch, with batching off by default.
 
 ## Admission budget: choose it per deployed prompt candidate
 
-`max_batch_tokens` (1536, unchanged) bounds reserved prompt + output tokens across active and
-queued requests. Before raising `max_batch_size`, size it for the prompt candidate actually
-deployed, at the target batch size B: **B × (longest prompt + 24)**, where 24 is the production
-output cap.
+`max_batch_tokens` bounds reserved prompt + output tokens across active and queued requests.
+It was 1536 when the v1 results above were measured; it is now **2048** (see "Measured budget"
+below). Size it for the prompt candidate actually deployed, at the target batch size B:
+**B × (longest prompt + 24)**, where 24 is the production output cap.
 
 Prompt lengths measured with the pinned tokenizer on the 20 reviewed validation tickets × 2 tasks
 (`render_prompt` + the 4 few-shot demonstrations, the same path the worker uses):
@@ -91,6 +91,63 @@ Prompt lengths measured with the pinned tokenizer on the 20 reviewed validation 
 - A budget below B × (prompt + 24) does not break correctness. It caps the batch at fewer rows
   and turns the excess into `context_budget_exceeded` (HTTP 429) retries, as in the
   concurrency-8 rows of the results table.
+
+### Measured budget (measured at `fb60093` on branch `p3/enable-batching`)
+
+Command: `.venv\Scripts\python -m evaluation.measure_prompt_lengths`
+→ [`prompt-lengths-v1.json`](../artifacts/public/prompt-lengths-v1.json). It renders through
+`render_prompt` (+ the 4 reviewed demonstrations for few-shot) and the worker's own tokenizer
+call, with the pinned tokenizer; the deployed candidate is read from `configs/runtime-v1.yaml`
+(`zero_shot`). Validation = 20 reviewed validation tickets × 2 tasks. Percentiles are nearest-rank.
+
+| Candidate | Set | n | min | p50 | p95 | max |
+|---|---|---:|---:|---:|---:|---:|
+| zero_shot (deployed) | validation, both tasks | 40 | 172 | 188 | 214 | **218** |
+| zero_shot (deployed) | validation, routing | 20 | 172 | 179 | 185 | 188 |
+| zero_shot (deployed) | validation, urgency | 20 | 202 | 209 | 215 | 218 |
+| few_shot | validation, both tasks | 40 | 372 | 388 | 415 | 419 |
+| few_shot | validation, routing | 20 | 372 | 379 | 385 | 388 |
+| few_shot | validation, urgency | 20 | 403 | 410 | 416 | 419 |
+
+Synthetic tickets of exactly 500 characters (the input cap), routing / urgency:
+
+| Candidate | `"x" * 500` | Arabic, 500 chars (validation texts joined, cut at 500) |
+|---|---:|---:|
+| zero_shot (deployed) | 224 / 254 | 361 / 391 |
+| few_shot | 424 / 455 | 561 / 592 |
+
+The validation ranges equal the table above. `"x" * 500` compresses to far fewer tokens than
+Arabic text, so it understates a real ticket at the input cap.
+
+**Chosen budget: 2048.** Rule B × (p100 deployed prompt + 24) with B = 8 and p100 = 218 (the
+longest zero-shot validation prompt): 8 × (218 + 24) = 8 × 242 = 1936, rounded up to the next
+multiple of 256 = **2048**. At 2048, 2048 // 242 = 8 rows of the longest measured prompt fit
+(1536 fit 6).
+
+- 6336 is the wrong number for this deployment: it sizes every row for a 768-token prompt that
+  no zero-shot ticket produces, and at that size the budget would never limit batch occupancy,
+  which hides the fact that the budget, not `max_batch_size`, is what limits it.
+- Longer requests are still admitted, just fewer at once. A zero-shot Arabic ticket at the
+  500-character cap reserves 391 + 24 = 415 tokens: 2048 // 415 = 4 fit together. A prompt at the
+  768-token cap reserves 792: 2048 // 792 = 2. A request that does not fit in what remains of
+  the budget is rejected at submit with `context_budget_exceeded`, which the client sees as
+  HTTP 429; it may retry once earlier requests finish. Sizing for the input cap instead would
+  be 8 × (391 + 24) = 3320 (3328 rounded).
+- The budget counts queued requests too, so 2048 bounds active + queued reservations, not only
+  rows in the current forward.
+
+KV-cache cost, read from `worker.model.config` of the pinned model (FP32, itemsize 4):
+`num_hidden_layers` 24, `num_key_value_heads` 2, `hidden_size` 896, `num_attention_heads` 14,
+head_dim = 896 // 14 = 64.
+bytes_per_token = 2 × 24 × 2 × 64 × 4 = **24,576 B (24 KiB)**.
+
+- At the budget: 2048 × 24,576 = 50,331,648 B = **48 MiB**.
+- Padded worst case at full occupancy: 8 × (768 + 24) × 24,576 = 6336 × 24,576 =
+  155,713,536 B = **148.5 MiB**. Left padding makes each row as long as the longest row in its
+  batch, so actual KV can exceed budget × bytes_per_token (e.g. one 768-token prompt batched
+  with short ones); this padded figure is the bound.
+- Process RSS also holds the model weights (and activations, allocator slack), so RSS is not a
+  KV-only measurement and is not quoted here as the KV cost.
 
 ## Failure isolation: prefill yes, mid-decode no, worker always survives
 

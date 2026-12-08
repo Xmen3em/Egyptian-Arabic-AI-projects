@@ -163,7 +163,7 @@ def test_configured_active_slots_cannot_enable_multiple_rows():
     # Pin one row explicitly: the shipped default is 8 (tests/test_config.py guards it), and
     # active_slots (at most 4) can only exceed max_batch_rows when rows are set below it.
     runtime = load_runtime_config(Path("configs/runtime-v1.yaml")).model_copy(update={"max_batch_rows": 1})
-    assert runtime.max_batch_tokens == 1536
+    assert runtime.max_batch_tokens == 2048
     with pytest.raises(ValueError, match="active_slots"):
         GenerationWorker(WorkerModel(), WorkerTokenizer(), runtime=runtime.model_copy(update={"active_slots": 2}))
 
