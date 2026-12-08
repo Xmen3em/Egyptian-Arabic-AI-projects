@@ -177,13 +177,20 @@ def create_app(worker: GenerationWorker, runtime_path: Path, prompts_path: Path 
     return app
 
 
-def load_runtime_worker(runtime_path: Path, prompts_path: Path | None = None) -> GenerationWorker:
+def runtime_config(runtime_path: Path, overrides: dict | None = None):
+    """The RuntimeConfig a worker is built with: the loaded config plus any overrides."""
+    runtime = load_runtime_config(runtime_path)
+    return runtime.model_copy(update=overrides) if overrides else runtime
+
+
+def load_runtime_worker(runtime_path: Path, prompts_path: Path | None = None, *,
+                        runtime_overrides: dict | None = None) -> GenerationWorker:
     import time
     load_started = time.perf_counter()
     if prompts_path is None:
         prompts_path = runtime_path.parent / "prompts-v1.yaml"
     read_yaml(prompts_path)
-    runtime = load_runtime_config(runtime_path)
+    runtime = runtime_config(runtime_path, runtime_overrides)
     torch.set_num_threads(runtime.torch_num_threads)
     root = runtime_path.parent
     pinned = get_settings().model

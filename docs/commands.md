@@ -74,6 +74,8 @@ Exercise the actual FastAPI SSE service with the pinned model, without opening a
 .venv\Scripts\python -m evaluation.check_streaming --output artifacts/public/streaming-real-smoke-v4.json
 ```
 
+This runner pins `max_batch_rows=1`, so re-running it reproduces the single-row configuration the published smokes were measured under, even though the serving default is now 8.
+
 The v4 smoke uses one original synthetic development routing request with the runtime's 24-token cap. It completes canonical constrained JSON with `valid_json=true`; v3 is the preceding full-output proof, and the retained eight-token v1/v2 runs demonstrate incomplete JSON at an inadequate cap. None is a model-quality result. The output artifact stores a hash of the input, not the input text.
 
 The service bounds each request's data-event queue and body size (32 events and 8192 bytes by default, set in `src/egy_ticket_serving/config.py`), enforces request deadlines, and sends heartbeat SSE comments only while pending. App/library calls require explicit runtime and prompt configuration paths; only the CLI entry point resolves the checkout defaults. See [generation results](generation-results.md) for lifecycle and failure policies.
