@@ -62,9 +62,12 @@ prompts can share a batch; decoding is unaffected.
 
 ## Defaults
 
-`max_batch_size` stays **1** in `config.py`, so production behavior is unchanged until it is
-switched on. Batch size 1 runs the original single-row scheduler. `test_batching_is_off_by_default`
-in `tests/test_config.py` fails if that default changes.
+`max_batch_size` is **8** in `config.py` (branch `p3/enable-batching`): production decodes up to
+8 admitted requests together in one forward per step. Setting it to 1 (or starting the server with
+`--max-batch-size 1`) runs the original single-row scheduler. `test_batching_ships_at_batch_size_8`
+in `tests/test_config.py` fails if that default changes. Workers built without a `RuntimeConfig`
+(tests, tools) still read `WorkerDefaults.max_batch_rows`, which stays 1. The results above were
+measured before this switch, with batching off by default.
 
 ## Admission budget: choose it per deployed prompt candidate
 
