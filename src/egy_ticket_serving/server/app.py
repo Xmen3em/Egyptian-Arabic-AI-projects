@@ -218,8 +218,11 @@ def main(argv=None):
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--max-batch-size", type=int, help="override config.ServingSettings.max_batch_size")
     parser.add_argument("--batch-wait-ms", type=float, help="override config.ServingSettings.batch_wait_ms")
+    parser.add_argument("--max-batch-tokens", type=int, help="override config.ServingSettings.max_batch_tokens")
     args = parser.parse_args(argv)
-    batch = {key: value for key, value in (("max_batch_size", args.max_batch_size), ("batch_wait_ms", args.batch_wait_ms)) if value is not None}
+    batch = {key: value for key, value in (
+        ("max_batch_size", args.max_batch_size), ("batch_wait_ms", args.batch_wait_ms), ("max_batch_tokens", args.max_batch_tokens),
+    ) if value is not None}
     if batch:
         replace_settings(serving=batch)
     root = Path(__file__).resolve().parents[3] / "configs"
