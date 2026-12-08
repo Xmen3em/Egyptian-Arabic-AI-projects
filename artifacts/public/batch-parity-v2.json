@@ -1,0 +1,58 @@
+{
+  "kind": "batch_size_parity_check_not_benchmark",
+  "batch_size": 8,
+  "admission_budget_tokens": 2048,
+  "admission_budget_source": "config.py max_batch_tokens",
+  "output_cap": 24,
+  "data_sha256": "5cb2262dff18210ddcadf7d06af938501375b1d9e273ed8e252b26f6c50f56a1",
+  "summary": [
+    {
+      "candidate": "zero_shot",
+      "cases": 40,
+      "batch_1_valid": 40,
+      "batch_8_valid": 40,
+      "identical_batch_1_vs_n": 40,
+      "identical_batch_1_vs_generate_reference": 40,
+      "observed_batch_sizes_n": [
+        7,
+        8
+      ],
+      "stop_reasons": {
+        "batch_1": {
+          "eos": 40
+        },
+        "batch_8": {
+          "eos": 40
+        }
+      },
+      "seconds": {
+        "batch_1": 127.99667109991424,
+        "batch_8": 92.10046230000444
+      }
+    },
+    {
+      "candidate": "few_shot",
+      "cases": 40,
+      "batch_1_valid": 40,
+      "batch_8_valid": 40,
+      "identical_batch_1_vs_n": 40,
+      "identical_batch_1_vs_generate_reference": 40,
+      "observed_batch_sizes_n": [
+        4
+      ],
+      "stop_reasons": {
+        "batch_1": {
+          "eos": 40
+        },
+        "batch_8": {
+          "eos": 40
+        }
+      },
+      "seconds": {
+        "batch_1": 190.31823020009324,
+        "batch_8": 171.38790089986287
+      }
+    }
+  ],
+  "mismatches": []
+}

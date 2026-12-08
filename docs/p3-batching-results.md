@@ -145,6 +145,37 @@ both sizes; batch-1 outputs also identical to the committed `generate` evidence
 7–8 (few-shot). This check raises the admission budget to 8 × (768 + 24) tokens so few-shot
 prompts can share a batch; decoding is unaffected.
 
+### Parity v2: shipped configuration (measured at `a8fcae6` on `p3/enable-batching`)
+
+```powershell
+.venv\Scripts\python -m evaluation.check_batch_parity --output artifacts/public/batch-parity-v2.json --batch-size 8
+.venv\Scripts\python -m evaluation.check_batch_parity --output artifacts/public/batch-parity-v2-budget6336.json --batch-size 8 --admission-budget 6336
+```
+
+The check now uses the configured `max_batch_tokens` unless `--admission-budget` is given, and
+reports `stop_reason` counts. Same 80 cases (20 reviewed validation tickets × 2 tasks × 2
+candidates), batch 1 vs batch 8.
+
+| Run | Budget | Candidate | Batch 1 / 8 valid | Identical 1 vs 8 | Identical to `generate` ref | Observed batch sizes | Stop reasons (batch 1 / 8) |
+|---|---:|---|---:|---:|---:|---:|---|
+| [shipped](../artifacts/public/batch-parity-v2.json) | 2048 | zero_shot | 40 / 40 | 40 | 40 | 7–8 | eos 40 / eos 40 |
+| [shipped](../artifacts/public/batch-parity-v2.json) | 2048 | few_shot | 40 / 40 | 40 | 40 | **4** | eos 40 / eos 40 |
+| [upper bound](../artifacts/public/batch-parity-v2-budget6336.json) | 6336 | zero_shot | 40 / 40 | 40 | 40 | 8 | eos 40 / eos 40 |
+| [upper bound](../artifacts/public/batch-parity-v2-budget6336.json) | 6336 | few_shot | 40 / 40 | 40 | 40 | 8 | eos 40 / eos 40 |
+
+- Mismatches 0 in both runs. All 320 generated outputs (80 cases × 2 batch sizes × 2 runs) stopped
+  on EOS; **zero** stopped at the 24-token cap (`max_new_tokens`), so nothing was truncated.
+- The shipped-budget run is the evidence for production (zero-shot at 2048). Few-shot at 2048
+  only reaches batch 4: its prompts are 372–419 tokens, and 2048 // (419 + 24) = 4. That is kept
+  as measured, not hidden by raising the budget. The 6336 run is the upper bound that shows
+  few-shot outputs are also identical when 8 few-shot rows share a batch.
+- `data_sha256` is `5cb2262d…` in both v2 reports, not v1's `f4913d61…`. The dataset changed on
+  `main` after v1 was measured: commit `c055ee3` (2026-12-02) retagged `dev_train_002` and
+  `dev_train_013` from MSA to Egyptian Arabic (`script`/`dialect` metadata only; text, labels and
+  `content_sha256` unchanged; manifest `records_sha256` f4913d61… → 5cb2262d…). Neither field is
+  rendered into prompts, and batch-1 outputs still match the committed `generate` evidence 80/80.
+  The current file matches `artifacts/public/development-manifest-v1.json`.
+
 ## Defaults
 
 `max_batch_size` is **8** in `config.py` (branch `p3/enable-batching`): production decodes up to
