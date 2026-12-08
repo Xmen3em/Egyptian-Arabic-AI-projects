@@ -167,6 +167,42 @@ def test_in_process_runners_pin_one_row_while_the_serving_default_stays_8(monkey
     assert identity(Path("configs/workloads-v1.yaml"), runtime_path, Path("configs/prompts-v1.yaml"))["max_batch_rows"] == 1
 
 
+def test_streaming_smoke_pinned_worker_passes_create_app_runtime_equality_guard(monkeypatch, tmp_path):
+    # The single-row pin must not make the worker's runtime differ from the one create_app
+    # loads, or create_app raises before the smoke writes anything. Only the model-loading
+    # seam is faked; load_runtime_worker, runtime_config and create_app run for real.
+    import evaluation.check_streaming as streaming
+    import egy_ticket_serving.server.app as app_module
+    from tests.test_worker import WorkerModel, WorkerTokenizer
+
+    class LoadableWorkerModel(WorkerModel):
+        def to(self, device):
+            return self
+
+        def eval(self):
+            return self
+
+    monkeypatch.setattr(app_module, "verify_pinned_files", lambda manifest, config: None)
+    monkeypatch.setattr(app_module.AutoTokenizer, "from_pretrained", lambda *args, **kwargs: WorkerTokenizer())
+    monkeypatch.setattr(app_module.AutoModelForCausalLM, "from_pretrained", lambda *args, **kwargs: LoadableWorkerModel())
+    built = []
+
+    class RecordingClient(streaming.TestClient):
+        def __init__(self, app, *args, **kwargs):
+            built.append(app)
+            super().__init__(app, *args, **kwargs)
+
+    monkeypatch.setattr(streaming, "TestClient", RecordingClient)
+    report = streaming.run_streaming_smoke(tmp_path / "smoke.json")
+
+    assert len(built) == 1
+    app = built[0]
+    assert app.state.worker.max_batch_rows == 1
+    assert app.state.runtime.max_batch_rows == 8
+    assert report["readiness"]["max_batch_size"] == 1
+    assert report["max_batch_rows"] == 1
+
+
 def test_output_budget_64_can_be_measured_without_changing_runtime_source():
     from egy_ticket_serving.runtime import load_runtime_config
     from pathlib import Path

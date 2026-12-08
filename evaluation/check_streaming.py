@@ -8,6 +8,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from egy_ticket_serving.config import get_settings
+from egy_ticket_serving.runtime import load_runtime_config
 from egy_ticket_serving.server.app import create_app, load_runtime_worker
 
 
@@ -58,6 +59,9 @@ def validate_stream_events(events: list[dict]) -> None:
 
 def run_streaming_smoke(output_path: Path) -> dict:
     worker = load_runtime_worker(Path("configs/runtime-v1.yaml"), runtime_overrides=SINGLE_ROW)
+    # Hand the worker the file's config so create_app's equality guard compares equal. It stays
+    # single-row: GenerationWorker captured max_batch_rows=1 at construction and never re-reads it.
+    worker.runtime = load_runtime_config(Path("configs/runtime-v1.yaml"))
     worker.start()
     app = create_app(worker, Path("configs/runtime-v1.yaml"), Path("configs/prompts-v1.yaml"))
     with TestClient(app) as client:
