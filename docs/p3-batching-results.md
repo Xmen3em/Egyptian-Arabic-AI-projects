@@ -217,12 +217,20 @@ curl.exe -s http://127.0.0.1:8011/readyz
 {"ready":true,"max_batch_size":1,"active_requests":0,"queue_depth":0,"max_batch_tokens":2048,"configured_active_slots":1}
 ```
 
-Serving source changed against `main` (`fb60093`), `git diff --stat main -- src/`:
+Serving source changed against `main` (`fb60093`), `git diff --stat main -- src/`, captured at `8687328`:
 
 ```text
  src/egy_ticket_serving/config.py     | 7 ++++---
  src/egy_ticket_serving/server/app.py | 5 ++++-
  2 files changed, 8 insertions(+), 4 deletions(-)
+```
+
+The same command at `224fe89`, after `2dfce3a` added `runtime_config` and the `runtime_overrides` parameter to `server/app.py`. It still touches only those two files:
+
+```text
+ src/egy_ticket_serving/config.py     |  7 ++++---
+ src/egy_ticket_serving/server/app.py | 16 +++++++++++++---
+ 2 files changed, 17 insertions(+), 6 deletions(-)
 ```
 
 `test_readiness_reports_the_shipped_production_batch_values` in `tests/test_api.py` builds the
