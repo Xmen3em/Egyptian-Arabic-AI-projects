@@ -75,6 +75,44 @@ def resolve_budget(admission_budget: int | None) -> int:
     return admission_budget if admission_budget is not None else get_settings().serving.max_batch_tokens
 
 
+MODEL_MANIFEST = Path("configs/model-manifest.json")
+ENVIRONMENT_RECORD = Path("artifacts/public/environment-v1.json")
+
+
+def run_identity(manifest_path: Path = MODEL_MANIFEST, environment_path: Path = ENVIRONMENT_RECORD) -> dict:
+    """Model and environment identity, read from the repo's pinned records."""
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    environment = json.loads(environment_path.read_text(encoding="utf-8"))
+    return {
+        "model_id": manifest["model_id"],
+        "model_revision": manifest["revision"],
+        "model_manifest": manifest_path.as_posix(),
+        "model_file_sha256": manifest["file_sha256"],
+        "environment": {
+            "python": environment["python"],
+            "torch": environment["packages"]["torch"],
+            "transformers": environment["packages"]["transformers"],
+            "dtype": environment["dtype"],
+            "device": environment["device"],
+            "attn_implementation": environment["attn_implementation"],
+            "torch_num_threads": environment["torch_num_threads"],
+        },
+    }
+
+
+def build_report(*, batch_size: int, budget: int, explicit_budget: bool, data_path: Path,
+                 summary: list, mismatches: list) -> dict:
+    return {
+        "kind": "batch_size_parity_check_not_benchmark", "batch_size": batch_size,
+        "admission_budget_tokens": budget,
+        "admission_budget_source": "--admission-budget" if explicit_budget else "config.py max_batch_tokens",
+        "output_cap": get_settings().serving.max_output_tokens,
+        "data_sha256": sha256(data_path.read_bytes()).hexdigest(),
+        **run_identity(),
+        "summary": summary, "mismatches": mismatches,
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", required=True, type=Path)
@@ -130,13 +168,8 @@ def main() -> None:
                              f"batch_{args.batch_size}": stop_reason_counts(batched_out)},
             "seconds": {"batch_1": results[(candidate, 1)]["seconds"], f"batch_{args.batch_size}": results[(candidate, args.batch_size)]["seconds"]},
         })
-    report = {
-        "kind": "batch_size_parity_check_not_benchmark", "batch_size": args.batch_size,
-        "admission_budget_tokens": budget,
-        "admission_budget_source": "--admission-budget" if args.admission_budget is not None else "config.py max_batch_tokens",
-        "output_cap": get_settings().serving.max_output_tokens,
-        "data_sha256": sha256(args.data.read_bytes()).hexdigest(), "summary": summary, "mismatches": mismatches,
-    }
+    report = build_report(batch_size=args.batch_size, budget=budget, explicit_budget=args.admission_budget is not None,
+                          data_path=args.data, summary=summary, mismatches=mismatches)
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
     print(f"mismatches={len(mismatches)} report written: {args.output}")

@@ -156,6 +156,9 @@ The check now uses the configured `max_batch_tokens` unless `--admission-budget`
 reports `stop_reason` counts. Same 80 cases (20 reviewed validation tickets × 2 tasks × 2
 candidates), batch 1 vs batch 8.
 
+The v2 artifacts now carry model identity and environment (from `configs/model-manifest.json`
+and `artifacts/public/environment-v1.json`), added after the run without changing any result.
+
 | Run | Budget | Candidate | Batch 1 / 8 valid | Identical 1 vs 8 | Identical to `generate` ref | Observed batch sizes | Stop reasons (batch 1 / 8) |
 |---|---:|---|---:|---:|---:|---:|---|
 | [shipped](../artifacts/public/batch-parity-v2.json) | 2048 | zero_shot | 40 / 40 | 40 | 40 | 7–8 | eos 40 / eos 40 |
