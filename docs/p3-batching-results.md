@@ -185,8 +185,10 @@ and `artifacts/public/environment-v1.json`), added after the run without changin
 8 admitted requests together in one forward per step. Setting it to 1 (or starting the server with
 `--max-batch-size 1`) runs the original single-row scheduler. `test_batching_ships_at_batch_size_8`
 in `tests/test_config.py` fails if that default changes. Workers built without a `RuntimeConfig`
-(tests, tools) still read `WorkerDefaults.max_batch_rows`, which stays 1. The results above were
-measured before this switch, with batching off by default.
+(tests, tools) still read `WorkerDefaults.max_batch_rows`, which stays 1. The v1 results above were
+measured before this switch, when batching was off by default. The v2 results were measured after
+`config.py` already defaulted to 8 / 2048; each v2 run still passes the batch size explicitly on the
+server command line, so the default flip does not affect those numbers.
 
 ## Readiness identity: shipped default and single-row override
 
@@ -345,7 +347,7 @@ What this means in practice:
 
 - One forward failure during decode, or one contained batch-path exception, fails up to
   `max_batch_size` in-flight requests, not one. No batch failure stops the worker.
-- At batch size 1 (the default) this is the same as before: the single active request fails
+- At batch size 1 (started with `--max-batch-size 1`; the shipped default is 8, see Defaults): the single active request fails
   with `model_error` and the worker keeps serving.
 - A client that receives `model_error` after partial tokens cannot tell whether its own
   input caused it. Retrying the request alone is the safe response.
