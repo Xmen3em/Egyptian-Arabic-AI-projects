@@ -185,6 +185,44 @@ in `tests/test_config.py` fails if that default changes. Workers built without a
 (tests, tools) still read `WorkerDefaults.max_batch_rows`, which stays 1. The results above were
 measured before this switch, with batching off by default.
 
+## Readiness identity: shipped default and single-row override
+
+Captured 2026-12-08 at `8687328` on `p3/enable-batching`, model `Qwen/Qwen2.5-0.5B-Instruct` at
+revision `7ae5576`, real weights loaded, each server stopped after the capture.
+
+Server started with no flags:
+
+```powershell
+.venv\Scripts\python -m egy_ticket_serving.server.app --port 8010
+curl.exe -s http://127.0.0.1:8010/readyz
+```
+
+```json
+{"ready":true,"max_batch_size":8,"active_requests":0,"queue_depth":0,"max_batch_tokens":2048,"configured_active_slots":1}
+```
+
+Server started with the single-row override:
+
+```powershell
+.venv\Scripts\python -m egy_ticket_serving.server.app --port 8011 --max-batch-size 1
+curl.exe -s http://127.0.0.1:8011/readyz
+```
+
+```json
+{"ready":true,"max_batch_size":1,"active_requests":0,"queue_depth":0,"max_batch_tokens":2048,"configured_active_slots":1}
+```
+
+Serving source changed against `main` (`fb60093`), `git diff --stat main -- src/`:
+
+```text
+ src/egy_ticket_serving/config.py     | 7 ++++---
+ src/egy_ticket_serving/server/app.py | 5 ++++-
+ 2 files changed, 8 insertions(+), 4 deletions(-)
+```
+
+`test_readiness_reports_the_shipped_production_batch_values` in `tests/test_api.py` builds the
+worker from `configs/runtime-v1.yaml` and fails if `/readyz` stops reporting 8 / 2048 / 1.
+
 ## Admission budget: choose it per deployed prompt candidate
 
 `max_batch_tokens` bounds reserved prompt + output tokens across active and queued requests.

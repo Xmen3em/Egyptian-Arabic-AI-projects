@@ -6,6 +6,8 @@ import pytest
 
 from egy_ticket_serving.server.app import create_app, load_runtime_worker
 import egy_ticket_serving.server.app as app_module
+from egy_ticket_serving.runtime import load_runtime_config
+from egy_ticket_serving.server.worker import GenerationWorker
 from evaluation.check_generation_parity import GenerationParityConfig
 
 from tests.test_worker import BlockingWorkerModel, WorkerModel, WorkerTokenizer, request, worker
@@ -48,6 +50,7 @@ def test_health_readiness_versions_and_sse_contract():
     app = create_app(stream, Path("configs/runtime-v1.yaml"), Path("configs/prompts-v1.yaml"))
     with TestClient(app) as client:
         assert client.get("/healthz").json() == {"status": "ok"}
+        # Bare worker (no RuntimeConfig): reads WorkerDefaults, so it reports 1 row.
         assert client.get("/readyz").json() == {
             "ready": True, "max_batch_size": 1, "active_requests": 0, "queue_depth": 0,
             "max_batch_tokens": stream.max_batch_tokens, "configured_active_slots": 1,
@@ -60,6 +63,19 @@ def test_health_readiness_versions_and_sse_contract():
         events = read_sse(response)
         assert [event["event"] for event in events] == ["accepted", "prefill_started", "token", "completed"]
         assert events[-1]["data"]["valid_json"] is True
+
+
+def test_readiness_reports_the_shipped_production_batch_values():
+    # Built the way production builds it: a RuntimeConfig from configs/runtime-v1.yaml.
+    runtime = load_runtime_config(Path("configs/runtime-v1.yaml"))
+    stream = GenerationWorker(WorkerModel(), WorkerTokenizer(), runtime)
+    app = create_app(stream, Path("configs/runtime-v1.yaml"), Path("configs/prompts-v1.yaml"))
+    with TestClient(app) as client:
+        payload = client.get("/readyz").json()
+    stream.close()
+    assert payload["max_batch_size"] == 8
+    assert payload["max_batch_tokens"] == 2048
+    assert payload["configured_active_slots"] == 1
 
 
 def test_runtime_loader_verifies_weights_with_validated_config(monkeypatch):
