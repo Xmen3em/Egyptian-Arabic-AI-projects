@@ -2,7 +2,7 @@
 
 **Mode for every number in this file: `http_uvicorn_single_process`** — a separate uvicorn server process
 measured over real HTTP/SSE by client threads. Production output cap (24 tokens from
-`config.py`, no override), admission budget `max_batch_tokens` 1536 (the production value when v1 was measured), zero-shot
+`config.py`, no override), admission budget `max_batch_tokens` stated per section (v1: 1536, the production value then; v2: 2048 and 1536), zero-shot
 runtime with constrained decoding, one Torch thread, FP32 CPU, eager attention.
 
 The older [pre-P3 benchmark](benchmark-results.md) is a different mode: **in-process FastAPI
@@ -26,7 +26,7 @@ Each batch setting starts a fresh server (`python -m egy_ticket_serving.server.a
 40 requests cycling through the 40 reviewed validation (ticket, task) pairs. A 429 admission
 rejection is retried after 50 ms and counted; latency runs from the first attempt.
 
-## Results
+## Results v1 (budget 1536, concurrency 1/4/8)
 
 | Max batch | Concurrency | Completed / valid / requests | 429 retries | Requests/s | Generated tok/s | Latency p50 / p95 (s) | TTFT p50 (s) |
 |---:|---:|---:|---:|---:|---:|---:|---:|
@@ -46,6 +46,91 @@ rejection is retried after 50 ms and counted; latency runs from the first attemp
   hold at most about 6 rows in production configuration.
 - `config_hash` differs between the two servers (`4070173a…` batch 1, `3a0485a0…` batch 8),
   so `/v1/versions` exposes the batch setting.
+
+## Results v2: shipped configuration (budget 2048) vs budget 1536
+
+Measured at commit `5ae662d` on branch `p3/enable-batching`, same machine as above, one session,
+the two runs back to back (2048 first). Concurrency **1/2/4/8** here (v1 used 1/4/8). Same mode
+(`http_uvicorn_single_process`), same workload (40 reviewed validation ticket/task pairs, one
+unreported warmup round per level, 40 measured requests per level), production output cap 24.
+
+```powershell
+.venv\Scripts\python -m evaluation.run_http_benchmark --output artifacts/public/http-benchmark-v2.json --batch-sizes 1 8 --concurrency 1 2 4 8 --requests 40
+.venv\Scripts\python -m evaluation.run_http_benchmark --output artifacts/public/http-benchmark-v2-budget1536.json --batch-sizes 1 8 --max-batch-tokens 1536 --concurrency 1 2 4 8 --requests 40
+```
+
+Reports: [`http-benchmark-v2.json`](../artifacts/public/http-benchmark-v2.json) (budget 2048, from
+`config.py`), [`http-benchmark-v2-budget1536.json`](../artifacts/public/http-benchmark-v2-budget1536.json)
+(`--max-batch-tokens 1536`); raw rows in the matching `.jsonl`. Each run records the budget the
+server reported on `/readyz`. Columns added since v1: queue wait (server time from admission to
+prefill, from the terminal event; time spent retrying 429s is not in it), TTFT p95, 429 retries
+per completed request, rendered prompt tokens from `prefill_started`, and max active =
+largest `/readyz` `active_requests` seen while polling every 0.5 s during the measured level (a
+batch decodes for 3 s or more, so every batch is sampled). All 640 rows ended `completed`
+with `stop_reason: "eos"`.
+
+**Budget 2048 (shipped):**
+
+| Max batch | Conc. | Completed / valid / requests | 429 retries | Retries / completed | Req/s | Gen tok/s | Latency p50 / p95 (s) | TTFT p50 / p95 (s) | Queue wait p50 / p95 (s) | Max active | Prompt tokens |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1 | 40/40/40 | 0 | 0.0 | 0.292 | 4.57 | 3.43 / 3.66 | 2.03 / 2.14 | 0.00 / 0.00 | 1 | 172–218 |
+| 1 | 2 | 40/40/40 | 0 | 0.0 | 0.311 | 4.86 | 6.35 / 6.77 | 4.94 / 5.20 | 3.03 / 3.12 | 1 | 172–218 |
+| 1 | 4 | 40/40/40 | 0 | 0.0 | 0.310 | 4.85 | 12.82 / 13.49 | 11.44 / 11.97 | 9.37 / 9.84 | 1 | 172–218 |
+| 1 | 8 | 40/40/40 | 0 | 0.0 | 0.312 | 4.87 | 25.63 / 26.11 | 24.23 / 24.73 | 22.17 / 22.69 | 1 | 172–218 |
+| 8 | 1 | 40/40/40 | 0 | 0.0 | 0.280 | 4.38 | 3.59 / 3.84 | 1.96 / 2.19 | 0.01 / 0.02 | 1 | 172–218 |
+| 8 | 2 | 40/40/40 | 0 | 0.0 | 0.294 | 4.59 | 6.68 / 7.45 | 5.13 / 5.69 | 3.16 / 3.61 | 1 | 172–218 |
+| 8 | 4 | 40/40/40 | 0 | 0.0 | 0.336 | 5.25 | 11.79 / 12.75 | 8.79 / 10.45 | 3.26 / 8.61 | 3 | 172–218 |
+| 8 | 8 | 40/40/40 | 0 | 0.0 | 0.385 | 6.02 | 20.08 / 22.61 | 16.74 / 18.72 | 8.29 / 12.87 | 5 | 172–218 |
+
+**Budget 1536 (old value, same harness, same session):**
+
+| Max batch | Conc. | Completed / valid / requests | 429 retries | Retries / completed | Req/s | Gen tok/s | Latency p50 / p95 (s) | TTFT p50 / p95 (s) | Queue wait p50 / p95 (s) | Max active | Prompt tokens |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1 | 40/40/40 | 0 | 0.0 | 0.278 | 4.34 | 3.65 / 3.73 | 1.96 / 2.17 | 0.00 / 0.00 | 1 | 172–218 |
+| 1 | 2 | 40/40/40 | 0 | 0.0 | 0.289 | 4.51 | 6.93 / 7.21 | 5.18 / 5.62 | 3.24 / 3.51 | 1 | 172–218 |
+| 1 | 4 | 40/40/40 | 0 | 0.0 | 0.272 | 4.25 | 14.68 / 15.28 | 12.89 / 13.50 | 10.70 / 11.27 | 1 | 172–218 |
+| 1 | 8 | 40/40/40 | 2828 | 70.7 | 0.268 | 4.18 | 26.67 / 41.18 | 24.76 / 39.40 | 21.83 / 22.86 | 1 | 172–218 |
+| 8 | 1 | 40/40/40 | 0 | 0.0 | 0.260 | 4.06 | 3.87 / 4.10 | 2.07 / 2.26 | 0.01 / 0.02 | 1 | 172–218 |
+| 8 | 2 | 40/40/40 | 0 | 0.0 | 0.276 | 4.31 | 7.16 / 7.81 | 5.17 / 5.65 | 3.14 / 3.55 | 2 | 172–218 |
+| 8 | 4 | 40/40/40 | 0 | 0.0 | 0.321 | 5.01 | 12.25 / 13.25 | 9.04 / 11.19 | 3.44 / 9.16 | 3 | 172–218 |
+| 8 | 8 | 40/40/40 | 2278 | 57.0 | 0.347 | 5.42 | 20.37 / 28.93 | 16.21 / 24.74 | 8.97 / 11.09 | 5 | 172–218 |
+
+Batch 8 vs batch 1 throughput, within each run: budget 2048: −4.1% (c1), −5.6% (c2), +8.4% (c4),
++23.6% (c8); budget 1536: −6.5%, −4.5%, +18.0%, +29.5%.
+
+**Judgment.**
+- *Rows decoding together:* the new budget did **not** let 8 rows decode together at concurrency 8.
+  At both budgets the largest batch observed was 5 rows. What it did was remove the admission
+  churn: 429 retries at concurrency 8 went from 2278 (57 per completed request) to 0 at batch 8,
+  and from 2828 to 0 at batch 1, and the tail fell with them (batch 8 latency p95 28.93 → 22.61 s,
+  TTFT p95 24.74 → 18.72 s). Occupancy is now limited by the static scheduler, not the budget:
+  a batch takes only the requests queued within `batch_wait_ms` (10 ms) of its first one, and a
+  request that arrives while a batch is decoding waits for that whole batch to finish (queue wait
+  p50 ≈ 3.2 s at concurrency 2, one decode). At concurrency 2 the two clients fall out of step and
+  batch 8 runs single rows (max active 1 at budget 2048).
+- *Cost at low concurrency:* at concurrency 1 and 2, batch 8 is 4–6% slower than batch 1 in both
+  runs (budget 2048: 0.292 → 0.280 req/s at c1, 0.311 → 0.294 at c2; latency p50 +0.16 s and
+  +0.33 s), with no gain to offset it.
+- *Budget effect on throughput:* the 2048 run was faster than the 1536 run even in cells the budget
+  cannot affect (batch 1 at concurrency 1: +5.3%; batch 8 at concurrency 1: +8.0%). The runs were
+  back to back on one machine, 1536 second, so 5–8% of drift is in every cross-run comparison;
+  the +11% at batch 8, concurrency 8 (0.347 → 0.385 req/s) is mostly that drift, not the budget.
+- *Comparison with v1:* v1 measured +19% at concurrency 4 and +30% at concurrency 8 for batch 8 vs
+  batch 1, on a different day, at budget 1536, with concurrency 1/4/8. The 1536 run here
+  reproduces that (+18%, +29.5%); at 2048 the same comparison is +8.4% and +23.6%, because batch 1
+  improved more than batch 8 once its 429 retries disappeared. Single run per cell; differences of
+  a few percent are within run-to-run variation.
+- *Is shipping 8 by default worth it:* yes, modestly: +8–24% requests/s at concurrency 4–8, where
+  the service is under load, for −4–6% at concurrency 1–2. It is not a large win on one Torch
+  thread on CPU, and the scheduler, not the budget, is what keeps batches below 8. Output identity
+  at the shipped configuration is checked separately (parity v2).
+- Some 429s are admission control working as designed: a level that offers more work than the
+  budget holds will retry. The budget change was meant to move retries per completed request and
+  rows decoding together; it moved the first to zero at these concurrencies and did not move the
+  second.
+
+Server logs (`*-server-b1.log`, `*-server-b8.log`) are written next to the reports and are not
+committed, as for v1.
 
 ## Output parity (80-case set)
 
