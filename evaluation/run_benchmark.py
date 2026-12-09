@@ -188,7 +188,10 @@ def run_child(args, output) -> None:
     measured_runtime = runtime.model_copy(update={"max_output_tokens": max(runtime.max_output_tokens, args.output_budget)})
     worker = load_runtime_worker(args.runtime_config, args.prompt_config, runtime_overrides=SINGLE_ROW)
     worker.max_output_tokens = measured_runtime.max_output_tokens
-    worker.runtime = measured_runtime
+    # Give the worker the file's config so create_app's equality guard compares equal. The
+    # measured cap and the single-row ceiling live on the worker's own attributes, which it
+    # reads instead of self.runtime.
+    worker.runtime = runtime
     app = create_app(worker, args.runtime_config, args.prompt_config)
     with TestClient(app) as client:
         for warmup in (True, False):
