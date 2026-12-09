@@ -89,8 +89,9 @@ def test_p1_weak_quality_findings_and_p3_scope_remain_visible():
     assert "single-reviewer" in readme
     evidence = document("evidence.md")
     assert "HIGH recall 0/4" in evidence
-    assert "P3-02 Token-step scheduling | Planned" in evidence
-    assert "P3-03 Explicit cache merge | Planned" in evidence
+    # Static batching ships; continuous-batching items must not read as done.
+    assert "P3-03 Explicit cache merge | In progress — no prefill joins a running decode" in evidence
+    assert "P3-05 Interleaving/fairness | Planned" in evidence
     assert "continuous batching" not in document("generation-results.md").lower().replace("static/continuous batching", "")
 
 

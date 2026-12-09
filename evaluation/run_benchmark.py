@@ -16,10 +16,12 @@ import torch
 from egy_ticket_serving.config import get_settings
 from egy_ticket_serving.prompts import PARSER_VERSION, ROUTING_SYSTEM_SHA256, URGENCY_SYSTEM_SHA256
 from egy_ticket_serving.runtime import load_runtime_config, read_yaml
-from egy_ticket_serving.server.app import create_app, load_runtime_worker
+from egy_ticket_serving.server.app import create_app, load_runtime_worker, runtime_config
 
 
 GRID = {"prompt_lengths": [32, 128, 256], "output_budgets": [8, 32, 64], "concurrency": [1, 2, 4, 8]}
+# The published 810-row baseline was measured single-row; the serving default is now 8 rows.
+SINGLE_ROW = {"max_batch_rows": 1}
 
 
 def pair_grid(config: dict) -> list[dict]:
@@ -184,7 +186,7 @@ def run_child(args, output) -> None:
     runtime = load_runtime_config(args.runtime_config)
     args.max_input_characters = runtime.max_input_characters
     measured_runtime = runtime.model_copy(update={"max_output_tokens": max(runtime.max_output_tokens, args.output_budget)})
-    worker = load_runtime_worker(args.runtime_config, args.prompt_config)
+    worker = load_runtime_worker(args.runtime_config, args.prompt_config, runtime_overrides=SINGLE_ROW)
     worker.max_output_tokens = measured_runtime.max_output_tokens
     worker.runtime = measured_runtime
     app = create_app(worker, args.runtime_config, args.prompt_config)
@@ -213,6 +215,7 @@ def identity(config_path: Path, runtime_path: Path, prompt_path: Path) -> dict:
         "tokenizer_sha256": {name: file_hashes[name] for name in ("tokenizer.json", "tokenizer_config.json")},
         "attn_implementation": "eager", "torch_num_threads": load_runtime_config(runtime_path).torch_num_threads,
         "measured_output_budgets_include_runtime_override_to": max(GRID["output_budgets"]),
+        "max_batch_rows": runtime_config(runtime_path, SINGLE_ROW).max_batch_rows,
     }
 
 

@@ -5,11 +5,15 @@ sent for both tasks to a worker with ``max_batch_rows=1`` and to one with
 ``max_batch_rows=N``; constrained outputs must be identical, and are also compared
 with the committed Transformers-generate evidence (prompt-validation-v2.jsonl).
 
-The admission token budget is raised for this check only, so that few-shot prompts
-(~450 tokens) can actually share a batch; it does not change decoding.
+The admission token budget is the configured ``max_batch_tokens`` unless
+``--admission-budget`` raises it (e.g. 8 x (768 + 24) = 6336 so few-shot prompts can
+share a batch); it limits how many rows are admitted together, never decoding.
+Each run's ``stop_reason`` counts are reported, so a request truncated at the output
+cap (``max_new_tokens``) is visible.
 """
 
 import argparse
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
@@ -62,11 +66,60 @@ def serve_all(worker, cases, concurrency) -> dict:
         worker.close()
 
 
+def stop_reason_counts(outputs: dict) -> dict:
+    return dict(sorted(Counter(str(row["stop_reason"]) for row in outputs.values()).items()))
+
+
+def resolve_budget(admission_budget: int | None) -> int:
+    """None means the configured production budget (config.py max_batch_tokens)."""
+    return admission_budget if admission_budget is not None else get_settings().serving.max_batch_tokens
+
+
+MODEL_MANIFEST = Path("configs/model-manifest.json")
+ENVIRONMENT_RECORD = Path("artifacts/public/environment-v1.json")
+
+
+def run_identity(manifest_path: Path = MODEL_MANIFEST, environment_path: Path = ENVIRONMENT_RECORD) -> dict:
+    """Model and environment identity, read from the repo's pinned records."""
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    environment = json.loads(environment_path.read_text(encoding="utf-8"))
+    return {
+        "model_id": manifest["model_id"],
+        "model_revision": manifest["revision"],
+        "model_manifest": manifest_path.as_posix(),
+        "model_file_sha256": manifest["file_sha256"],
+        "environment": {
+            "python": environment["python"],
+            "torch": environment["packages"]["torch"],
+            "transformers": environment["packages"]["transformers"],
+            "dtype": environment["dtype"],
+            "device": environment["device"],
+            "attn_implementation": environment["attn_implementation"],
+            "torch_num_threads": environment["torch_num_threads"],
+        },
+    }
+
+
+def build_report(*, batch_size: int, budget: int, explicit_budget: bool, data_path: Path,
+                 summary: list, mismatches: list) -> dict:
+    return {
+        "kind": "batch_size_parity_check_not_benchmark", "batch_size": batch_size,
+        "admission_budget_tokens": budget,
+        "admission_budget_source": "--admission-budget" if explicit_budget else "config.py max_batch_tokens",
+        "output_cap": get_settings().serving.max_output_tokens,
+        "data_sha256": sha256(data_path.read_bytes()).hexdigest(),
+        **run_identity(),
+        "summary": summary, "mismatches": mismatches,
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--data", type=Path, default=Path("data/development-v1.draft.json"))
+    parser.add_argument("--admission-budget", type=int, default=None,
+                        help="max_batch_tokens for this check; default None uses config.py")
     args = parser.parse_args()
     root = Path("configs")
     base = load_runtime_worker(root / "runtime-v1.yaml", root / "prompts-v1.yaml")
@@ -77,7 +130,7 @@ def main() -> None:
     }
     demonstrations = load_demonstrations(args.data, root, Path("artifacts/public/development-manifest-v1.json"))
     sizes = observe_batch_sizes()
-    budget = args.batch_size * (get_settings().serving.max_prompt_tokens + get_settings().serving.max_output_tokens)
+    budget = resolve_budget(args.admission_budget)
     results = {}
     for candidate in ("zero_shot", "few_shot"):
         cases = [(f"{candidate}--{record.scenario_id}--{task}", task, record.text) for record in records for task in ("routing", "urgency")]
@@ -111,13 +164,12 @@ def main() -> None:
             "identical_batch_1_vs_n": sum(single[key]["raw_text"] == batched_out[key]["raw_text"] for key in single),
             "identical_batch_1_vs_generate_reference": sum(single[key]["raw_text"] == reference[(candidate, *key.split("--")[1:])] for key in single),
             "observed_batch_sizes_n": sorted(set(results[(candidate, args.batch_size)]["batch_sizes"])),
+            "stop_reasons": {"batch_1": stop_reason_counts(single),
+                             f"batch_{args.batch_size}": stop_reason_counts(batched_out)},
             "seconds": {"batch_1": results[(candidate, 1)]["seconds"], f"batch_{args.batch_size}": results[(candidate, args.batch_size)]["seconds"]},
         })
-    report = {
-        "kind": "batch_size_parity_check_not_benchmark", "batch_size": args.batch_size,
-        "admission_budget_tokens": budget, "output_cap": get_settings().serving.max_output_tokens,
-        "data_sha256": sha256(args.data.read_bytes()).hexdigest(), "summary": summary, "mismatches": mismatches,
-    }
+    report = build_report(batch_size=args.batch_size, budget=budget, explicit_budget=args.admission_budget is not None,
+                          data_path=args.data, summary=summary, mismatches=mismatches)
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
     print(f"mismatches={len(mismatches)} report written: {args.output}")

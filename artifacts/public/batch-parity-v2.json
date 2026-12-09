@@ -1,0 +1,78 @@
+{
+  "kind": "batch_size_parity_check_not_benchmark",
+  "batch_size": 8,
+  "admission_budget_tokens": 2048,
+  "admission_budget_source": "config.py max_batch_tokens",
+  "output_cap": 24,
+  "data_sha256": "5cb2262dff18210ddcadf7d06af938501375b1d9e273ed8e252b26f6c50f56a1",
+  "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+  "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "model_manifest": "configs/model-manifest.json",
+  "model_file_sha256": {
+    "config.json": "18e18afcaccafade98daf13a54092927904649e1dd4eba8299ab717d5d94ff45",
+    "generation_config.json": "e558847a8b4402616f1273797b015104dc266fe4b520056fca88823ba8f8ebe6",
+    "tokenizer_config.json": "5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583",
+    "tokenizer.json": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "model.safetensors": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe"
+  },
+  "environment": {
+    "python": "3.12.6",
+    "torch": "2.15.0",
+    "transformers": "5.24.1",
+    "dtype": "float32",
+    "device": "cpu",
+    "attn_implementation": "eager",
+    "torch_num_threads": 1
+  },
+  "identity_added_note": "Model identity from configs/model-manifest.json and environment from artifacts/public/environment-v1.json (the repo's pinned records; the run itself did not record them) were added on 2026-12-08 after the run, without re-running or re-measuring; no result in this file changed.",
+  "summary": [
+    {
+      "candidate": "zero_shot",
+      "cases": 40,
+      "batch_1_valid": 40,
+      "batch_8_valid": 40,
+      "identical_batch_1_vs_n": 40,
+      "identical_batch_1_vs_generate_reference": 40,
+      "observed_batch_sizes_n": [
+        7,
+        8
+      ],
+      "stop_reasons": {
+        "batch_1": {
+          "eos": 40
+        },
+        "batch_8": {
+          "eos": 40
+        }
+      },
+      "seconds": {
+        "batch_1": 127.99667109991424,
+        "batch_8": 92.10046230000444
+      }
+    },
+    {
+      "candidate": "few_shot",
+      "cases": 40,
+      "batch_1_valid": 40,
+      "batch_8_valid": 40,
+      "identical_batch_1_vs_n": 40,
+      "identical_batch_1_vs_generate_reference": 40,
+      "observed_batch_sizes_n": [
+        4
+      ],
+      "stop_reasons": {
+        "batch_1": {
+          "eos": 40
+        },
+        "batch_8": {
+          "eos": 40
+        }
+      },
+      "seconds": {
+        "batch_1": 190.31823020009324,
+        "batch_8": 171.38790089986287
+      }
+    }
+  ],
+  "mismatches": []
+}

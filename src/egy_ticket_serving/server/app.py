@@ -177,13 +177,20 @@ def create_app(worker: GenerationWorker, runtime_path: Path, prompts_path: Path 
     return app
 
 
-def load_runtime_worker(runtime_path: Path, prompts_path: Path | None = None) -> GenerationWorker:
+def runtime_config(runtime_path: Path, overrides: dict | None = None):
+    """The RuntimeConfig a worker is built with: the loaded config plus any overrides."""
+    runtime = load_runtime_config(runtime_path)
+    return runtime.model_copy(update=overrides) if overrides else runtime
+
+
+def load_runtime_worker(runtime_path: Path, prompts_path: Path | None = None, *,
+                        runtime_overrides: dict | None = None) -> GenerationWorker:
     import time
     load_started = time.perf_counter()
     if prompts_path is None:
         prompts_path = runtime_path.parent / "prompts-v1.yaml"
     read_yaml(prompts_path)
-    runtime = load_runtime_config(runtime_path)
+    runtime = runtime_config(runtime_path, runtime_overrides)
     torch.set_num_threads(runtime.torch_num_threads)
     root = runtime_path.parent
     pinned = get_settings().model
@@ -218,8 +225,11 @@ def main(argv=None):
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--max-batch-size", type=int, help="override config.ServingSettings.max_batch_size")
     parser.add_argument("--batch-wait-ms", type=float, help="override config.ServingSettings.batch_wait_ms")
+    parser.add_argument("--max-batch-tokens", type=int, help="override config.ServingSettings.max_batch_tokens")
     args = parser.parse_args(argv)
-    batch = {key: value for key, value in (("max_batch_size", args.max_batch_size), ("batch_wait_ms", args.batch_wait_ms)) if value is not None}
+    batch = {key: value for key, value in (
+        ("max_batch_size", args.max_batch_size), ("batch_wait_ms", args.batch_wait_ms), ("max_batch_tokens", args.max_batch_tokens),
+    ) if value is not None}
     if batch:
         replace_settings(serving=batch)
     root = Path(__file__).resolve().parents[3] / "configs"

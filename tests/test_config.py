@@ -48,16 +48,25 @@ def test_defaults_hold_the_pinned_values():
     assert settings.evaluation.cache_experiment_max_prompt_tokens == 256
 
 
-def test_batching_is_off_by_default():
-    # Static batching ships disabled: one row per forward until max_batch_size is raised on purpose.
-    assert get_settings().serving.max_batch_size == 1
+def test_batching_ships_at_batch_size_8():
+    # Tripwire: production decodes up to 8 requests together. Changing this default is a
+    # deliberate decision that must come with new benchmark and parity evidence.
+    assert get_settings().serving.max_batch_size == 8
     runtime = load_runtime_config(ROOT / "configs/runtime-v1.yaml")
-    assert runtime.max_batch_rows == 1
+    assert runtime.max_batch_rows == 8
     stream = GenerationWorker(WorkerModel(), WorkerTokenizer(), runtime)
     try:
-        assert stream.max_batch_rows == 1
+        assert stream.max_batch_rows == 8
     finally:
         stream.close()
+    # A worker built without a RuntimeConfig (tests, tools) reads WorkerDefaults, not the
+    # production ServingSettings, so it stays single-row on purpose. Production always passes one.
+    assert get_settings().worker.max_batch_rows == 1
+    bare = GenerationWorker(WorkerModel(), WorkerTokenizer())
+    try:
+        assert bare.max_batch_rows == 1
+    finally:
+        bare.close()
 
 
 def test_eos_override_reaches_constraints_worker_smoke_and_app(monkeypatch):

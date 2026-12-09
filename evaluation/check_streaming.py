@@ -8,8 +8,12 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from egy_ticket_serving.config import get_settings
+from egy_ticket_serving.runtime import load_runtime_config
 from egy_ticket_serving.server.app import create_app, load_runtime_worker
 
+
+# The published smokes were measured single-row; the serving default is now 8 rows.
+SINGLE_ROW = {"max_batch_rows": 1}
 
 CASE = {
     "request_id": "real_smoke", "text": "الفاتورة فيها مبلغ زيادة عن المعروض.",
@@ -54,7 +58,10 @@ def validate_stream_events(events: list[dict]) -> None:
 
 
 def run_streaming_smoke(output_path: Path) -> dict:
-    worker = load_runtime_worker(Path("configs/runtime-v1.yaml"))
+    worker = load_runtime_worker(Path("configs/runtime-v1.yaml"), runtime_overrides=SINGLE_ROW)
+    # Hand the worker the file's config so create_app's equality guard compares equal. It stays
+    # single-row: GenerationWorker captured max_batch_rows=1 at construction and never re-reads it.
+    worker.runtime = load_runtime_config(Path("configs/runtime-v1.yaml"))
     worker.start()
     app = create_app(worker, Path("configs/runtime-v1.yaml"), Path("configs/prompts-v1.yaml"))
     with TestClient(app) as client:
@@ -74,6 +81,7 @@ def run_streaming_smoke(output_path: Path) -> dict:
         failed_report = {
             "kind": "failed_local_real_model_sse_smoke",
             "model_revision": get_settings().model.revision,
+            "max_batch_rows": worker.max_batch_rows,
             "input_sha256": sha256(CASE["text"].encode("utf-8")).hexdigest(),
             "health": health.json(), "readiness": ready.json(),
             "events": events,
@@ -84,6 +92,7 @@ def run_streaming_smoke(output_path: Path) -> dict:
     report = {
         "kind": "local_real_model_sse_smoke_not_benchmark",
         "model_revision": get_settings().model.revision,
+        "max_batch_rows": worker.max_batch_rows,
         "input_sha256": sha256(CASE["text"].encode("utf-8")).hexdigest(),
         "health": health.json(), "readiness": ready.json(),
         "request": {key: value for key, value in case.items() if key != "text"},

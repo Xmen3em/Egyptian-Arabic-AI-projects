@@ -29,6 +29,8 @@ Step 2 limits production requests to 24 tokens. The frozen benchmark still reque
 .venv/Scripts/python -m evaluation.run_benchmark --config configs/workloads-v1.yaml --runtime-config configs/runtime-v1.yaml --prompt-config configs/prompts-v1.yaml --output artifacts/public/benchmark-raw-v1.jsonl --aggregate-output artifacts/public/benchmark-aggregate-v1.json
 ```
 
+This runner pins `max_batch_rows=1`, so re-running it reproduces the single-row configuration the published numbers were measured under, even though the serving default is now 8.
+
 The launcher writes per-cell logs/raw files under `artifacts/public/.benchmark-work-v1/`; these are working evidence, not replacements for historical results. It refuses to aggregate a partial matrix. An interrupted or partial run is not reported as a completed baseline.
 
 ## Results

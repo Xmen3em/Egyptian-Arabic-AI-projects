@@ -1,0 +1,309 @@
+{
+  "mode": "http_uvicorn_single_process",
+  "kind": "single_machine_cpu_http_benchmark_not_general_claim",
+  "output_cap": 24,
+  "workload": {
+    "source": "data\\development-v1.draft.json",
+    "split": "validation",
+    "cases": 40,
+    "requests_per_level": 40,
+    "warmup_round": "one request per concurrency slot, unreported"
+  },
+  "environment": {
+    "python": "3.12.6",
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 165 Stepping 2, GenuineIntel",
+    "architecture": "AMD64",
+    "ram_gb": 15.78,
+    "packages": {
+      "torch": "2.15.0",
+      "transformers": "5.24.1",
+      "huggingface_hub": "2.5.0",
+      "safetensors": "0.8.0",
+      "accelerate": "1.16.0"
+    },
+    "device": "cpu",
+    "dtype": "float32",
+    "cuda_available": false,
+    "gpu_name": null
+  },
+  "percentile_method": "nearest-rank (ceil(p*N)th sorted observation)",
+  "latency_definition": "client wall time from HTTP POST to terminal SSE event",
+  "throughput_definition": "completed requests (or generated tokens) / wall time of the concurrency level",
+  "max_batch_tokens_override": null,
+  "max_active_requests_definition": "largest /readyz active_requests seen, polled every 0.5 s during the measured level",
+  "runs": [
+    {
+      "max_batch_size": 1,
+      "max_batch_tokens": 2048,
+      "batch_wait_ms": 10.0,
+      "concurrency": 1,
+      "config_hash": "08fdf47e5dfaaedc65628730b0363dfc58b9dd962889b8d6b8f56e7c936a8285",
+      "max_active_requests": 1,
+      "readyz_polls": 269,
+      "requests": 40,
+      "completed": 40,
+      "valid_json": 40,
+      "errors": 0,
+      "admission_429_retries": 0,
+      "admission_429_retries_per_completed": 0.0,
+      "wall_seconds": 136.80988080007955,
+      "requests_per_second": 0.29237654302507615,
+      "generated_tokens_per_second": 4.568383484766815,
+      "latency_seconds": {
+        "p50": 3.4320018999278545,
+        "p95": 3.6636610999703407
+      },
+      "ttft_seconds": {
+        "p50": 2.0271381998900324,
+        "p95": 2.1363101000897586
+      },
+      "queue_seconds": {
+        "p50": 0.0007277000695466995,
+        "p95": 0.0015028000343590975
+      },
+      "prompt_tokens": {
+        "min": 172,
+        "max": 218
+      }
+    },
+    {
+      "max_batch_size": 1,
+      "max_batch_tokens": 2048,
+      "batch_wait_ms": 10.0,
+      "concurrency": 2,
+      "config_hash": "08fdf47e5dfaaedc65628730b0363dfc58b9dd962889b8d6b8f56e7c936a8285",
+      "max_active_requests": 1,
+      "readyz_polls": 253,
+      "requests": 40,
+      "completed": 40,
+      "valid_json": 40,
+      "errors": 0,
+      "admission_429_retries": 0,
+      "admission_429_retries_per_completed": 0.0,
+      "wall_seconds": 128.469302700134,
+      "requests_per_second": 0.3113584269493998,
+      "generated_tokens_per_second": 4.864975421084372,
+      "latency_seconds": {
+        "p50": 6.34817779995501,
+        "p95": 6.7655736999586225
+      },
+      "ttft_seconds": {
+        "p50": 4.936628099996597,
+        "p95": 5.199976199772209
+      },
+      "queue_seconds": {
+        "p50": 3.0283562000840902,
+        "p95": 3.1157366998959333
+      },
+      "prompt_tokens": {
+        "min": 172,
+        "max": 218
+      }
+    },
+    {
+      "max_batch_size": 1,
+      "max_batch_tokens": 2048,
+      "batch_wait_ms": 10.0,
+      "concurrency": 4,
+      "config_hash": "08fdf47e5dfaaedc65628730b0363dfc58b9dd962889b8d6b8f56e7c936a8285",
+      "max_active_requests": 1,
+      "readyz_polls": 254,
+      "requests": 40,
+      "completed": 40,
+      "valid_json": 40,
+      "errors": 0,
+      "admission_429_retries": 0,
+      "admission_429_retries_per_completed": 0.0,
+      "wall_seconds": 128.97661340003833,
+      "requests_per_second": 0.3101337439829856,
+      "generated_tokens_per_second": 4.84583974973415,
+      "latency_seconds": {
+        "p50": 12.819066800177097,
+        "p95": 13.49157220008783
+      },
+      "ttft_seconds": {
+        "p50": 11.440780700184405,
+        "p95": 11.972224299795926
+      },
+      "queue_seconds": {
+        "p50": 9.371817299863324,
+        "p95": 9.842217199970037
+      },
+      "prompt_tokens": {
+        "min": 172,
+        "max": 218
+      }
+    },
+    {
+      "max_batch_size": 1,
+      "max_batch_tokens": 2048,
+      "batch_wait_ms": 10.0,
+      "concurrency": 8,
+      "config_hash": "08fdf47e5dfaaedc65628730b0363dfc58b9dd962889b8d6b8f56e7c936a8285",
+      "max_active_requests": 1,
+      "readyz_polls": 252,
+      "requests": 40,
+      "completed": 40,
+      "valid_json": 40,
+      "errors": 0,
+      "admission_429_retries": 0,
+      "admission_429_retries_per_completed": 0.0,
+      "wall_seconds": 128.3050567000173,
+      "requests_per_second": 0.31175700341664403,
+      "generated_tokens_per_second": 4.871203178385063,
+      "latency_seconds": {
+        "p50": 25.62985280016437,
+        "p95": 26.105147799942642
+      },
+      "ttft_seconds": {
+        "p50": 24.227073499932885,
+        "p95": 24.727574500022456
+      },
+      "queue_seconds": {
+        "p50": 22.17217759997584,
+        "p95": 22.687955899862573
+      },
+      "prompt_tokens": {
+        "min": 172,
+        "max": 218
+      }
+    },
+    {
+      "max_batch_size": 8,
+      "max_batch_tokens": 2048,
+      "batch_wait_ms": 10.0,
+      "concurrency": 1,
+      "config_hash": "f5ebcd569fc5f2745af7f07b65b2cefc440c208ce75b7edda0b125033f583d5b",
+      "max_active_requests": 1,
+      "readyz_polls": 281,
+      "requests": 40,
+      "completed": 40,
+      "valid_json": 40,
+      "errors": 0,
+      "admission_429_retries": 0,
+      "admission_429_retries_per_completed": 0.0,
+      "wall_seconds": 142.60422129998915,
+      "requests_per_second": 0.2804966054676184,
+      "generated_tokens_per_second": 4.382759460431537,
+      "latency_seconds": {
+        "p50": 3.589612000156194,
+        "p95": 3.8378878000658005
+      },
+      "ttft_seconds": {
+        "p50": 1.957731100032106,
+        "p95": 2.192590800113976
+      },
+      "queue_seconds": {
+        "p50": 0.014246199978515506,
+        "p95": 0.02099600015208125
+      },
+      "prompt_tokens": {
+        "min": 172,
+        "max": 218
+      }
+    },
+    {
+      "max_batch_size": 8,
+      "max_batch_tokens": 2048,
+      "batch_wait_ms": 10.0,
+      "concurrency": 2,
+      "config_hash": "f5ebcd569fc5f2745af7f07b65b2cefc440c208ce75b7edda0b125033f583d5b",
+      "max_active_requests": 1,
+      "readyz_polls": 268,
+      "requests": 40,
+      "completed": 40,
+      "valid_json": 40,
+      "errors": 0,
+      "admission_429_retries": 0,
+      "admission_429_retries_per_completed": 0.0,
+      "wall_seconds": 136.1076815999113,
+      "requests_per_second": 0.29388495586590074,
+      "generated_tokens_per_second": 4.591952435404699,
+      "latency_seconds": {
+        "p50": 6.682811600156128,
+        "p95": 7.451160499826074
+      },
+      "ttft_seconds": {
+        "p50": 5.1286964998580515,
+        "p95": 5.689932500012219
+      },
+      "queue_seconds": {
+        "p50": 3.1571929999627173,
+        "p95": 3.614995999960229
+      },
+      "prompt_tokens": {
+        "min": 172,
+        "max": 218
+      }
+    },
+    {
+      "max_batch_size": 8,
+      "max_batch_tokens": 2048,
+      "batch_wait_ms": 10.0,
+      "concurrency": 4,
+      "config_hash": "f5ebcd569fc5f2745af7f07b65b2cefc440c208ce75b7edda0b125033f583d5b",
+      "max_active_requests": 3,
+      "readyz_polls": 235,
+      "requests": 40,
+      "completed": 40,
+      "valid_json": 40,
+      "errors": 0,
+      "admission_429_retries": 0,
+      "admission_429_retries_per_completed": 0.0,
+      "wall_seconds": 118.97108639986254,
+      "requests_per_second": 0.3362161446988872,
+      "generated_tokens_per_second": 5.2533772609201135,
+      "latency_seconds": {
+        "p50": 11.792134599993005,
+        "p95": 12.748983399942517
+      },
+      "ttft_seconds": {
+        "p50": 8.789724099915475,
+        "p95": 10.451540999813005
+      },
+      "queue_seconds": {
+        "p50": 3.2593384000938386,
+        "p95": 8.60711960005574
+      },
+      "prompt_tokens": {
+        "min": 172,
+        "max": 218
+      }
+    },
+    {
+      "max_batch_size": 8,
+      "max_batch_tokens": 2048,
+      "batch_wait_ms": 10.0,
+      "concurrency": 8,
+      "config_hash": "f5ebcd569fc5f2745af7f07b65b2cefc440c208ce75b7edda0b125033f583d5b",
+      "max_active_requests": 5,
+      "readyz_polls": 204,
+      "requests": 40,
+      "completed": 40,
+      "valid_json": 40,
+      "errors": 0,
+      "admission_429_retries": 0,
+      "admission_429_retries_per_completed": 0.0,
+      "wall_seconds": 103.8344271001406,
+      "requests_per_second": 0.38522868683450207,
+      "generated_tokens_per_second": 6.019198231789095,
+      "latency_seconds": {
+        "p50": 20.078968199901283,
+        "p95": 22.60813819989562
+      },
+      "ttft_seconds": {
+        "p50": 16.740104199852794,
+        "p95": 18.72477009985596
+      },
+      "queue_seconds": {
+        "p50": 8.288361700018868,
+        "p95": 12.87416010000743
+      },
+      "prompt_tokens": {
+        "min": 172,
+        "max": 218
+      }
+    }
+  ]
+}

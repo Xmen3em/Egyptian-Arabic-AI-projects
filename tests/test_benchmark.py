@@ -116,6 +116,93 @@ initial_runtime_only: true
     assert report_identity["tokenizer_sha256"]["tokenizer.json"] == "c" * 64
 
 
+def test_in_process_runners_pin_one_row_while_the_serving_default_stays_8(monkeypatch, tmp_path):
+    # The published 810-row benchmark and streaming smokes were measured single-row. If the
+    # runners lost their pin they would silently inherit the serving default of 8.
+    from argparse import Namespace
+    import evaluation.check_streaming as streaming
+    import evaluation.run_benchmark as benchmark
+    import egy_ticket_serving.server.app as app_module
+    from egy_ticket_serving.runtime import load_runtime_config
+
+    runtime_path = Path("configs/runtime-v1.yaml")
+    plain = load_runtime_config(runtime_path)
+    assert plain.max_batch_rows == 8
+
+    class Stop(Exception):
+        pass
+
+    captured = {}
+
+    def capturing(name):
+        def fake_loader(*args, runtime_overrides=None, **kwargs):
+            captured[name] = runtime_overrides
+            raise Stop
+        return fake_loader
+
+    monkeypatch.setattr(benchmark, "load_runtime_worker", capturing("run_benchmark"))
+    monkeypatch.setattr(streaming, "load_runtime_worker", capturing("check_streaming"))
+    with pytest.raises(Stop):
+        benchmark.run_child(Namespace(runtime_config=runtime_path, prompt_config=Path("configs/prompts-v1.yaml"), output_budget=8), None)
+    with pytest.raises(Stop):
+        streaming.run_streaming_smoke(tmp_path / "smoke.json")
+    assert set(captured) == {"run_benchmark", "check_streaming"}
+    for overrides in captured.values():
+        pinned = app_module.runtime_config(runtime_path, overrides)
+        assert pinned.max_batch_rows == 1
+        assert pinned.model_copy(update={"max_batch_rows": plain.max_batch_rows}) == plain  # nothing else changes
+
+    seen = []
+
+    def recording_runtime_config(path, overrides=None):
+        seen.append(overrides)
+        raise Stop
+
+    monkeypatch.setattr(app_module, "runtime_config", recording_runtime_config)
+    with pytest.raises(Stop):
+        app_module.load_runtime_worker(runtime_path, runtime_overrides=benchmark.SINGLE_ROW)
+    assert seen == [{"max_batch_rows": 1}]
+    monkeypatch.undo()
+
+    assert identity(Path("configs/workloads-v1.yaml"), runtime_path, Path("configs/prompts-v1.yaml"))["max_batch_rows"] == 1
+
+
+def test_streaming_smoke_pinned_worker_passes_create_app_runtime_equality_guard(monkeypatch, tmp_path):
+    # The single-row pin must not make the worker's runtime differ from the one create_app
+    # loads, or create_app raises before the smoke writes anything. Only the model-loading
+    # seam is faked; load_runtime_worker, runtime_config and create_app run for real.
+    import evaluation.check_streaming as streaming
+    import egy_ticket_serving.server.app as app_module
+    from tests.test_worker import WorkerModel, WorkerTokenizer
+
+    class LoadableWorkerModel(WorkerModel):
+        def to(self, device):
+            return self
+
+        def eval(self):
+            return self
+
+    monkeypatch.setattr(app_module, "verify_pinned_files", lambda manifest, config: None)
+    monkeypatch.setattr(app_module.AutoTokenizer, "from_pretrained", lambda *args, **kwargs: WorkerTokenizer())
+    monkeypatch.setattr(app_module.AutoModelForCausalLM, "from_pretrained", lambda *args, **kwargs: LoadableWorkerModel())
+    built = []
+
+    class RecordingClient(streaming.TestClient):
+        def __init__(self, app, *args, **kwargs):
+            built.append(app)
+            super().__init__(app, *args, **kwargs)
+
+    monkeypatch.setattr(streaming, "TestClient", RecordingClient)
+    report = streaming.run_streaming_smoke(tmp_path / "smoke.json")
+
+    assert len(built) == 1
+    app = built[0]
+    assert app.state.worker.max_batch_rows == 1
+    assert app.state.runtime.max_batch_rows == 8
+    assert report["readiness"]["max_batch_size"] == 1
+    assert report["max_batch_rows"] == 1
+
+
 def test_output_budget_64_can_be_measured_without_changing_runtime_source():
     from egy_ticket_serving.runtime import load_runtime_config
     from pathlib import Path

@@ -1,0 +1,89 @@
+{
+  "kind": "rendered_prompt_lengths",
+  "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+  "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "deployed_candidate": "zero_shot",
+  "max_input_characters": 500,
+  "max_prompt_tokens": 768,
+  "max_output_tokens": 24,
+  "data_sha256": "5cb2262dff18210ddcadf7d06af938501375b1d9e273ed8e252b26f6c50f56a1",
+  "validation_tickets": 20,
+  "demonstration_ids": [
+    "dev_train_001",
+    "dev_train_002",
+    "dev_train_003",
+    "dev_train_004"
+  ],
+  "candidates": {
+    "zero_shot": {
+      "validation_all": {
+        "n": 40,
+        "min": 172,
+        "p50": 188,
+        "p95": 214,
+        "max": 218
+      },
+      "validation_by_task": {
+        "routing": {
+          "n": 20,
+          "min": 172,
+          "p50": 179,
+          "p95": 185,
+          "max": 188
+        },
+        "urgency": {
+          "n": 20,
+          "min": 202,
+          "p50": 209,
+          "p95": 215,
+          "max": 218
+        }
+      },
+      "synthetic_500_chars": {
+        "synthetic_x": {
+          "routing": 224,
+          "urgency": 254
+        },
+        "synthetic_arabic": {
+          "routing": 361,
+          "urgency": 391
+        }
+      }
+    },
+    "few_shot": {
+      "validation_all": {
+        "n": 40,
+        "min": 372,
+        "p50": 388,
+        "p95": 415,
+        "max": 419
+      },
+      "validation_by_task": {
+        "routing": {
+          "n": 20,
+          "min": 372,
+          "p50": 379,
+          "p95": 385,
+          "max": 388
+        },
+        "urgency": {
+          "n": 20,
+          "min": 403,
+          "p50": 410,
+          "p95": 416,
+          "max": 419
+        }
+      },
+      "synthetic_500_chars": {
+        "synthetic_x": {
+          "routing": 424,
+          "urgency": 455
+        },
+        "synthetic_arabic": {
+          "routing": 561,
+          "urgency": 592
+        }
+      }
+    }
+  }
+}

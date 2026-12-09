@@ -41,10 +41,11 @@ class ServingSettings(_Frozen):
     event_queue_timeout_seconds: float = Field(default=1.0, gt=0)
     deadline_seconds: float = Field(default=120.0, gt=0)
     heartbeat_seconds: float = Field(default=1.0, gt=0)
-    max_batch_tokens: int = Field(default=1536, gt=0)
+    max_batch_tokens: int = Field(default=2048, gt=0)  # 8 x (218 longest zero-shot prompt + 24) = 1936, rounded up to 256s
     request_body_max_bytes: int = Field(default=8192, gt=0)
-    # P3 static batching. 1 keeps the one-request-at-a-time scheduler.
-    max_batch_size: int = Field(default=1, ge=1, le=32)
+    # P3 static batching, shipped on: up to 8 admitted requests decode together, one row each,
+    # in a single forward per step. 1 would restore the one-request-at-a-time scheduler.
+    max_batch_size: int = Field(default=8, ge=1, le=32)
     batch_wait_ms: float = Field(default=10.0, ge=0)  # how long the worker waits to fill a batch
 
     @property

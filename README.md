@@ -46,7 +46,7 @@ The server binds `127.0.0.1:8000` with one Uvicorn worker and loads the pinned m
 .venv\Scripts\python -m evaluation.check_streaming --output artifacts/public/streaming-real-smoke-v4.json
 ```
 
-Static/continuous batching, cache merging, fairness, quantization, and Multi-LoRA remain P3–P6 work.
+P3 static batching ships on: up to 8 requests decode together (`max_batch_size = 8` in `config.py`; `--max-batch-size 1` restores one request at a time), see [P3 batching results](docs/p3-batching-results.md). Continuous batching, cache merging, fairness, quantization, and Multi-LoRA remain P3–P6 work.
 
 ### Pre-P3 KV-cache mechanics
 
