@@ -203,6 +203,39 @@ def test_streaming_smoke_pinned_worker_passes_create_app_runtime_equality_guard(
     assert report["max_batch_rows"] == 1
 
 
+@pytest.mark.parametrize("output_budget", [8, 32, 64])
+def test_benchmark_child_raised_output_budget_passes_create_app_runtime_equality_guard(monkeypatch, output_budget):
+    # Budgets 32 and 64 raise the worker's output cap above the file's 24; that must not make
+    # create_app see a different runtime. Only model loading and the measured requests are faked.
+    from argparse import Namespace
+    import evaluation.run_benchmark as benchmark
+    import egy_ticket_serving.server.app as app_module
+    from tests.test_worker import WorkerModel, WorkerTokenizer
+
+    class LoadableWorkerModel(WorkerModel):
+        def to(self, device):
+            return self
+
+        def eval(self):
+            return self
+
+    monkeypatch.setattr(app_module, "verify_pinned_files", lambda manifest, config: None)
+    monkeypatch.setattr(app_module.AutoTokenizer, "from_pretrained", lambda *args, **kwargs: WorkerTokenizer())
+    monkeypatch.setattr(app_module.AutoModelForCausalLM, "from_pretrained", lambda *args, **kwargs: LoadableWorkerModel())
+    measured = []
+    monkeypatch.setattr(benchmark, "measure_repetition", lambda client, args, worker, output: measured.append((client.app, worker)))
+
+    args = Namespace(runtime_config=Path("configs/runtime-v1.yaml"), prompt_config=Path("configs/prompts-v1.yaml"),
+                     output_budget=output_budget, repetitions=1)
+    benchmark.run_child(args, None)
+
+    assert len(measured) == 2  # one warmup and one measured repetition
+    app, worker = measured[0]
+    assert worker.max_output_tokens == max(24, output_budget)
+    assert worker.max_batch_rows == 1
+    assert app.state.runtime.max_output_tokens == 24
+
+
 def test_output_budget_64_can_be_measured_without_changing_runtime_source():
     from egy_ticket_serving.runtime import load_runtime_config
     from pathlib import Path

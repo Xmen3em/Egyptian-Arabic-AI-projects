@@ -42,3 +42,37 @@ def test_scripted_model_cannot_bypass_the_constraint(tokenizer):
     records = run_scripted_outputs(tokenizer, ROOT / "configs/runtime-v1.yaml", ROOT / "configs/prompts-v1.yaml", only=[("routing", target)], model=model)
     assert records[0]["valid_json"] is True
     assert records[0]["raw_text"] in canonical_outputs("routing")
+
+
+def test_streaming_paths_runner_pins_one_row_in_both_passes(monkeypatch, tokenizer):
+    # Smoke v5 was measured single-row; re-running either pass must not inherit the serving
+    # default of 8 rows, and the pin must not trip create_app's runtime equality guard.
+    import evaluation.check_streaming_paths as paths
+    import egy_ticket_serving.server.app as app_module
+
+    class LoadableScriptedModel(ScriptedModel):
+        def to(self, device):
+            return self
+
+        def eval(self):
+            return self
+
+    monkeypatch.setattr(app_module, "verify_pinned_files", lambda manifest, config: None)
+    monkeypatch.setattr(app_module.AutoModelForCausalLM, "from_pretrained", lambda *args, **kwargs: LoadableScriptedModel([]))
+    built = []
+
+    class RecordingClient(paths.TestClient):
+        def __init__(self, app, *args, **kwargs):
+            built.append(app)
+            super().__init__(app, *args, **kwargs)
+
+    monkeypatch.setattr(paths, "TestClient", RecordingClient)
+    runtime_path, prompts_path = ROOT / "configs/runtime-v1.yaml", ROOT / "configs/prompts-v1.yaml"
+    paths.run_real_validation(ROOT / "data/development-v1.draft.json", runtime_path, prompts_path)
+    target = canonical_outputs("routing")[0]
+    paths.run_scripted_outputs(tokenizer, runtime_path, prompts_path, only=[("routing", target)])
+
+    assert len(built) == 2
+    for app in built:
+        assert app.state.worker.max_batch_rows == 1
+        assert app.state.runtime.max_batch_rows == 8

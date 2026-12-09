@@ -31,6 +31,8 @@ from evaluation.check_streaming import parse_sse, validate_stream_events
 
 
 VOCABULARY = 151936
+# Smoke v5 was measured single-row; the serving default is now 8 rows.
+SINGLE_ROW = {"max_batch_rows": 1}
 
 
 class ScriptedModel:
@@ -81,7 +83,10 @@ def run_scripted_outputs(tokenizer, runtime_path: Path, prompts_path: Path, only
     runtime = load_runtime_config(runtime_path)
     targets = only or [(task, text) for task in ("routing", "urgency") for text in canonical_outputs(task)]
     model = model or ScriptedModel([])
-    worker = GenerationWorker(model, tokenizer, runtime)
+    worker = GenerationWorker(model, tokenizer, runtime.model_copy(update=SINGLE_ROW))
+    # The file's config for create_app's equality guard; the worker keeps the 1-row ceiling
+    # it captured at construction and never re-reads it from self.runtime.
+    worker.runtime = runtime
     records = []
     with TestClient(create_app(worker, runtime_path, prompts_path)) as client:
         for index, (task, text) in enumerate(targets):
@@ -94,7 +99,9 @@ def run_scripted_outputs(tokenizer, runtime_path: Path, prompts_path: Path, only
 
 def run_real_validation(data_path: Path, runtime_path: Path, prompts_path: Path) -> list[dict]:
     records = eligible_records(load_records(data_path), Split.VALIDATION)
-    worker = load_runtime_worker(runtime_path, prompts_path)
+    worker = load_runtime_worker(runtime_path, prompts_path, runtime_overrides=SINGLE_ROW)
+    # Same handoff as the scripted pass: equal configs for create_app, 1-row worker.
+    worker.runtime = load_runtime_config(runtime_path)
     results = []
     with TestClient(create_app(worker, runtime_path, prompts_path)) as client:
         for record in records:
@@ -137,6 +144,7 @@ def main() -> None:
         "kind": "local_real_model_sse_smoke_v5_not_benchmark",
         "path": "FastAPI app + GenerationWorker + SSE via in-process TestClient (same harness as v4)",
         "model_revision": pinned.revision,
+        "max_batch_rows": SINGLE_ROW["max_batch_rows"],
         "real_model": {"summary": summarize(real, "output_tokens"), "requests": real},
         "scripted_all_allowed_outputs": {
             "summary": summarize(scripted, "target_tokens"),
