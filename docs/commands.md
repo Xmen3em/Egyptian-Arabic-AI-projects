@@ -24,6 +24,20 @@ After both locks and the local package are installed:
 
 `resolve_model` downloads public model metadata, records an immutable revision, and never enables remote model code. The later smoke command uses only the resulting pinned revision.
 
+Run the 20 smoke prompts through the production app with the local pinned model:
+
+```powershell
+.venv\Scripts\python -m evaluation.run_serving_smoke --output artifacts/public/smoke-v3.jsonl --summary artifacts/public/smoke-v3-summary.json
+```
+
+Score saved answers against the reviewed labels without running the model:
+
+```powershell
+.venv\Scripts\python -m evaluation.rescore_serving_smoke --records artifacts/public/smoke-v3.jsonl --output artifacts/public/smoke-v3-summary-v2.json
+```
+
+These files are published, and both commands refuse to overwrite them; use new `-vN` names. See [smoke results](smoke-results.md).
+
 ## P1 development data and baselines
 
 Validate the active reviewed development increment and reproduce its deterministic baselines:

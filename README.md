@@ -2,7 +2,7 @@
 
 An open-source, evidence-driven playground for **Egyptian Arabic e-commerce ticket triage** and educational LLM serving. It studies task-specific routing and policy-based urgency, then measures the serving cost of producing those outputs.
 
-> **Status: P2 generation and single-worker streaming verified locally; task adequacy is not established.** The original pinned smoke run produced 17/20 schema-valid responses under its initial parser but misclassified the canonical example. Under the later `review-reason-v1` parser, cheap revalidation of the same raw outputs yields **0/20 valid**. The historical JSONL is unchanged. P1 validation missed all four HIGH urgency examples. No trained adapters, quality improvement, production readiness, or Hugging Face deployment is claimed yet.
+> **Status: P2 generation and single-worker streaming verified locally; task adequacy is not established.** The 20 smoke prompts, re-run on 2026-12-24 through the current server (constrained decoding, zero-shot), give **20/20 valid JSON**, which the constraint guarantees, but the canonical example is **still wrong**: `DELIVERY` / `LOW` instead of `BILLING` / `HIGH`. Against single-reviewer labels, routing is **4/10** correct and urgency **5/10**; the model answered `LOW` to every urgency prompt, so it missed all three `HIGH` cases. See [smoke results](docs/smoke-results.md) for the commands and the older unconstrained run (17/20 valid under its original parser, 0/20 under `review-reason-v1`). P1 validation missed all four HIGH urgency examples. No trained adapters, quality improvement, production readiness, or Hugging Face deployment is claimed yet.
 
 ## Why this project
 

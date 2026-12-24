@@ -1,0 +1,215 @@
+{
+  "kind": "serving_smoke_rescore_no_model_generation",
+  "records_file": {
+    "name": "smoke-v3.jsonl",
+    "sha256": "56c88a3ae40adee13392adffe57cce952efe422185af47ea505fcec0ef13e34b"
+  },
+  "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "constrained_decoding": true,
+  "prompt_candidate": "zero_shot",
+  "parser_version": "review-reason-v2",
+  "config_hash": "f5ebcd569fc5f2745af7f07b65b2cefc440c208ce75b7edda0b125033f583d5b",
+  "model_manifest_sha256": "1bdfa2707988428b86ea913ac740dc36eb74ff6e63a9f7c19922c82c7ceb779e",
+  "runtime_config_sha256": "ac8f7db32d35ba2811448341f9c68a1bbe37ce4db900e4e790d1263b49fbeb11",
+  "smoke_prompts_sha256": "89c61f6631c0f7f2e51b0744bafd089d39c13fe03c664321cc50514b2d6ff1cd",
+  "prompt_sha256": {
+    "routing": "ae6db714baaafd8dff58c3e2e61d62da4c2bdfea4b2dedca5b1dc31947b328bb",
+    "urgency": "3879e1c8c366129a9c1dcd486a9cdfa06d3452695315f4de898d16e897abbcaa"
+  },
+  "label_sources": [
+    {
+      "path": "data/policy_cases.json",
+      "sha256": "bdb02543be64321d0b6440026e4bb4d3e312a01a39c0e82f5b481be698c0ca93"
+    },
+    {
+      "path": "data/smoke-labels-v1.json",
+      "sha256": "7b9c1f521e34bd354a60e034ae06a08e2520bf79b83e22eb9faa91d720ce6c72"
+    }
+  ],
+  "records": 20,
+  "valid_json": 20,
+  "invalid_json": 0,
+  "request_errors": 0,
+  "canonical_example": {
+    "case_id": "billing_01",
+    "text": "الفلوس اتخصمت مرتين والـ order لسه مش ظاهر",
+    "routing": {
+      "id": "smoke_01",
+      "expected": "BILLING",
+      "expected_needs_review": false,
+      "predicted": {
+        "needs_review": true,
+        "review_reason": "multiple_intents",
+        "route": "DELIVERY"
+      },
+      "correct": false
+    },
+    "urgency": {
+      "id": "smoke_02",
+      "expected": "HIGH",
+      "expected_needs_review": false,
+      "predicted": {
+        "needs_review": false,
+        "review_reason": "",
+        "urgency": "LOW"
+      },
+      "correct": false
+    },
+    "correct": false
+  },
+  "accuracy": {
+    "routing": {
+      "correct": 4,
+      "labelled": 10,
+      "unlabelled": 0
+    },
+    "urgency": {
+      "correct": 5,
+      "labelled": 10,
+      "unlabelled": 0
+    }
+  },
+  "outcomes": [
+    {
+      "id": "smoke_01",
+      "task": "routing",
+      "expected": "BILLING",
+      "predicted": "DELIVERY",
+      "correct": false
+    },
+    {
+      "id": "smoke_03",
+      "task": "routing",
+      "expected": "DELIVERY",
+      "predicted": "DELIVERY",
+      "correct": true
+    },
+    {
+      "id": "smoke_05",
+      "task": "routing",
+      "expected": "RETURNS",
+      "predicted": "RETURNS",
+      "correct": true
+    },
+    {
+      "id": "smoke_07",
+      "task": "routing",
+      "expected": "PRODUCT",
+      "predicted": "OTHER",
+      "correct": false
+    },
+    {
+      "id": "smoke_09",
+      "task": "routing",
+      "expected": "DELIVERY",
+      "predicted": "DELIVERY",
+      "correct": true
+    },
+    {
+      "id": "smoke_11",
+      "task": "routing",
+      "expected": "BILLING",
+      "predicted": "OTHER",
+      "correct": false
+    },
+    {
+      "id": "smoke_13",
+      "task": "routing",
+      "expected": "BILLING",
+      "predicted": "OTHER",
+      "correct": false
+    },
+    {
+      "id": "smoke_15",
+      "task": "routing",
+      "expected": "PRODUCT",
+      "predicted": "OTHER",
+      "correct": false
+    },
+    {
+      "id": "smoke_17",
+      "task": "routing",
+      "expected": "OTHER",
+      "predicted": "DELIVERY",
+      "correct": false
+    },
+    {
+      "id": "smoke_19",
+      "task": "routing",
+      "expected": "OTHER",
+      "predicted": "OTHER",
+      "correct": true
+    },
+    {
+      "id": "smoke_02",
+      "task": "urgency",
+      "expected": "HIGH",
+      "predicted": "LOW",
+      "correct": false
+    },
+    {
+      "id": "smoke_04",
+      "task": "urgency",
+      "expected": "NORMAL",
+      "predicted": "LOW",
+      "correct": false
+    },
+    {
+      "id": "smoke_06",
+      "task": "urgency",
+      "expected": "NORMAL",
+      "predicted": "LOW",
+      "correct": false
+    },
+    {
+      "id": "smoke_08",
+      "task": "urgency",
+      "expected": "LOW",
+      "predicted": "LOW",
+      "correct": true
+    },
+    {
+      "id": "smoke_10",
+      "task": "urgency",
+      "expected": "LOW",
+      "predicted": "LOW",
+      "correct": true
+    },
+    {
+      "id": "smoke_12",
+      "task": "urgency",
+      "expected": "HIGH",
+      "predicted": "LOW",
+      "correct": false
+    },
+    {
+      "id": "smoke_14",
+      "task": "urgency",
+      "expected": "LOW",
+      "predicted": "LOW",
+      "correct": true
+    },
+    {
+      "id": "smoke_16",
+      "task": "urgency",
+      "expected": "HIGH",
+      "predicted": "LOW",
+      "correct": false
+    },
+    {
+      "id": "smoke_18",
+      "task": "urgency",
+      "expected": "LOW",
+      "predicted": "LOW",
+      "correct": true
+    },
+    {
+      "id": "smoke_20",
+      "task": "urgency",
+      "expected": "LOW",
+      "predicted": "LOW",
+      "correct": true
+    }
+  ],
+  "note": "Saved answers scored against reviewed labels; not a held-out set, a benchmark, or evidence of task adequacy."
+}

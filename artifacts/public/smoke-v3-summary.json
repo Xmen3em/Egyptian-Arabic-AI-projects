@@ -1,0 +1,146 @@
+{
+  "kind": "serving_smoke_not_benchmark",
+  "records": 20,
+  "valid_json": 20,
+  "invalid_json": 0,
+  "request_errors": 0,
+  "canonical_example": {
+    "case_id": "billing_01",
+    "text": "الفلوس اتخصمت مرتين والـ order لسه مش ظاهر",
+    "routing": {
+      "id": "smoke_01",
+      "expected": "BILLING",
+      "expected_needs_review": false,
+      "predicted": {
+        "needs_review": true,
+        "review_reason": "multiple_intents",
+        "route": "DELIVERY"
+      },
+      "correct": false
+    },
+    "urgency": {
+      "id": "smoke_02",
+      "expected": "HIGH",
+      "expected_needs_review": false,
+      "predicted": {
+        "needs_review": false,
+        "review_reason": "",
+        "urgency": "LOW"
+      },
+      "correct": false
+    },
+    "correct": false
+  },
+  "accuracy": {
+    "routing": {
+      "correct": 0,
+      "labelled": 3,
+      "unlabelled": 7
+    },
+    "urgency": {
+      "correct": 1,
+      "labelled": 3,
+      "unlabelled": 7
+    }
+  },
+  "label_source": {
+    "path": "data/policy_cases.json",
+    "sha256": "bdb02543be64321d0b6440026e4bb4d3e312a01a39c0e82f5b481be698c0ca93",
+    "rule": "exact text match with a reviewed case; smoke_prompts.json itself has no labels"
+  },
+  "records_file": {
+    "name": "smoke-v3.jsonl",
+    "sha256": "56c88a3ae40adee13392adffe57cce952efe422185af47ea505fcec0ef13e34b"
+  },
+  "requests_in_flight": 1,
+  "hashes": {
+    "model_manifest_sha256": "1bdfa2707988428b86ea913ac740dc36eb74ff6e63a9f7c19922c82c7ceb779e",
+    "runtime_config_sha256": "ac8f7db32d35ba2811448341f9c68a1bbe37ce4db900e4e790d1263b49fbeb11",
+    "smoke_prompts_sha256": "89c61f6631c0f7f2e51b0744bafd089d39c13fe03c664321cc50514b2d6ff1cd"
+  },
+  "service": {
+    "versions": {
+      "runtime_version": "1.0.0",
+      "policy_version": "1.0.0",
+      "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+      "model_revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+      "adapter_id": "base",
+      "prompt_logging": false,
+      "prompt_candidate": "zero_shot",
+      "routing_system_sha256": "ae6db714baaafd8dff58c3e2e61d62da4c2bdfea4b2dedca5b1dc31947b328bb",
+      "urgency_system_sha256": "3879e1c8c366129a9c1dcd486a9cdfa06d3452695315f4de898d16e897abbcaa",
+      "prompt_sha256": {
+        "routing": "ae6db714baaafd8dff58c3e2e61d62da4c2bdfea4b2dedca5b1dc31947b328bb",
+        "urgency": "3879e1c8c366129a9c1dcd486a9cdfa06d3452695315f4de898d16e897abbcaa"
+      },
+      "parser_version": "review-reason-v2",
+      "max_prompt_tokens": 768,
+      "max_output_tokens": 24,
+      "attn_implementation": "eager",
+      "torch_num_threads": 1,
+      "torch_version": "2.15.0+cpu",
+      "transformers_version": "5.24.1",
+      "config_hash": "f5ebcd569fc5f2745af7f07b65b2cefc440c208ce75b7edda0b125033f583d5b",
+      "constrained_decoding": true,
+      "few_shot_demonstrations_hash": "d7a8b0ffc866c03d5e4bd9e8572a1cbce066d963475f31d2aada571355ab68e4",
+      "trie_identity": {
+        "routing": {
+          "sha256": "cb660cb9c3585ce26e84228bbd365580a87d1cee48a8ed18914b840a761ca0a7",
+          "allowed_outputs": 25
+        },
+        "urgency": {
+          "sha256": "e4e68fd52146578ff34caca9ae6177d7adb400b95aaebefe29738b68a94d5fda",
+          "allowed_outputs": 15
+        }
+      },
+      "tokenizer_identity": {
+        "name": "Qwen/Qwen2.5-0.5B-Instruct",
+        "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+        "vocab_sha256": "698c955b0b438a535083d1771ef8b41069afba4b3d51a482558bdb68ea55e800",
+        "file_sha256": {
+          "tokenizer.json": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+          "tokenizer_config.json": "5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583"
+        }
+      }
+    },
+    "readiness": {
+      "ready": true,
+      "max_batch_size": 8,
+      "active_requests": 0,
+      "queue_depth": 0,
+      "max_batch_tokens": 2048,
+      "configured_active_slots": 1
+    }
+  },
+  "model_file_sha256": {
+    "config.json": "18e18afcaccafade98daf13a54092927904649e1dd4eba8299ab717d5d94ff45",
+    "generation_config.json": "e558847a8b4402616f1273797b015104dc266fe4b520056fca88823ba8f8ebe6",
+    "tokenizer_config.json": "5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583",
+    "tokenizer.json": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "model.safetensors": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe"
+  },
+  "environment": {
+    "python": "3.12.6",
+    "attn_implementation": "eager",
+    "torch_num_threads": 1,
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 165 Stepping 2, GenuineIntel",
+    "architecture": "AMD64",
+    "ram_gb": 15.78,
+    "packages": {
+      "torch": "2.15.0",
+      "transformers": "5.24.1",
+      "huggingface_hub": "2.5.0",
+      "safetensors": "0.8.0",
+      "accelerate": "1.16.0"
+    },
+    "device": "cpu",
+    "dtype": "float32",
+    "cuda_available": false,
+    "gpu_name": null
+  },
+  "notes": [
+    "Constrained decoding only permits canonical decision JSON, so valid_json measures the constraint, not the model.",
+    "Synthetic author-written prompts; not a held-out set, a benchmark, or evidence of task adequacy."
+  ]
+}
