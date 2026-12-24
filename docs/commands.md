@@ -47,6 +47,18 @@ Validate the active reviewed development increment and reproduce its determinist
 .venv\Scripts\python -m evaluation.run_baselines --data data/development-v1.draft.json --manifest artifacts/public/development-manifest-v1.json --config configs/baselines-v1.yaml --output artifacts/public/baseline-validation-v1.json --predictions artifacts/public/baseline-validation-v1.jsonl
 ```
 
+Draft the unreviewed v2 candidates. Both output files must be new:
+
+```powershell
+.venv\Scripts\python -m evaluation.draft_scenarios --output data/development-v2.candidates.json --report artifacts/public/development-v2-candidates-report-v1.json
+```
+
+Apply your own review decisions to the candidates. This changes the candidate file and never writes a gold manifest:
+
+```powershell
+.venv\Scripts\python -m evaluation.review_dataset --candidates --source data/development-v2.candidates.json --decisions artifacts/private/review-decisions-v2.json --history artifacts/private/review-history-v2.jsonl
+```
+
 The report requires 40 explicitly reviewed records: 20 train / 20 validation, no test. Review decisions must be supplied explicitly; draft schema validity never grants approval. See [baseline results](baseline-results.md) for actual metrics and limitations.
 
 Reproduce the frozen two-candidate prompt comparison after the reviewed manifest passes:

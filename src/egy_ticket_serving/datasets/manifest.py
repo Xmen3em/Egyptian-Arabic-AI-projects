@@ -19,11 +19,17 @@ from egy_ticket_serving.contracts.manifest import DatasetManifest
 from egy_ticket_serving.contracts.policy import ReviewReason, ReviewStatus, RoutingLabel, UrgencyLabel
 
 
-def load_records(path: Path) -> list[ScenarioRecord]:
+def load_records[Record: ScenarioRecord](
+    path: Path, record_type: type[Record] = ScenarioRecord
+) -> list[Record]:
     rows = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(rows, list):
         raise ValueError("dataset source must be a JSON array")
-    return [ScenarioRecord.model_validate(row) for row in rows]
+    return [record_type.model_validate(row) for row in rows]
+
+
+def dump_records(records: Sequence[ScenarioRecord]) -> str:
+    return "[\n" + ",\n".join("  " + record.model_dump_json() for record in records) + "\n]\n"
 
 
 def eligible_records(records: Sequence[ScenarioRecord], split: Split) -> list[ScenarioRecord]:
@@ -33,7 +39,7 @@ def eligible_records(records: Sequence[ScenarioRecord], split: Split) -> list[Sc
     ]
 
 
-def _arabic_fold(text: str) -> str:
+def arabic_fold(text: str) -> str:
     normalized = unicodedata.normalize("NFC", normalize_for_duplicate(text))
     return normalized.translate(str.maketrans("أإآٱةى", "ااااهي"))
 
@@ -42,7 +48,7 @@ def _near_duplicate_candidates(records: Sequence[ScenarioRecord]) -> list[dict[s
     folded: dict[str, ScenarioRecord] = {}
     candidates = []
     for record in records:
-        key = _arabic_fold(record.text)
+        key = arabic_fold(record.text)
         previous = folded.get(key)
         if previous and previous.scenario_id != record.scenario_id:
             candidates.append({

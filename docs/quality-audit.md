@@ -96,6 +96,9 @@ Checked and consistent with the policy: the other 32 records, including all HIGH
 
 ## 3. A bigger validation set (proposal; nothing generated)
 
+**Update 2026-12-25:** unreviewed drafts now exist in `data/development-v2.candidates.json` (see P1-01 in
+[evidence](evidence.md)). Nothing has entered gold, and the human labelling below has not started.
+
 Target ≥100 validation scenarios per task, with HIGH ≥20 and each review reason ≥10:
 - **Write new original synthetic tickets** by stratified quota: route × urgency × script × review reason, at least 20 HIGH spread across duplicate charge, unrecognized charge, captured payment with no order, and safety hazard, plus near-miss negatives (overcharge, refund delay, polite double-charge wording).
 - **Two independent human labellers per ticket**, blind to model output, then adjudication. Report Cohen's κ per task; only adjudicated agreements enter gold.

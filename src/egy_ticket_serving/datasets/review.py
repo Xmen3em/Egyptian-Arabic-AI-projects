@@ -1,6 +1,7 @@
 """Explicit, atomic dataset review decisions with append-only correction history."""
 
 from collections import Counter
+from collections.abc import Sequence
 from datetime import datetime, timezone
 import json
 import os
@@ -10,13 +11,20 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from egy_ticket_serving.contracts.dataset import ScenarioRecord, content_hash, validate_records
-from egy_ticket_serving.datasets.manifest import load_records
+from egy_ticket_serving.datasets.manifest import dump_records, load_records
+
+
+SURFACE_FIELDS = {"text", "script", "dialect"}
+LABEL_FIELDS = {"routing", "urgency", "needs_review", "review_reason"}
 
 
 class ReviewDecision(BaseModel):
+    """One decision for a scenario, or for one of its variants when surface_id is given."""
+
     model_config = ConfigDict(extra="forbid")
 
     scenario_id: str
+    surface_id: str | None = None
     decision: Literal["reviewed", "rejected", "correct"]
     reviewer_id: str = Field(min_length=1)
     corrections: dict[str, Any] = Field(default_factory=dict)
@@ -37,7 +45,7 @@ class ReviewSummary(BaseModel):
 
 
 def _correct_record(record: ScenarioRecord, corrections: dict[str, Any]) -> ScenarioRecord:
-    allowed = {"text", "routing", "urgency", "needs_review", "review_reason", "script", "dialect"}
+    allowed = SURFACE_FIELDS | LABEL_FIELDS | {"notes"}
     if not set(corrections).issubset(allowed):
         raise ValueError("corrections cannot alter identity, split, provenance, or review metadata")
     changes = dict(corrections)
@@ -45,7 +53,7 @@ def _correct_record(record: ScenarioRecord, corrections: dict[str, Any]) -> Scen
         changes["content_sha256"] = content_hash(changes["text"])
     updated = record.model_dump(mode="json") | changes
     updated.update({"reviewer_status": "draft", "reviewer_id": None})
-    return ScenarioRecord.model_validate(updated)
+    return type(record).model_validate(updated)
 
 
 def _apply_decision(record: ScenarioRecord, decision: ReviewDecision) -> ScenarioRecord:
@@ -53,7 +61,40 @@ def _apply_decision(record: ScenarioRecord, decision: ReviewDecision) -> Scenari
         return _correct_record(record, decision.corrections)
     updated = record.model_dump(mode="json")
     updated.update({"reviewer_status": decision.decision, "reviewer_id": decision.reviewer_id})
-    return ScenarioRecord.model_validate(updated)
+    return type(record).model_validate(updated)
+
+
+def _select_decisions(
+    records: Sequence[ScenarioRecord], decisions: Sequence[ReviewDecision]
+) -> dict[str, ReviewDecision]:
+    """Map each surface_id to its decision, refusing unknown, repeated or ambiguous targets."""
+    selected: dict[str, ReviewDecision] = {}
+    for decision in decisions:
+        targets = [
+            record.surface_id for record in records
+            if record.scenario_id == decision.scenario_id
+            and decision.surface_id in (None, record.surface_id)
+        ]
+        if not targets:
+            raise ValueError(f"unknown scenario or surface ID: {decision.scenario_id} {decision.surface_id or ''}")
+        if len(targets) > 1 and SURFACE_FIELDS & set(decision.corrections):
+            raise ValueError(f"text, script and dialect corrections need a surface_id: {decision.scenario_id}")
+        if repeated := selected.keys() & set(targets):
+            raise ValueError(f"review decisions must not repeat a record: {sorted(repeated)}")
+        selected.update(dict.fromkeys(targets, decision))
+    return selected
+
+
+def _group_label_errors(records: Sequence[ScenarioRecord]) -> list[str]:
+    labels: dict[str, set] = {}
+    for record in records:
+        labels.setdefault(record.scenario_id, set()).add(
+            tuple(getattr(record, field) for field in sorted(LABEL_FIELDS))
+        )
+    return [
+        f"variants of {scenario_id} must keep the same labels; correct the scenario without surface_id"
+        for scenario_id, found in labels.items() if len(found) > 1
+    ]
 
 
 def _history_entry(before: ScenarioRecord, after: ScenarioRecord, decision: ReviewDecision) -> dict:
@@ -71,34 +112,28 @@ def _history_entry(before: ScenarioRecord, after: ScenarioRecord, decision: Revi
     }
 
 
-def apply_review_decisions(source: Path, decisions: Path, history: Path) -> ReviewSummary:
-    records = load_records(source)
+def apply_review_decisions(
+    source: Path, decisions: Path, history: Path, record_type: type[ScenarioRecord] = ScenarioRecord
+) -> ReviewSummary:
+    records = load_records(source, record_type)
     raw_decisions = json.loads(decisions.read_text(encoding="utf-8"))
     if not isinstance(raw_decisions, list) or not raw_decisions:
         raise ValueError("review decisions must be a nonempty JSON array")
     parsed = [ReviewDecision.model_validate(row) for row in raw_decisions]
-    if len({decision.scenario_id for decision in parsed}) != len(parsed):
-        raise ValueError("review decisions must not repeat a scenario ID")
-    by_id = {record.scenario_id: record for record in records}
-    unknown = {decision.scenario_id for decision in parsed} - set(by_id)
-    if unknown:
-        raise ValueError(f"unknown scenario IDs: {sorted(unknown)}")
-    selected = {decision.scenario_id: decision for decision in parsed}
+    selected = _select_decisions(records, parsed)
     new_records = [
-        _apply_decision(record, selected[record.scenario_id])
-        if record.scenario_id in selected else record
+        _apply_decision(record, selected[record.surface_id])
+        if record.surface_id in selected else record
         for record in records
     ]
-    updated = {record.scenario_id: record for record in new_records}
-    errors = validate_records(new_records, known_source_ids=set())
+    errors = validate_records(new_records, known_source_ids=set()) + _group_label_errors(new_records)
     if errors:
         raise ValueError("reviewed dataset violates active-source constraints: " + "; ".join(errors))
     entries = [
-        _history_entry(record, updated[record.scenario_id], decision)
-        for record in records for decision in parsed
-        if decision.scenario_id == record.scenario_id
+        _history_entry(before, after, selected[before.surface_id])
+        for before, after in zip(records, new_records, strict=True)
+        if before.surface_id in selected
     ]
-    serialized = "[\n" + ",\n".join("  " + record.model_dump_json() for record in new_records) + "\n]\n"
     history.parent.mkdir(parents=True, exist_ok=True)
     with history.open("a", encoding="utf-8", newline="\n") as output:
         for entry in entries:
@@ -106,7 +141,7 @@ def apply_review_decisions(source: Path, decisions: Path, history: Path) -> Revi
         output.flush()
         os.fsync(output.fileno())
     temporary = source.with_name(source.name + ".review-tmp")
-    temporary.write_text(serialized, encoding="utf-8", newline="\n")
+    temporary.write_text(dump_records(new_records), encoding="utf-8", newline="\n")
     os.replace(temporary, source)
     counts = Counter(decision.decision for decision in parsed)
     return ReviewSummary(reviewed=counts["reviewed"], rejected=counts["rejected"], corrected=counts["correct"])
