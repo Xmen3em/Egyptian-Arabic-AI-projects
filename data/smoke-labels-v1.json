@@ -1,0 +1,103 @@
+[
+  {
+    "case_id": "smoke_late_shipment",
+    "text": "الشحنة متأخرة يومين والـ tracking واقف",
+    "routing": "DELIVERY",
+    "urgency": "NORMAL",
+    "needs_review": false,
+    "review_reason": "",
+    "rationale": "Late shipment with stalled tracking is a delivery failure without a HIGH rule; same request as reviewed delivery_01.",
+    "coverage": [
+      "code_switch",
+      "late_delivery"
+    ],
+    "review_status": "reviewed",
+    "reviewer_id": "initial_user"
+  },
+  {
+    "case_id": "smoke_size_return",
+    "text": "عايز أرجع البنطلون لأن المقاس صغير",
+    "routing": "RETURNS",
+    "urgency": "NORMAL",
+    "needs_review": false,
+    "review_reason": "",
+    "rationale": "Clear return request because of size; same request as reviewed returns_03.",
+    "coverage": [
+      "size_return"
+    ],
+    "review_status": "reviewed",
+    "reviewer_id": "initial_user"
+  },
+  {
+    "case_id": "smoke_dual_sim",
+    "text": "الموبايل ده بيدعم شريحتين؟",
+    "routing": "PRODUCT",
+    "urgency": "LOW",
+    "needs_review": false,
+    "review_reason": "",
+    "rationale": "Product specification question; same request as reviewed product_01.",
+    "coverage": [
+      "specification"
+    ],
+    "review_status": "reviewed",
+    "reviewer_id": "initial_user"
+  },
+  {
+    "case_id": "smoke_negated_cancel",
+    "text": "مش عايز ألغي الطلب، عايز أعرف هو فين",
+    "routing": "DELIVERY",
+    "urgency": "LOW",
+    "needs_review": false,
+    "review_reason": "",
+    "rationale": "Cancellation is negated, leaving an ordinary tracking question with no reported failure; same request as reviewed delivery_04.",
+    "coverage": [
+      "negation",
+      "ordinary_tracking"
+    ],
+    "review_status": "reviewed",
+    "reviewer_id": "initial_user"
+  },
+  {
+    "case_id": "smoke_invoice",
+    "text": "ممكن فاتورة الشراء؟",
+    "routing": "BILLING",
+    "urgency": "LOW",
+    "needs_review": false,
+    "review_reason": "",
+    "rationale": "Routine invoice request with no reported payment problem; same request as reviewed billing_05.",
+    "coverage": [
+      "invoice"
+    ],
+    "review_status": "reviewed",
+    "reviewer_id": "initial_user"
+  },
+  {
+    "case_id": "smoke_battery_hazard",
+    "text": "البطارية سخنة وبتنفخ، أعمل إيه؟",
+    "routing": "PRODUCT",
+    "urgency": "HIGH",
+    "needs_review": true,
+    "review_reason": "safety_hazard",
+    "rationale": "A hot, swelling battery is an immediate safety hazard: PRODUCT/HIGH with human review; same request as reviewed product_05.",
+    "coverage": [
+      "safety_hazard"
+    ],
+    "review_status": "reviewed",
+    "reviewer_id": "initial_user"
+  },
+  {
+    "case_id": "smoke_unclear_number",
+    "text": "أنا كنت عايز أعرف حاجة بس مش لاقي الرقم",
+    "routing": "OTHER",
+    "urgency": "LOW",
+    "needs_review": true,
+    "review_reason": "insufficient_information",
+    "rationale": "The customer does not say what they want or which number is missing; shorter form of reviewed other_04.",
+    "coverage": [
+      "ambiguous",
+      "incomplete_information"
+    ],
+    "review_status": "reviewed",
+    "reviewer_id": "initial_user"
+  }
+]
