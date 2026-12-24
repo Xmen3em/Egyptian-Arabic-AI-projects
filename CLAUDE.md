@@ -1,0 +1,106 @@
+# CLAUDE.md
+
+## What this project is
+
+Egyptian Arabic e-commerce ticket triage. Each request runs one task, routing or urgency, and
+returns a label plus a human-review decision. Our own FastAPI/SSE inference server produces the
+output with `Qwen/Qwen2.5-0.5B-Instruct` at a pinned revision, FP32 on CPU. There is no external
+serving engine. Label meanings are in `docs/support-policy.md`; task adequacy is not established.
+
+## Module map
+
+| Path | Role |
+|---|---|
+| `src/egy_ticket_serving/config.py` | Pinned model identity and every numeric limit |
+| `src/egy_ticket_serving/server/app.py` | FastAPI routes, SSE responses, body-size guard, CLI entry point |
+| `src/egy_ticket_serving/server/worker.py` | The one thread that owns the model: admission, batching, deadlines, cancellation, events |
+| `src/egy_ticket_serving/engine/generation.py` | Full-context greedy decode (the correctness oracle) and the shared decode types |
+| `src/egy_ticket_serving/engine/cached.py` | KV-cache prefill and one-token forwards; `decode_cached` is the parity reference |
+| `src/egy_ticket_serving/engine/batch.py` | Single-row scheduler (`BatchState`), used when one request decodes alone |
+| `src/egy_ticket_serving/engine/batched.py` | Static left-padded batch decode (`decode_batch`), used for two or more rows |
+| `src/egy_ticket_serving/engine/constraints.py` | Token trie that limits output to canonical decision JSON |
+| `evaluation/` | Command-line runners and validators, run as `python -m evaluation.<name>` |
+| `src/egy_ticket_serving/evaluation/` | Metric and baseline code those runners import; not the same as `evaluation/` |
+| `configs/` | Runtime choices, prompts, evaluation contract, workloads, model manifest |
+| `artifacts/public/` | Published, versioned evidence; append-only |
+
+## Hard rules
+
+1. **`src/egy_ticket_serving/config.py` is the only source of numeric limits.** Read them with
+   `get_settings()` at use time. Do not repeat a limit in code, in `configs/runtime-v1.yaml` or
+   here. Evidence YAML files keep hash-pinned copies, which loaders check against that module.
+2. **Never edit or overwrite a published artifact.** Write a new `-vN` file.
+   - Runners overwrite `--output` without asking, so check that the path is new.
+   - Commands copied from `README.md` or `docs/commands.md` name published files. Change the version.
+   - `evaluation/measure_prompt_lengths.py` and `evaluation/revalidate_smoke.py` default to a
+     published file. Always pass `--output`.
+3. **Never tune on the test split.** Prompts, adapters, checkpoints and model choice use validation
+   only. Test results are aggregate-only. See `docs/evaluation-contract.md`.
+4. **Model-drafted labels stay `reviewer_status=draft`.** Only a decision from a named human
+   reviewer changes that. Passing a validator is not a review.
+5. **Every claim needs three things:** the command, an artifact path and a row in
+   `docs/evidence.md`. Without all three, do not state it as a result.
+6. **Report negative results.** Keep failed runs, invalid outputs, errors and timeouts in the record
+   and in the denominators.
+7. **Synthetic tickets only.** Never commit real customer data, credentials or private test material.
+
+## Workflow
+
+1. Write a failing test and run it. Confirm it fails for the reason you expect.
+2. Write the code that makes it pass.
+3. Run the full suite: `python -m pytest -q`.
+4. Run the three validators: `validate_policy`, `validate_dataset`, `validate_contract`.
+5. Update `docs/evidence.md`, unless the task says not to.
+
+`tests/test_generation_evidence.py` checks links and exact wording in `README.md` and `docs/`, so a
+documentation edit can fail the suite.
+
+## Commands
+
+Run from the repo root with Python 3.12. Use the project `.venv`, never global packages.
+
+Windows PowerShell:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-dev.lock
+.venv\Scripts\python -m pip install -r requirements-model.lock
+.venv\Scripts\python -m pip install --no-deps -e .
+
+.venv\Scripts\python -m pytest -q
+.venv\Scripts\python -m evaluation.validate_policy data/policy_cases.json
+.venv\Scripts\python -m evaluation.validate_dataset data/development-v1.draft.json --manifest artifacts/public/development-manifest-v1.json
+.venv\Scripts\python -m evaluation.validate_contract configs/evaluation-v1.yaml
+
+.venv\Scripts\python -m egy_ticket_serving.server.app
+```
+
+Linux bash (not yet run; `docs/environment.md` lists Windows CPU as the supported target):
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.lock
+.venv/bin/python -m pip install -r requirements-model.lock
+.venv/bin/python -m pip install --no-deps -e .
+
+.venv/bin/python -m pytest -q
+.venv/bin/python -m evaluation.validate_policy data/policy_cases.json
+.venv/bin/python -m evaluation.validate_dataset data/development-v1.draft.json --manifest artifacts/public/development-manifest-v1.json
+.venv/bin/python -m evaluation.validate_contract configs/evaluation-v1.yaml
+
+.venv/bin/python -m egy_ticket_serving.server.app
+```
+
+The server binds to localhost and loads the pinned model from the local Hugging Face cache.
+Other runner commands are in `docs/commands.md`.
+
+## Definition of done
+
+- The full test suite and all three validators exit 0.
+- The task's row in `docs/evidence.md` is updated with:
+  - the exact command and its exit status;
+  - the artifact path, which is a new `-vN` file if anything was measured;
+  - the limitations: sample size, hardware, and what was not tested.
+- The row's status is one of the values that file defines. Use Verified only when the output link and
+  the command result are both there.
+- Failures and negative results from the task are recorded, not dropped.
