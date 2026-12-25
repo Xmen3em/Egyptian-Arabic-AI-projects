@@ -26,6 +26,23 @@ Use needs_review=true for ambiguity, multiple intents, insufficient information,
 review_reason must be the empty JSON string "" when needs_review is false, and exactly one of multiple_intents, insufficient_information, outside_policy, safety_hazard otherwise.
 Example output: {"urgency":"NORMAL","needs_review":false,"review_reason":""}
 Anger alone does not increase urgency. Do not add explanations or Markdown."""
+# Version 2 turns the urgency table of docs/support-policy.md into an ordered checklist. The output rules are version 1's.
+URGENCY_SYSTEM_V2 = """You assign urgency to a customer ticket for an Egyptian e-commerce support team.
+Return only one JSON object with exactly these keys: urgency, needs_review, review_reason.
+urgency must be LOW, NORMAL, or HIGH. Check these rules in order and stop at the first one that applies:
+1. HIGH: the customer reports a duplicate charge, a charge they do not recognize, payment taken with no order recorded, or an immediate product safety hazard.
+2. NORMAL: the customer reports a late or missing delivery, a wrong or damaged product, or another service failure, or wants a return or exchange.
+3. LOW: anything else, such as a product, availability or specification question, ordinary tracking, general feedback, or an out-of-scope request.
+A polite tone does not lower urgency and anger does not raise it.
+Use needs_review=true for ambiguity, multiple intents, insufficient information, outside policy, or safety hazard. Otherwise false.
+review_reason must be the empty JSON string "" when needs_review is false, and exactly one of multiple_intents, insufficient_information, outside_policy, safety_hazard otherwise.
+Example output: {"urgency":"NORMAL","needs_review":false,"review_reason":""}
+Do not add explanations or Markdown."""
+SYSTEM_PROMPTS = {
+    "1.0.0": {"routing": ROUTING_SYSTEM, "urgency": URGENCY_SYSTEM},
+    "2.0.0": {"routing": ROUTING_SYSTEM, "urgency": URGENCY_SYSTEM_V2},
+}
+DEFAULT_PROMPT_VERSION = "1.0.0"
 ROUTING_SYSTEM_SHA256 = sha256(ROUTING_SYSTEM.encode("utf-8")).hexdigest()
 URGENCY_SYSTEM_SHA256 = sha256(URGENCY_SYSTEM.encode("utf-8")).hexdigest()
 
@@ -68,8 +85,8 @@ def parse_urgency(text: str) -> dict:
     return UrgencyOutput.model_validate(_strict_json(text)).model_dump(mode="json")
 
 
-def system_for_task(task: Literal["routing", "urgency"]) -> str:
-    return ROUTING_SYSTEM if task == "routing" else URGENCY_SYSTEM
+def system_for_task(task: Literal["routing", "urgency"], version: str = DEFAULT_PROMPT_VERSION) -> str:
+    return SYSTEM_PROMPTS[version][task]
 
 
 def system_sha256(task: Literal["routing", "urgency"]) -> str:
@@ -90,10 +107,12 @@ def demonstration_block(demonstrations: Sequence, task: str) -> str:
     return "\n\n".join(_example(example, task) for example in demonstrations)
 
 
-def build_prompt_messages(record, task, demonstrations: Sequence, use_demonstrations: bool) -> list[dict[str, str]]:
+def build_prompt_messages(
+    record, task, demonstrations: Sequence, use_demonstrations: bool, version: str = DEFAULT_PROMPT_VERSION
+) -> list[dict[str, str]]:
     examples = demonstration_block(demonstrations, task) if use_demonstrations else ""
     user = f"{examples}\n\nClassify this ticket:\n{record.text}" if examples else record.text
-    return [{"role": "system", "content": system_for_task(task)}, {"role": "user", "content": user}]
+    return [{"role": "system", "content": system_for_task(task, version)}, {"role": "user", "content": user}]
 
 
 def render_prompt(tokenizer, task: str, text: str, demonstrations=()) -> str:

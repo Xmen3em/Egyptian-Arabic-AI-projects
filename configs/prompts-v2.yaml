@@ -1,0 +1,27 @@
+version: 2.0.0
+model_id: Qwen/Qwen2.5-0.5B-Instruct
+revision: 7ae557604adf67be50417f59c2c2f167def9a775
+dtype: float32
+device: cpu
+do_sample: false
+eos_token_id: [151645, 151643]
+seed: 42
+max_input_characters: 500
+max_prompt_tokens: 768
+max_new_tokens: 96
+attn_implementation: eager
+torch_num_threads: 1
+routing_system_sha256: ae6db714baaafd8dff58c3e2e61d62da4c2bdfea4b2dedca5b1dc31947b328bb
+urgency_system_sha256: b8f423962e032b3fb4f8fa1ce254bcb1cdd698fdf4e4b986bc60183109fd09c4
+# First reviewed train ticket by ID for each of: HIGH charge, HIGH safety hazard, NORMAL, LOW. NORMAL skips tickets that
+# need review. In ID order. Chosen by this rule before any version 2 answer was generated.
+demonstration_ids:
+  - dev_train_001
+  - dev_train_002
+  - dev_train_006
+  - dev_train_007
+candidates:
+  - name: zero_shot
+    demonstrations: false
+  - name: few_shot
+    demonstrations: true
