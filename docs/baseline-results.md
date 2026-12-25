@@ -74,3 +74,67 @@ The system prompts now explicitly require the JSON empty string for `needs_revie
 - Valid JSON improved from the preserved **21/80** to **80/80**: zero-shot routing 20/20, zero-shot urgency 20/20, few-shot routing 20/20, few-shot urgency 20/20. Smoke is 20/20 valid.
 
 This is a **schema-validity result, not evidence of task adequacy**. Few-shot HIGH urgency recall remains 0/4; few-shot routing macro-F1 is 0.4468 and urgency macro-F1 is 0.2444. No frozen-test or generalized quality improvement is claimed.
+
+## Dataset 2.0.0: both prompts on 149 validation tickets — 2026-12-25
+
+Same frozen prompts, pinned model, constrained greedy decoding and baselines as above, on the 149 validation
+tickets of [dataset 2.0.0](../data/development-v2.json) (34 HIGH, 47 needing review). Baselines still learn from
+the same 20 train tickets. No prompt was changed after seeing these results, and no test ticket was used.
+
+| System | Routing accuracy | Routing macro-F1 | Urgency accuracy | Urgency macro-F1 | HIGH recall |
+|---|---:|---:|---:|---:|---:|
+| Majority | 28 / 149 | 0.063 [0.045, 0.081] | 65 / 149 | 0.202 [0.175, 0.227] | 0 / 34 |
+| Keyword (train-only) | 56 / 149 | 0.321 [0.250, 0.392] | 73 / 149 | 0.431 [0.347, 0.511] | 6 / 34 |
+| TF-IDF | 42 / 149 | 0.243 [0.179, 0.301] | 65 / 149 | 0.202 [0.175, 0.227] | 0 / 34 |
+| Zero-shot | 50 / 149 | 0.280 [0.205, 0.346] | 60 / 149 | 0.273 [0.209, 0.343] | 4 / 34 |
+| Few-shot | 57 / 149 | 0.369 [0.291, 0.440] | 63 / 149 | 0.200 [0.172, 0.225] | 0 / 34 |
+
+Paired differences on the same resampled tickets (95% interval, 10,000 resamples, seed 2026). The pairs were fixed
+in code before any 2.0.0 prompt score was seen; the first pair is the main question.
+
+| Difference | Routing macro-F1 | Urgency macro-F1 | HIGH recall |
+|---|---:|---:|---:|
+| Few-shot − zero-shot | **+0.089 [0.023, 0.162]** | **−0.073 [−0.141, −0.012]** | **−0.118 [−0.240, −0.026]** |
+| Zero-shot − keyword | −0.041 [−0.141, 0.054] | **−0.158 [−0.253, −0.059]** | −0.059 [−0.222, 0.103] |
+| Few-shot − keyword | +0.048 [−0.051, 0.143] | **−0.231 [−0.311, −0.148]** | **−0.176 [−0.310, −0.059]** |
+
+Bold intervals exclude zero. They are not corrected for the nine comparisons, and the first row's routing and
+urgency intervals end close to zero.
+
+**What this shows**
+
+- **Neither prompt is adequate.** Few-shot misses all 34 HIGH tickets and answers LOW 145 times out of 149. Zero-shot
+  finds 4 of 34 and is wrong on 19 of its 23 HIGH answers.
+- **The prompts trade off.** Few-shot routes better; zero-shot is better on urgency.
+- **Neither prompt beats a keyword list learned from 20 tickets.** Routing is not distinguishable from it, and urgency is worse.
+- **BILLING is the largest routing failure:** zero-shot finds 0 of 40 and few-shot 4 of 40, mostly sent to OTHER or DELIVERY.
+- **Human review:** in the routing task both prompts flag 27 of the 47 tickets that need review, with 27 of 75
+  (zero-shot) and 27 of 80 (few-shot) flags correct. In the urgency task they flag 2 and 0 of 47.
+
+By label origin, macro-F1 (routing / urgency):
+
+| Tickets | Zero-shot | Few-shot | Keyword |
+|---|---:|---:|---:|
+| Original 20 | 0.449 / 0.314 | 0.447 / 0.230 | 0.391 / 0.451 |
+| New 129, model-drafted and human-approved | 0.237 / 0.265 | 0.355 / 0.195 | 0.309 / 0.429 |
+
+The routing gap between the prompts comes from the new tickets; on the original 20 there is none. Those 20 are too few
+to say whether that is chance or a real difference between the two groups. The original urgency figures differ from
+the 1.0.0 results because `dev_validation_017` is NORMAL in 2.0.0.
+
+**Limits:** synthetic tickets, one reviewer who approved the new labels with a model's proposal on screen, one model
+wrote the 129 new tickets, one CPU run. This is validation, not test evidence.
+
+**Artifacts:** [prompt report](../artifacts/public/prompt-validation-v3.json), [596 raw answers](../artifacts/public/prompt-validation-v3.jsonl),
+[baseline report](../artifacts/public/baseline-validation-v3.json), [baseline predictions](../artifacts/public/baseline-validation-v3.jsonl),
+[scores and intervals](../artifacts/public/quality-audit-v3.json).
+
+**Consistency:** 596 of 596 answers were valid with 0 errors. Four workers shared one model with one torch thread each,
+and the 80 answers on the original 20 tickets are identical to `prompt-validation-v2.jsonl`. The per-answer latency in
+the raw file was measured under that load and is not a benchmark.
+
+```powershell
+.venv\Scripts\python -m evaluation.run_baselines --data data/development-v2.json --manifest artifacts/public/development-manifest-v2.json --splits configs/development-splits-v2.json --config configs/baselines-v1.yaml --output artifacts/public/baseline-validation-v3.json --predictions artifacts/public/baseline-validation-v3.jsonl
+.venv\Scripts\python -m evaluation.run_prompt_baselines --data data/development-v2.json --manifest artifacts/public/development-manifest-v2.json --splits configs/development-splits-v2.json --config configs/prompts-v1.yaml --constrained --workers 4 --output artifacts/public/prompt-validation-v3.json --predictions artifacts/public/prompt-validation-v3.jsonl
+.venv\Scripts\python -m evaluation.quality_audit --data data/development-v2.json --model-predictions artifacts/public/prompt-validation-v3.jsonl --output artifacts/public/quality-audit-v3.json
+```

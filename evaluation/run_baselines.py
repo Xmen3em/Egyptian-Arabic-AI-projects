@@ -16,20 +16,20 @@ from egy_ticket_serving.evaluation.baselines import BaselineConfig, run_baseline
 
 
 def generate_baseline_evidence(
-    data: Path, manifest_path: Path, config_path: Path, output_path: Path, predictions_path: Path
+    data: Path, manifest_path: Path, config_path: Path, output_path: Path, predictions_path: Path,
+    splits_path: Path = Path("configs/development-splits-v1.json"),
 ) -> dict:
     manifest = DatasetManifest.model_validate_json(manifest_path.read_text(encoding="utf-8"))
     records = load_records(data)
     errors = validate_development(
-        records, manifest, data,
-        Path("configs/development-splits-v1.json"), Path("configs/sources-v1.yaml"),
+        records, manifest, data, splits_path, Path("configs/sources-v1.yaml"),
     )
     if errors:
         raise ValueError("baseline evidence requires a valid active manifest: " + "; ".join(errors))
     train = eligible_records(records, Split.TRAIN)
     validation = eligible_records(records, Split.VALIDATION)
-    if len(records) != 40 or len(train) != 20 or len(validation) != 20:
-        raise ValueError("quality baselines require 40 reviewed records: 20 train / 20 validation")
+    if len(train) + len(validation) != len(records):
+        raise ValueError(f"quality baselines require all {len(records)} reviewed records")
     config = BaselineConfig.model_validate(yaml.safe_load(config_path.read_text(encoding="utf-8")))
     reports = run_baselines(train, validation, config)
     payload = {
@@ -55,11 +55,13 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", required=True, type=Path)
     parser.add_argument("--manifest", required=True, type=Path)
+    parser.add_argument("--splits", type=Path, default=Path("configs/development-splits-v1.json"))
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--predictions", required=True, type=Path)
     args = parser.parse_args()
-    payload = generate_baseline_evidence(args.data, args.manifest, args.config, args.output, args.predictions)
+    payload = generate_baseline_evidence(
+        args.data, args.manifest, args.config, args.output, args.predictions, args.splits)
     print(f"reviewed_train={payload['reviewed_train']} reviewed_validation={payload['reviewed_validation']} models={len(payload['models'])}")
     print(f"report written: {args.output}")
 

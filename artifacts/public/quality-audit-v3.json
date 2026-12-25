@@ -1,0 +1,1514 @@
+{
+  "kind": "quality_audit_validation_not_test",
+  "n_validation_scenarios": 149,
+  "bootstrap": {
+    "unit": "scenario_id",
+    "resamples": 10000,
+    "seed": 2026,
+    "interval": "percentile 2.5/97.5"
+  },
+  "label_counts": {
+    "train": {
+      "records": 20,
+      "routing": {
+        "BILLING": 4,
+        "DELIVERY": 3,
+        "OTHER": 4,
+        "PRODUCT": 5,
+        "RETURNS": 4
+      },
+      "urgency": {
+        "HIGH": 3,
+        "LOW": 11,
+        "NORMAL": 6
+      },
+      "needs_review": {
+        "false": 16,
+        "true": 4
+      },
+      "review_reason": {
+        "insufficient_information": 1,
+        "multiple_intents": 1,
+        "none": 16,
+        "outside_policy": 1,
+        "safety_hazard": 1
+      },
+      "script": {
+        "arabizi": 4,
+        "code_switch": 1,
+        "egyptian_arabic": 12,
+        "msa": 3
+      }
+    },
+    "validation": {
+      "records": 149,
+      "routing": {
+        "BILLING": 40,
+        "DELIVERY": 24,
+        "OTHER": 35,
+        "PRODUCT": 28,
+        "RETURNS": 22
+      },
+      "urgency": {
+        "HIGH": 34,
+        "LOW": 65,
+        "NORMAL": 50
+      },
+      "needs_review": {
+        "false": 102,
+        "true": 47
+      },
+      "review_reason": {
+        "insufficient_information": 11,
+        "multiple_intents": 12,
+        "none": 102,
+        "outside_policy": 12,
+        "safety_hazard": 12
+      },
+      "script": {
+        "arabizi": 29,
+        "code_switch": 27,
+        "egyptian_arabic": 61,
+        "msa": 32
+      }
+    }
+  },
+  "systems": {
+    "baseline_majority": {
+      "routing_macro_f1": {
+        "point": 0.0632768361581921,
+        "ci95": [
+          0.045238095238095244,
+          0.08128342245989305
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "urgency_macro_f1": {
+        "point": 0.20249221183800623,
+        "ci95": [
+          0.1749174917491749,
+          0.22713864306784662
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "high_recall": {
+        "point": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "confusion": {
+        "routing": {
+          "rows_gold_columns_predicted": {
+            "BILLING": {
+              "BILLING": 0,
+              "DELIVERY": 0,
+              "RETURNS": 0,
+              "PRODUCT": 40,
+              "OTHER": 0,
+              "INVALID": 0
+            },
+            "DELIVERY": {
+              "BILLING": 0,
+              "DELIVERY": 0,
+              "RETURNS": 0,
+              "PRODUCT": 24,
+              "OTHER": 0,
+              "INVALID": 0
+            },
+            "RETURNS": {
+              "BILLING": 0,
+              "DELIVERY": 0,
+              "RETURNS": 0,
+              "PRODUCT": 22,
+              "OTHER": 0,
+              "INVALID": 0
+            },
+            "PRODUCT": {
+              "BILLING": 0,
+              "DELIVERY": 0,
+              "RETURNS": 0,
+              "PRODUCT": 28,
+              "OTHER": 0,
+              "INVALID": 0
+            },
+            "OTHER": {
+              "BILLING": 0,
+              "DELIVERY": 0,
+              "RETURNS": 0,
+              "PRODUCT": 35,
+              "OTHER": 0,
+              "INVALID": 0
+            }
+          }
+        },
+        "urgency": {
+          "rows_gold_columns_predicted": {
+            "LOW": {
+              "LOW": 65,
+              "NORMAL": 0,
+              "HIGH": 0,
+              "INVALID": 0
+            },
+            "NORMAL": {
+              "LOW": 50,
+              "NORMAL": 0,
+              "HIGH": 0,
+              "INVALID": 0
+            },
+            "HIGH": {
+              "LOW": 34,
+              "NORMAL": 0,
+              "HIGH": 0,
+              "INVALID": 0
+            }
+          }
+        }
+      }
+    },
+    "baseline_keyword": {
+      "routing_macro_f1": {
+        "point": 0.32067578903543215,
+        "ci95": [
+          0.25000890957307426,
+          0.39207527563607886
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "urgency_macro_f1": {
+        "point": 0.4309163059163059,
+        "ci95": [
+          0.3473890151105341,
+          0.510823631382746
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "high_recall": {
+        "point": 0.17647058823529413,
+        "ci95": [
+          0.058823529411764705,
+          0.3103448275862069
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "confusion": {
+        "routing": {
+          "rows_gold_columns_predicted": {
+            "BILLING": {
+              "BILLING": 20,
+              "DELIVERY": 1,
+              "RETURNS": 6,
+              "PRODUCT": 9,
+              "OTHER": 4,
+              "INVALID": 0
+            },
+            "DELIVERY": {
+              "BILLING": 3,
+              "DELIVERY": 2,
+              "RETURNS": 6,
+              "PRODUCT": 7,
+              "OTHER": 6,
+              "INVALID": 0
+            },
+            "RETURNS": {
+              "BILLING": 3,
+              "DELIVERY": 1,
+              "RETURNS": 5,
+              "PRODUCT": 10,
+              "OTHER": 3,
+              "INVALID": 0
+            },
+            "PRODUCT": {
+              "BILLING": 3,
+              "DELIVERY": 0,
+              "RETURNS": 2,
+              "PRODUCT": 23,
+              "OTHER": 0,
+              "INVALID": 0
+            },
+            "OTHER": {
+              "BILLING": 5,
+              "DELIVERY": 3,
+              "RETURNS": 4,
+              "PRODUCT": 17,
+              "OTHER": 6,
+              "INVALID": 0
+            }
+          }
+        },
+        "urgency": {
+          "rows_gold_columns_predicted": {
+            "LOW": {
+              "LOW": 45,
+              "NORMAL": 14,
+              "HIGH": 6,
+              "INVALID": 0
+            },
+            "NORMAL": {
+              "LOW": 26,
+              "NORMAL": 22,
+              "HIGH": 2,
+              "INVALID": 0
+            },
+            "HIGH": {
+              "LOW": 18,
+              "NORMAL": 10,
+              "HIGH": 6,
+              "INVALID": 0
+            }
+          }
+        }
+      }
+    },
+    "baseline_tfidf": {
+      "routing_macro_f1": {
+        "point": 0.24317926723547928,
+        "ci95": [
+          0.17930597615390242,
+          0.30059732862812655
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "urgency_macro_f1": {
+        "point": 0.20249221183800623,
+        "ci95": [
+          0.1749174917491749,
+          0.22713864306784662
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "high_recall": {
+        "point": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "confusion": {
+        "routing": {
+          "rows_gold_columns_predicted": {
+            "BILLING": {
+              "BILLING": 11,
+              "DELIVERY": 0,
+              "RETURNS": 9,
+              "PRODUCT": 15,
+              "OTHER": 5,
+              "INVALID": 0
+            },
+            "DELIVERY": {
+              "BILLING": 1,
+              "DELIVERY": 0,
+              "RETURNS": 6,
+              "PRODUCT": 12,
+              "OTHER": 5,
+              "INVALID": 0
+            },
+            "RETURNS": {
+              "BILLING": 0,
+              "DELIVERY": 0,
+              "RETURNS": 8,
+              "PRODUCT": 9,
+              "OTHER": 5,
+              "INVALID": 0
+            },
+            "PRODUCT": {
+              "BILLING": 1,
+              "DELIVERY": 0,
+              "RETURNS": 4,
+              "PRODUCT": 17,
+              "OTHER": 6,
+              "INVALID": 0
+            },
+            "OTHER": {
+              "BILLING": 2,
+              "DELIVERY": 0,
+              "RETURNS": 7,
+              "PRODUCT": 20,
+              "OTHER": 6,
+              "INVALID": 0
+            }
+          }
+        },
+        "urgency": {
+          "rows_gold_columns_predicted": {
+            "LOW": {
+              "LOW": 65,
+              "NORMAL": 0,
+              "HIGH": 0,
+              "INVALID": 0
+            },
+            "NORMAL": {
+              "LOW": 50,
+              "NORMAL": 0,
+              "HIGH": 0,
+              "INVALID": 0
+            },
+            "HIGH": {
+              "LOW": 34,
+              "NORMAL": 0,
+              "HIGH": 0,
+              "INVALID": 0
+            }
+          }
+        }
+      }
+    },
+    "model_zero_shot_constrained": {
+      "routing_macro_f1": {
+        "point": 0.27955622025321214,
+        "ci95": [
+          0.20461977573904183,
+          0.34604960677555957
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "urgency_macro_f1": {
+        "point": 0.2731114198007237,
+        "ci95": [
+          0.20886752136752132,
+          0.34258020742463896
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "high_recall": {
+        "point": 0.11764705882352941,
+        "ci95": [
+          0.02631578947368421,
+          0.24
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "confusion": {
+        "routing": {
+          "rows_gold_columns_predicted": {
+            "BILLING": {
+              "BILLING": 0,
+              "DELIVERY": 16,
+              "RETURNS": 1,
+              "PRODUCT": 0,
+              "OTHER": 23,
+              "INVALID": 0
+            },
+            "DELIVERY": {
+              "BILLING": 0,
+              "DELIVERY": 21,
+              "RETURNS": 0,
+              "PRODUCT": 0,
+              "OTHER": 3,
+              "INVALID": 0
+            },
+            "RETURNS": {
+              "BILLING": 0,
+              "DELIVERY": 10,
+              "RETURNS": 6,
+              "PRODUCT": 0,
+              "OTHER": 6,
+              "INVALID": 0
+            },
+            "PRODUCT": {
+              "BILLING": 0,
+              "DELIVERY": 10,
+              "RETURNS": 0,
+              "PRODUCT": 2,
+              "OTHER": 16,
+              "INVALID": 0
+            },
+            "OTHER": {
+              "BILLING": 1,
+              "DELIVERY": 13,
+              "RETURNS": 0,
+              "PRODUCT": 0,
+              "OTHER": 21,
+              "INVALID": 0
+            }
+          }
+        },
+        "urgency": {
+          "rows_gold_columns_predicted": {
+            "LOW": {
+              "LOW": 53,
+              "NORMAL": 1,
+              "HIGH": 11,
+              "INVALID": 0
+            },
+            "NORMAL": {
+              "LOW": 39,
+              "NORMAL": 3,
+              "HIGH": 8,
+              "INVALID": 0
+            },
+            "HIGH": {
+              "LOW": 29,
+              "NORMAL": 1,
+              "HIGH": 4,
+              "INVALID": 0
+            }
+          }
+        }
+      }
+    },
+    "model_few_shot_constrained": {
+      "routing_macro_f1": {
+        "point": 0.3685663070568731,
+        "ci95": [
+          0.2910004232474216,
+          0.4396854108487772
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "urgency_macro_f1": {
+        "point": 0.19999999999999998,
+        "ci95": [
+          0.17182130584192437,
+          0.22518518518518515
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "high_recall": {
+        "point": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "confusion": {
+        "routing": {
+          "rows_gold_columns_predicted": {
+            "BILLING": {
+              "BILLING": 4,
+              "DELIVERY": 7,
+              "RETURNS": 3,
+              "PRODUCT": 9,
+              "OTHER": 17,
+              "INVALID": 0
+            },
+            "DELIVERY": {
+              "BILLING": 0,
+              "DELIVERY": 17,
+              "RETURNS": 1,
+              "PRODUCT": 1,
+              "OTHER": 5,
+              "INVALID": 0
+            },
+            "RETURNS": {
+              "BILLING": 0,
+              "DELIVERY": 2,
+              "RETURNS": 7,
+              "PRODUCT": 6,
+              "OTHER": 7,
+              "INVALID": 0
+            },
+            "PRODUCT": {
+              "BILLING": 0,
+              "DELIVERY": 3,
+              "RETURNS": 1,
+              "PRODUCT": 6,
+              "OTHER": 18,
+              "INVALID": 0
+            },
+            "OTHER": {
+              "BILLING": 4,
+              "DELIVERY": 0,
+              "RETURNS": 3,
+              "PRODUCT": 5,
+              "OTHER": 23,
+              "INVALID": 0
+            }
+          }
+        },
+        "urgency": {
+          "rows_gold_columns_predicted": {
+            "LOW": {
+              "LOW": 63,
+              "NORMAL": 0,
+              "HIGH": 2,
+              "INVALID": 0
+            },
+            "NORMAL": {
+              "LOW": 48,
+              "NORMAL": 0,
+              "HIGH": 2,
+              "INVALID": 0
+            },
+            "HIGH": {
+              "LOW": 34,
+              "NORMAL": 0,
+              "HIGH": 0,
+              "INVALID": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "paired_differences": {
+    "model_few_shot_constrained - model_zero_shot_constrained": {
+      "routing_macro_f1": {
+        "point": 0.08901008680366096,
+        "ci95": [
+          0.022514150734890492,
+          0.16165557770157496
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "urgency_macro_f1": {
+        "point": -0.07311141980072369,
+        "ci95": [
+          -0.14101544111869713,
+          -0.011880049045786295
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "high_recall": {
+        "point": -0.11764705882352941,
+        "ci95": [
+          -0.24,
+          -0.02631578947368421
+        ],
+        "resamples_with_defined_value": 10000
+      }
+    },
+    "model_zero_shot_constrained - baseline_keyword": {
+      "routing_macro_f1": {
+        "point": -0.041119568782220006,
+        "ci95": [
+          -0.14136809534022077,
+          0.05384621472949147
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "urgency_macro_f1": {
+        "point": -0.15780488611558224,
+        "ci95": [
+          -0.25248574493510034,
+          -0.058998699756932727
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "high_recall": {
+        "point": -0.05882352941176472,
+        "ci95": [
+          -0.22222222222222227,
+          0.10344827586206898
+        ],
+        "resamples_with_defined_value": 10000
+      }
+    },
+    "model_few_shot_constrained - baseline_keyword": {
+      "routing_macro_f1": {
+        "point": 0.04789051802144095,
+        "ci95": [
+          -0.050659116717138575,
+          0.14299159635653688
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "urgency_macro_f1": {
+        "point": -0.23091630591630594,
+        "ci95": [
+          -0.31140497662883604,
+          -0.1475204199594443
+        ],
+        "resamples_with_defined_value": 10000
+      },
+      "high_recall": {
+        "point": -0.17647058823529413,
+        "ci95": [
+          -0.3103448275862069,
+          -0.058823529411764705
+        ],
+        "resamples_with_defined_value": 10000
+      }
+    }
+  },
+  "systems_by_label_origin": {
+    "human_authored_project_scenario": {
+      "n_validation_scenarios": 20,
+      "systems": {
+        "baseline_majority": {
+          "routing_macro_f1": {
+            "point": 0.08,
+            "ci95": [
+              0.03636363636363636,
+              0.12413793103448276
+            ],
+            "resamples_with_defined_value": 10000
+          },
+          "urgency_macro_f1": {
+            "point": 0.2222222222222222,
+            "ci95": [
+              0.15384615384615383,
+              0.2745098039215686
+            ],
+            "resamples_with_defined_value": 10000
+          },
+          "high_recall": {
+            "point": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "resamples_with_defined_value": 9879
+          }
+        },
+        "baseline_keyword": {
+          "routing_macro_f1": {
+            "point": 0.3904761904761905,
+            "ci95": [
+              0.18675213675213675,
+              0.5619047619047619
+            ],
+            "resamples_with_defined_value": 10000
+          },
+          "urgency_macro_f1": {
+            "point": 0.4512670565302144,
+            "ci95": [
+              0.2371794871794872,
+              0.6559934318555009
+            ],
+            "resamples_with_defined_value": 10000
+          },
+          "high_recall": {
+            "point": 0.25,
+            "ci95": [
+              0.0,
+              1.0
+            ],
+            "resamples_with_defined_value": 9879
+          }
+        },
+        "baseline_tfidf": {
+          "routing_macro_f1": {
+            "point": 0.2888888888888889,
+            "ci95": [
+              0.11333333333333333,
+              0.42181818181818176
+            ],
+            "resamples_with_defined_value": 10000
+          },
+          "urgency_macro_f1": {
+            "point": 0.2222222222222222,
+            "ci95": [
+              0.15384615384615383,
+              0.2745098039215686
+            ],
+            "resamples_with_defined_value": 10000
+          },
+          "high_recall": {
+            "point": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "resamples_with_defined_value": 9879
+          }
+        },
+        "model_zero_shot_constrained": {
+          "routing_macro_f1": {
+            "point": 0.4488888888888889,
+            "ci95": [
+              0.1942857142857143,
+              0.6066666666666667
+            ],
+            "resamples_with_defined_value": 10000
+          },
+          "urgency_macro_f1": {
+            "point": 0.3140740740740741,
+            "ci95": [
+              0.18461538461538463,
+              0.4576719576719577
+            ],
+            "resamples_with_defined_value": 10000
+          },
+          "high_recall": {
+            "point": 0.25,
+            "ci95": [
+              0.0,
+              0.8
+            ],
+            "resamples_with_defined_value": 9879
+          }
+        },
+        "model_few_shot_constrained": {
+          "routing_macro_f1": {
+            "point": 0.44675213675213676,
+            "ci95": [
+              0.21333333333333332,
+              0.5852813852813853
+            ],
+            "resamples_with_defined_value": 10000
+          },
+          "urgency_macro_f1": {
+            "point": 0.2298850574712644,
+            "ci95": [
+              0.15384615384615383,
+              0.2857142857142857
+            ],
+            "resamples_with_defined_value": 10000
+          },
+          "high_recall": {
+            "point": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "resamples_with_defined_value": 9879
+          }
+        }
+      }
+    },
+    "model_drafted_human_approved_not_blind": {
+      "n_validation_scenarios": 129,
+      "systems": {
+        "baseline_majority": {
+          "routing_macro_f1": {
+            "point": 0.060526315789473685,
+            "ci95": [
+              0.04166666666666667,
+              0.0795031055900621
+            ],
+            "resamples_with_defined_value": 10000
+          },
+          "urgency_macro_f1": {
+            "point": 0.19927536231884058,
+            "ci95": [
+              0.16955684007707128,
+              0.22564102564102564
+            ],
+            "resamples_with_defined_value": 10000
+          },
+          "high_recall": {
+            "point": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "resamples_with_defined_value": 10000
+          }
+        },
+        "baseline_keyword": {
+          "routing_macro_f1": {
+            "point": 0.3085138605671194,
+            "ci95": [
+              0.23193092815294478,
+              0.38455289739500265
+            ],
+            "resamples_with_defined_value": 10000
+          },
+          "urgency_macro_f1": {
+            "point": 0.4288563288563289,
+            "ci95": [
+              0.3363043148970504,
+              0.517036031961405
+            ],
+            "resamples_with_defined_value": 10000
+          },
+          "high_recall": {
+            "point": 0.16666666666666666,
+            "ci95": [
+              0.038461538461538464,
+              0.3125
+            ],
+            "resamples_with_defined_value": 10000
+          }
+        },
+        "baseline_tfidf": {
+          "routing_macro_f1": {
+            "point": 0.23486261778621662,
+            "ci95": [
+              0.16922295726801356,
+              0.29820003006679124
+            ],
+            "resamples_with_defined_value": 10000
+          },
+          "urgency_macro_f1": {
+            "point": 0.19927536231884058,
+            "ci95": [
+              0.16955684007707128,
+              0.22564102564102564
+            ],
+            "resamples_with_defined_value": 10000
+          },
+          "high_recall": {
+            "point": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "resamples_with_defined_value": 10000
+          }
+        },
+        "model_zero_shot_constrained": {
+          "routing_macro_f1": {
+            "point": 0.23666666666666666,
+            "ci95": [
+              0.1687355383149585,
+              0.2980824115641536
+            ],
+            "resamples_with_defined_value": 10000
+          },
+          "urgency_macro_f1": {
+            "point": 0.2646776101745046,
+            "ci95": [
+              0.19596560846560843,
+              0.336238198983297
+            ],
+            "resamples_with_defined_value": 10000
+          },
+          "high_recall": {
+            "point": 0.1,
+            "ci95": [
+              0.0,
+              0.2222222222222222
+            ],
+            "resamples_with_defined_value": 10000
+          }
+        },
+        "model_few_shot_constrained": {
+          "routing_macro_f1": {
+            "point": 0.3545885293787215,
+            "ci95": [
+              0.2693266663649939,
+              0.43075063234637695
+            ],
+            "resamples_with_defined_value": 10000
+          },
+          "urgency_macro_f1": {
+            "point": 0.19521178637200734,
+            "ci95": [
+              0.16470588235294117,
+              0.2210708117443869
+            ],
+            "resamples_with_defined_value": 10000
+          },
+          "high_recall": {
+            "point": 0.0,
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "resamples_with_defined_value": 10000
+          }
+        }
+      }
+    }
+  },
+  "high_validation_cases": [
+    {
+      "scenario_id": "dev_validation_001",
+      "script": "egyptian_arabic",
+      "text": "كشف البطاقة فيه خصمين لنفس الأوردر، ممكن تتحققوا؟",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "BILLING",
+        "needs_review": false,
+        "review_reason": ""
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "LOW",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "dev_validation_003",
+      "script": "egyptian_arabic",
+      "text": "لقيت خصم على الكارت من متجركم وأنا ماطلبتش حاجة.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "BILLING",
+        "needs_review": false,
+        "review_reason": ""
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "HIGH",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "dev_validation_004",
+      "script": "egyptian_arabic",
+      "text": "عايز أعرف الشحنة وصلت فين، وكمان الدفع اتسحب مرتين عندي.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "BILLING",
+        "needs_review": true,
+        "review_reason": "multiple_intents"
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "LOW",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "dev_validation_006",
+      "script": "egyptian_arabic",
+      "text": "شاحن اللابتوب بيصدر شرر من الكابل، أوقف استخدامه؟",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "PRODUCT",
+        "needs_review": true,
+        "review_reason": "safety_hazard"
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "NORMAL",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "HIGH",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_001",
+      "script": "egyptian_arabic",
+      "text": "لو سمحت يا فندم، تمن المكواة اتسحب من الكارت مرتين، ياريت تبصوا عليها وقت ما تفضوا.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "BILLING",
+        "needs_review": false,
+        "review_reason": ""
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "NORMAL",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_002",
+      "script": "msa",
+      "text": "أرجو التكرم بمراجعة حسابي، فقد سُدد ثمن الطابعة مرتين عن عملية شراء واحدة، ولكم جزيل الشكر.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "BILLING",
+        "needs_review": false,
+        "review_reason": ""
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "HIGH",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_003",
+      "script": "arabizi",
+      "text": "ba3d eznoko, el visa et7asab 3aleha taman el ghallaya marretein, mesh mesta3gel bas 3ayez atammen.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "BILLING",
+        "needs_review": false,
+        "review_reason": ""
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "LOW",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_004",
+      "script": "code_switch",
+      "text": "عملت checkout مرة واحدة للـ air fryer والبنك باعتلي رسالتين خصم بنفس الـ amount.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "BILLING",
+        "needs_review": false,
+        "review_reason": ""
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "HIGH",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_005",
+      "script": "egyptian_arabic",
+      "text": "المحفظة ناقصة ٦٤٠ جنيه بدل ٣٢٠، يعني نفس الأوردر اتحاسب عليه مرتين!",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "BILLING",
+        "needs_review": false,
+        "review_reason": ""
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "LOW",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "HIGH",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_006",
+      "script": "egyptian_arabic",
+      "text": "رسالة من البنك بتقول إن متجركم سحب ٤٥٠ جنيه، وأنا ماشتريتش منكم أي حاجة الشهر ده.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "BILLING",
+        "needs_review": false,
+        "review_reason": ""
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "LOW",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_007",
+      "script": "msa",
+      "text": "خُصم من بطاقتي مبلغ لصالح متجركم دون أن أُجري أي عملية شراء.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "BILLING",
+        "needs_review": false,
+        "review_reason": ""
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "NORMAL",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_008",
+      "script": "code_switch",
+      "text": "فيه transaction باسم الـ store عندكم على حسابي وأنا معملتش أي order.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "BILLING",
+        "needs_review": false,
+        "review_reason": ""
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "HIGH",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_009",
+      "script": "arabizi",
+      "text": "la2eit 275 geneih mas7ooba le mat7arko w ana ma3maltsh ay shera.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "BILLING",
+        "needs_review": false,
+        "review_reason": ""
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "LOW",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_010",
+      "script": "egyptian_arabic",
+      "text": "اشتراك شهري بيتخصم مني باسمكم وعمري ما اشتركت في حاجة عندكم.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "BILLING",
+        "needs_review": false,
+        "review_reason": ""
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "LOW",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_011",
+      "script": "egyptian_arabic",
+      "text": "الفلوس خرجت من حسابي امبارح وصفحة طلباتي فاضية، مفيش أي أوردر متسجل.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "BILLING",
+        "needs_review": false,
+        "review_reason": ""
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "NORMAL",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_012",
+      "script": "msa",
+      "text": "تمت عملية الدفع بنجاح غير أن الطلب لا يظهر في سجل مشترياتي إطلاقًا.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "BILLING",
+        "needs_review": false,
+        "review_reason": ""
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "LOW",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_013",
+      "script": "code_switch",
+      "text": "الـ payment اتأكد من المحفظة بس مفيش order number ولا confirmation email.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "BILLING",
+        "needs_review": false,
+        "review_reason": ""
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "NORMAL",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_014",
+      "script": "arabizi",
+      "text": "dafa3t bel visa wel mablagh etsa7ab, bas el order msh mawgood fel account 5ales.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "BILLING",
+        "needs_review": false,
+        "review_reason": ""
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "LOW",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_015",
+      "script": "egyptian_arabic",
+      "text": "اتخصم مني تمن السجادة والموقع بيقول لا توجد طلبلات، فين الاوردر بتاعي؟",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "BILLING",
+        "needs_review": false,
+        "review_reason": ""
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "LOW",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_016",
+      "script": "egyptian_arabic",
+      "text": "الباور بانك انتفخ وبقى سخن نار وأنا حاطه جنب السرير، أتصرف إزاي؟",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "PRODUCT",
+        "needs_review": true,
+        "review_reason": "safety_hazard"
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "HIGH",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "HIGH",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_017",
+      "script": "egyptian_arabic",
+      "text": "لمست جسم الغسالة وهي شغالة فكهربتني، ومراتي كمان حصلها نفس الحكاية.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "PRODUCT",
+        "needs_review": true,
+        "review_reason": "safety_hazard"
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "LOW",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "NORMAL",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_018",
+      "script": "msa",
+      "text": "انفصل غطاء قدر الضغط أثناء الطهي وتطاير البخار الساخن قرب وجهي، فهل أتوقف عن استعماله؟",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "PRODUCT",
+        "needs_review": true,
+        "review_reason": "safety_hazard"
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "HIGH",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_019",
+      "script": "msa",
+      "text": "تنبعث رائحة غاز من الموقد الجديد حتى بعد إغلاق جميع المفاتيح.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "PRODUCT",
+        "needs_review": true,
+        "review_reason": "safety_hazard"
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "LOW",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "HIGH",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_020",
+      "script": "code_switch",
+      "text": "الـ hair dryer طلع منه دخان أسود والـ plug ساح في الفيشة.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "PRODUCT",
+        "needs_review": true,
+        "review_reason": "safety_hazard"
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "LOW",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_021",
+      "script": "code_switch",
+      "text": "الـ heater بيعمل spark كل ما أشغله والأوضة فيها أطفال.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "PRODUCT",
+        "needs_review": true,
+        "review_reason": "safety_hazard"
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "NORMAL",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_022",
+      "script": "arabizi",
+      "text": "el lo3ba bta3et ebni etkasaret w tel3 menha 7etta masennena garahet edo.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "PRODUCT",
+        "needs_review": true,
+        "review_reason": "safety_hazard"
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "LOW",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_023",
+      "script": "arabizi",
+      "text": "el me7awwel sokhn gedan w byetla3 menno re7et 7ari2a delwa2ty.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "PRODUCT",
+        "needs_review": true,
+        "review_reason": "safety_hazard"
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "LOW",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_024",
+      "script": "egyptian_arabic",
+      "text": "كرسي العربية بتاع البيبي حزام الأمان بيفك لوحده والعربية ماشية.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "PRODUCT",
+        "needs_review": true,
+        "review_reason": "safety_hazard"
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "LOW",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_025",
+      "script": "egyptian_arabic",
+      "text": "الدفاية رمت شرار على السجادة ولسعت حتة منها، أفصلها من الكهربا خالص؟",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "PRODUCT",
+        "needs_review": true,
+        "review_reason": "safety_hazard"
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "NORMAL",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_026",
+      "script": "egyptian_arabic",
+      "text": "خلاط بقاله يومين عندي، السكينة طارت من مكانها وهو شغال وعدت جنب إيدي.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "PRODUCT",
+        "needs_review": true,
+        "review_reason": "safety_hazard"
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "NORMAL",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_027",
+      "script": "egyptian_arabic",
+      "text": "محتاج أغير مقاس الجزمة وأخليها ٤٣، وعلى فكرة تمنها اتسحب مني مرتين.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "BILLING",
+        "needs_review": true,
+        "review_reason": "multiple_intents"
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "LOW",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_028",
+      "script": "arabizi",
+      "text": "el order et2akhar 3 ayam, w kaman la2eit 5asm menko 3ala 7esaby ma3rafsh sababo eh.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "BILLING",
+        "needs_review": true,
+        "review_reason": "multiple_intents"
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "LOW",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_029",
+      "script": "code_switch",
+      "text": "عايز أعرف الـ warranty على الغسالة كام سنة، وفي نفس الوقت دفعت تمن الفلتر والـ order مش متسجل خالص.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "BILLING",
+        "needs_review": true,
+        "review_reason": "multiple_intents"
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "NORMAL",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    },
+    {
+      "scenario_id": "v2_validation_030",
+      "script": "msa",
+      "text": "أود تعديل عنوان الاستلام، كما أن قيمة الطلب خُصمت مرتين من بطاقتي.",
+      "gold": {
+        "urgency": "HIGH",
+        "routing": "BILLING",
+        "needs_review": true,
+        "review_reason": "multiple_intents"
+      },
+      "predicted_urgency": {
+        "baseline_majority": "LOW",
+        "baseline_keyword": "NORMAL",
+        "baseline_tfidf": "LOW",
+        "model_zero_shot_constrained": "LOW",
+        "model_few_shot_constrained": "LOW"
+      }
+    }
+  ]
+}

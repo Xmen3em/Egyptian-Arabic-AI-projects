@@ -129,6 +129,10 @@ train-only keyword baseline is needed before that comparison means anything.
 
 **Fixed:** the keyword baseline now learns its keywords from train text only (`KeywordBaseline`, tests in `tests/test_baselines.py`). Re-run: routing 0.391, urgency 0.456, HIGH recall 1/4, review recall 0/4. Majority, TF-IDF and model rows are unchanged. `quality-audit-v1.json` keeps the old numbers; `quality-audit-v2.json` has the new ones. With train-only keywords, the keyword baseline is below both prompt candidates on routing (0.391 vs 0.449 / 0.447) and above both on urgency (0.456 vs 0.330 / 0.244); every interval still overlaps.
 
+**Update 2026-12-25:** the same systems on the 149 validation tickets of dataset 2.0.0 are in
+[baseline results](baseline-results.md). The two prompts now differ: few-shot is better on routing and worse on
+urgency, and neither is adequate. The paragraph below describes the 20-ticket set only.
+
 With n=20 every interval is wide. The two prompt candidates are indistinguishable on routing
 (0.449 vs 0.447), and HIGH recall rests on 4 tickets: one hit moves it by 0.25.
 
