@@ -1,6 +1,7 @@
 """Prompt version 2: new urgency rules beside an unchanged version 1, and a pre-set rule for the default."""
 
 from hashlib import sha256
+import json
 from pathlib import Path
 
 import pytest
@@ -90,3 +91,21 @@ def difference(point, low, high):
 ])
 def test_version_1_stays_default_unless_the_whole_interval_is_above_zero(zero_shot, few_shot, expected):
     assert decide_default({"v2_zero_shot": zero_shot, "v2_few_shot": few_shot}) == expected
+
+
+def test_published_comparison_recounts_from_the_raw_answers_and_keeps_version_1():
+    report = json.loads((ROOT / "artifacts/public/urgency-prompt-comparison-v1.json").read_text(encoding="utf-8"))
+    gold = {record.scenario_id: record.urgency.value for record in eligible_records(records(), Split.VALIDATION)}
+    for version, name in (("v1", "prompt-validation-v3.jsonl"), ("v2", "prompt-validation-v4.jsonl")):
+        rows = [json.loads(line) for line in (ROOT / "artifacts/public" / name).read_text(encoding="utf-8").splitlines()]
+        for candidate in ("zero_shot", "few_shot"):
+            answers = {row["scenario_id"]: json.loads(row["raw_text"])["urgency"]
+                       for row in rows if row["candidate"] == candidate and row["task"] == "urgency"}
+            published = report["systems"][f"{version}_{candidate}"]
+            assert answers.keys() == gold.keys()
+            assert published["accuracy"] == sum(answers[key] == gold[key] for key in gold) / 149
+            assert published["high_recall_counts"]["numerator"] == sum(
+                answers[key] == gold[key] == "HIGH" for key in gold)
+    deciding = {name: report["differences"][f"{name} - v1_zero_shot"]["urgency_macro_f1"]
+                for name in ("v2_zero_shot", "v2_few_shot")}
+    assert report["decision"]["default"] == decide_default(deciding) == "v1_zero_shot"

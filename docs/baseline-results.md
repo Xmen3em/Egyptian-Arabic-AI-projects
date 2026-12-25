@@ -138,3 +138,50 @@ the raw file was measured under that load and is not a benchmark.
 .venv\Scripts\python -m evaluation.run_prompt_baselines --data data/development-v2.json --manifest artifacts/public/development-manifest-v2.json --splits configs/development-splits-v2.json --config configs/prompts-v1.yaml --constrained --workers 4 --output artifacts/public/prompt-validation-v3.json --predictions artifacts/public/prompt-validation-v3.jsonl
 .venv\Scripts\python -m evaluation.quality_audit --data data/development-v2.json --model-predictions artifacts/public/prompt-validation-v3.jsonl --output artifacts/public/quality-audit-v3.json
 ```
+
+## Urgency prompt version 2: no improvement — 2026-12-26
+
+Version 2 rewrites the urgency rules as an ordered checklist (HIGH, then NORMAL, then LOW), worded from
+[the support policy](support-policy.md). Its few-shot variant uses four reviewed train tickets, two of them HIGH
+(`dev_train_001`, `002`, `006`, `007`), picked by a fixed rule. The prompt, the demonstrations and the decision rule were
+committed as `3855862` **before** any version 2 answer was generated. Same 149 validation tickets, model and constrained
+greedy decoding as above. Routing was not changed or rerun.
+
+| System | Urgency accuracy | Urgency macro-F1 | HIGH recall | NORMAL recall | LOW answers |
+|---|---:|---:|---:|---:|---:|
+| Version 1 zero-shot (default) | 60 / 149 | 0.273 [0.209, 0.343] | 4 / 34 | 3 / 50 | 121 / 149 |
+| Version 1 few-shot | 63 / 149 | 0.200 [0.172, 0.225] | 0 / 34 | 0 / 50 | 145 / 149 |
+| Version 2 zero-shot | 58 / 149 | 0.214 [0.169, 0.263] | 2 / 34 | 0 / 50 | 137 / 149 |
+| Version 2 few-shot | 62 / 149 | 0.212 [0.173, 0.257] | 1 / 34 | 0 / 50 | 143 / 149 |
+| Keyword baseline (train-only) | 73 / 149 | 0.431 [0.347, 0.511] | 6 / 34 | 22 / 50 | 89 / 149 |
+
+Paired differences on the same resampled tickets (95% interval, 10,000 scenario-level resamples, seed 2026):
+
+| Difference | Urgency macro-F1 | HIGH recall |
+|---|---:|---:|
+| **Deciding:** version 2 zero-shot − version 1 zero-shot | −0.059 [−0.126, 0.003] | −0.059 [−0.179, 0.051] |
+| **Deciding:** version 2 few-shot − version 1 zero-shot | −0.061 [−0.124, −0.003] | −0.088 [−0.194, 0.000] |
+| Version 2 few-shot − version 1 few-shot | 0.012 [−0.011, 0.050] | 0.029 [0.000, 0.097] |
+| Version 2 zero-shot − keyword | −0.217 [−0.308, −0.122] | −0.118 [−0.277, 0.034] |
+| Version 2 few-shot − keyword | −0.219 [−0.307, −0.127] | −0.147 [−0.294, 0.000] |
+
+**Decision: version 1 zero-shot stays the default.** The rule was to change it only if the whole 95% interval of the
+urgency macro-F1 difference was above zero. Neither variant meets it: both point estimates are below zero, and the
+few-shot interval is entirely below zero, though only just.
+
+**What this shows:** clearer rules and HIGH examples did not stop the model from answering LOW. Neither version 2 variant
+ever answers NORMAL. No prompt tried so far beats the keyword baseline on urgency. This is evidence about these two
+prompts on this model, not proof that no prompt can work.
+
+**Limits:** the same model family wrote this prompt and drafted 129 of the 149 tickets, so the two are not independent;
+one reviewer; those 129 labels are not blind; one CPU run; intervals are not corrected for two candidates. The few-shot
+variant changes the rules and the demonstrations together, so their effects cannot be separated.
+
+**Artifacts:** [comparison and decision](../artifacts/public/urgency-prompt-comparison-v1.json),
+[version 2 report](../artifacts/public/prompt-validation-v4.json), [298 raw answers](../artifacts/public/prompt-validation-v4.jsonl)
+(all valid, 0 errors), [version 1 answers](../artifacts/public/prompt-validation-v3.jsonl).
+
+```powershell
+.venv\Scripts\python -m evaluation.run_prompt_baselines --data data/development-v2.json --manifest artifacts/public/development-manifest-v2.json --splits configs/development-splits-v2.json --config configs/prompts-v2.yaml --tasks urgency --constrained --workers 4 --output artifacts/public/prompt-validation-v4.json --predictions artifacts/public/prompt-validation-v4.jsonl
+.venv\Scripts\python -m evaluation.compare_prompts --data data/development-v2.json --v1-predictions artifacts/public/prompt-validation-v3.jsonl --v2-predictions artifacts/public/prompt-validation-v4.jsonl --output artifacts/public/urgency-prompt-comparison-v1.json
+```

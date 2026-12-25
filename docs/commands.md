@@ -77,6 +77,8 @@ Add a fully reviewed split to a new dataset version. All three output files must
 .venv\Scripts\python -m evaluation.promote_candidates --base data/development-v1.draft.json --candidates data/development-v2.candidates.json --split validation --dataset-version 2.0.0 --output data/development-v2.json --splits-output configs/development-splits-v2.json --manifest artifacts/public/development-manifest-v2.json
 ```
 
+Commands that load a gold dataset refuse a file with test tickets. `run_baselines`, `run_prompt_baselines` and `validate_dataset` accept `--final-test` to unlock it, only for the one final evaluation. Never use it while tuning.
+
 Validate dataset 2.0.0:
 
 ```powershell
