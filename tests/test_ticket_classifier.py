@@ -14,6 +14,7 @@ from egy_ticket_serving.evaluation.classifier import (
 )
 from egy_ticket_serving.evaluation.metrics import Prediction, quality_metrics
 from evaluation import run_classifier
+from evaluation.classifier_gap import closest_similarity
 from evaluation.run_classifier import billing_recall, meets_success_rule
 
 
@@ -132,3 +133,30 @@ def test_the_rule_and_grid_written_in_the_evidence_file_match_the_config():
         ranges = ", ".join(f"{low}–{high}" for low, high in shape.ngram_ranges)
         assert f"`{shape.analyzer}` n-grams {ranges}; C {', '.join(f'{value:g}' for value in shape.C)}" in evidence
     assert f"{settings.folds} folds, repeated with seeds {', '.join(map(str, settings.fold_seeds))}" in evidence
+
+
+def test_closest_ticket_similarity_ignores_the_ticket_itself():
+    records = tickets()[:4]
+    same = records[1].model_copy(update={"scenario_id": "scenario_copy", "text": records[0].text})
+    assert closest_similarity([records[0]], [records[0]]) == [0.0]
+    assert closest_similarity([records[0]], [records[0], same]) == [1.0]
+
+
+def test_published_scores_recount_from_the_saved_predictions_and_follow_the_rule():
+    public = ROOT / "artifacts" / "public"
+    report = json.loads((public / "classifier-comparison-v1.json").read_text(encoding="utf-8"))
+    selection = json.loads((public / "classifier-selection-v1.json").read_text(encoding="utf-8"))
+    rows = [json.loads(line) for line in (public / "classifier-validation-v1.jsonl").read_text(encoding="utf-8").splitlines()]
+    gold = {record.scenario_id: record for record in load_records(ROOT / "data" / "development-v3.json")
+            if record.split is Split.VALIDATION}
+    published = report["systems"]["classifier"]
+    for task in ("routing", "urgency"):
+        answers = {row["scenario_id"]: row["predicted_label"] for row in rows if row["task"] == task}
+        assert answers.keys() == gold.keys()
+        assert published["correct"][task] == sum(answers[key] == getattr(gold[key], task).value for key in gold)
+        watched = "BILLING" if task == "routing" else "HIGH"
+        expected = [answers[key] == watched for key in gold if getattr(gold[key], task).value == watched]
+        assert published["billing_recall" if task == "routing" else "high_recall"]["point"] == sum(expected) / len(expected)
+    assert report["success"] == meets_success_rule(report["differences"]["classifier - keyword_233"])
+    assert report["chosen_settings"] == selection["chosen_settings"]
+    assert (selection["n_train_tickets"], selection["n_train_scenarios"]) == (233, 233)
