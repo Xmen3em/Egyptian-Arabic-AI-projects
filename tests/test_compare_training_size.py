@@ -1,10 +1,12 @@
 """Does more labelled train data help the simple baselines, and do they beat the served prompt?"""
 
 import json
+from pathlib import Path
 
 import pytest
 
-from egy_ticket_serving.contracts.dataset import Script
+from egy_ticket_serving.contracts.dataset import Script, Split
+from egy_ticket_serving.datasets.manifest import load_records
 from egy_ticket_serving.evaluation.metrics import Prediction
 from evaluation.compare_training_size import SERVED_PROMPT, comparison_pairs, load_systems
 
@@ -59,3 +61,21 @@ def test_predictions_for_other_tickets_or_labels_are_refused(tmp_path):
     changed = {**GOLD, "scenario_1": {"routing": "OTHER", "urgency": "NORMAL"}}
     with pytest.raises(ValueError, match="same tickets and labels"):
         load_systems(**files(tmp_path), gold=changed)
+
+
+def test_published_comparison_recounts_from_the_saved_predictions():
+    root = Path(__file__).resolve().parents[1]
+    report = json.loads((root / "artifacts/public/training-size-comparison-v1.json").read_text(encoding="utf-8"))
+    gold = {record.scenario_id: record for record in load_records(root / "data/development-v3.json")
+            if record.split is Split.VALIDATION}
+    assert (report["n_train_scenarios"], report["n_validation_scenarios"], len(gold)) == (233, 149, 149)
+    for size, name in (("small", "baseline-validation-v3.jsonl"), ("large", "baseline-validation-v4.jsonl")):
+        rows = [json.loads(line) for line in (root / "artifacts/public" / name).read_text(encoding="utf-8").splitlines()]
+        for model in ("keyword", "tfidf"):
+            published = report["systems"][f"{model}_{size}"]
+            for task in ("routing", "urgency"):
+                answers = {item["scenario_id"]: item["predicted_label"]
+                           for item in rows if item["model"] == model and item["task"] == task}
+                assert published["correct"][task] == sum(answers[key] == getattr(gold[key], task).value for key in gold)
+            assert published["high_recall_counts"]["numerator"] == sum(
+                answers[key] == gold[key].urgency.value == "HIGH" for key in gold)
