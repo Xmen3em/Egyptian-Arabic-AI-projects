@@ -20,14 +20,11 @@ from egy_ticket_serving.contracts.dataset import ScenarioRecord, Split
 from egy_ticket_serving.contracts.manifest import DatasetManifest
 from egy_ticket_serving.datasets.manifest import eligible_records, load_records, validate_development
 from egy_ticket_serving.evaluation.metrics import Prediction, quality_metrics
-from egy_ticket_serving.prompts import build_prompt_messages
-from evaluation.smoke import (
-    ROUTING_SYSTEM,
-    URGENCY_SYSTEM,
-    parse_routing,
-    parse_urgency,
-    preflight_smoke,
-)
+from egy_ticket_serving.prompts import build_prompt_messages, system_for_task
+from evaluation.smoke import parse_routing, parse_urgency, preflight_smoke
+
+
+TASKS = ("routing", "urgency")
 
 
 class PromptCandidate(BaseModel):
@@ -38,7 +35,7 @@ class PromptCandidate(BaseModel):
 
 class PromptConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    version: Literal["1.0.0"]
+    version: Literal["1.0.0", "2.0.0"]
     model_id: str
     revision: str = Field(pattern=r"^[0-9a-f]{40}$")
     dtype: Literal["float32"]
@@ -78,10 +75,10 @@ def load_prompt_config(path: Path) -> PromptConfig:
 
 
 def validate_prompt_identity(config: PromptConfig) -> None:
-    for name, system in (("routing", ROUTING_SYSTEM), ("urgency", URGENCY_SYSTEM)):
-        expected = getattr(config, f"{name}_system_sha256")
-        if sha256(system.encode("utf-8")).hexdigest() != expected:
-            raise ValueError(f"{name}_system_sha256 does not match the frozen P0 system prompt")
+    for task in TASKS:
+        expected = getattr(config, f"{task}_system_sha256")
+        if sha256(system_for_task(task, config.version).encode("utf-8")).hexdigest() != expected:
+            raise ValueError(f"{task}_system_sha256 does not match the frozen {config.version} system prompt")
 
 
 def select_demonstrations(
@@ -141,7 +138,7 @@ def _generate(model, tokenizer, messages: list[dict[str, str]], config: PromptCo
 def evaluate_candidates(
     model, load_tokenizer: Callable[[], object], validation: Sequence[ScenarioRecord],
     demonstrations: Sequence[ScenarioRecord], config: PromptConfig,
-    *, constrained: bool, workers: int, write_row: Callable[[dict], None],
+    *, constrained: bool, workers: int, write_row: Callable[[dict], None], tasks: Sequence[str] = TASKS,
 ) -> dict:
     """Score both prompts on every ticket. Workers share one read-only model; rows keep validation order.
 
@@ -162,7 +159,7 @@ def evaluate_candidates(
         error = None
         new_tokens = None
         try:
-            messages = build_prompt_messages(record, task, demonstrations, candidate.demonstrations)
+            messages = build_prompt_messages(record, task, demonstrations, candidate.demonstrations, config.version)
             raw_text, new_tokens = _generate(model, local.tokenizer, messages, config, constrained, task)
             parsed = parse_routing(raw_text) if task == "routing" else parse_urgency(raw_text)
         except Exception as exc:
@@ -177,14 +174,14 @@ def evaluate_candidates(
     results = {}
     with ThreadPoolExecutor(workers, initializer=prepare_worker) as pool:
         for candidate in config.candidates:
-            jobs = [(candidate, record, task) for record in validation for task in ("routing", "urgency")]
+            jobs = [(candidate, record, task) for record in validation for task in tasks]
             predictions = []
             for prediction, row in pool.map(answer, jobs):
                 predictions.append(prediction)
                 write_row(row)
             results[candidate.name] = {
                 task: quality_metrics([prediction for prediction in predictions if prediction.task == task])
-                for task in ("routing", "urgency")
+                for task in tasks
             }
     return results
 
@@ -198,6 +195,9 @@ def main() -> None:
     parser.add_argument("--constrained", action="store_true")
     parser.add_argument("--manifest", type=Path, default=Path("artifacts/public/development-manifest-v1.json"))
     parser.add_argument("--splits", type=Path, default=Path("configs/development-splits-v1.json"))
+    parser.add_argument("--tasks", nargs="+", choices=TASKS, default=list(TASKS))
+    parser.add_argument("--final-test", action="store_true",
+                        help="Unlock test tickets. Only for the one final evaluation, never while tuning.")
     parser.add_argument("--workers", type=int, default=1, help="Tickets answered at once by one shared model.")
     args = parser.parse_args()
     config = load_prompt_config(args.config)
@@ -205,7 +205,7 @@ def main() -> None:
     root = Path("configs")
     manifest = preflight_smoke(config.model_dump(), root / "model-manifest.json")
     validate_prompt_identity(config)
-    records = load_records(args.data)
+    records = load_records(args.data, final_test=args.final_test)
     active_manifest = DatasetManifest.model_validate_json(args.manifest.read_text(encoding="utf-8"))
     errors = validate_development(records, active_manifest, args.data, args.splits, root / "sources-v1.yaml")
     if errors:
@@ -236,12 +236,13 @@ def main() -> None:
 
         results = evaluate_candidates(
             model, load_tokenizer, validation, demonstrations, config,
-            constrained=args.constrained, workers=args.workers, write_row=write_row,
+            constrained=args.constrained, workers=args.workers, write_row=write_row, tasks=args.tasks,
         )
     report = {
         "kind": "validation_not_frozen_test",
         "constrained_decoding": args.constrained,
         "workers": args.workers,
+        "prompt_version": config.version, "tasks": args.tasks,
         "reviewer_count": active_manifest.reviewer_count,
         "reviewed_train": len(train), "reviewed_validation": len(validation),
         "data_sha256": sha256(args.data.read_bytes()).hexdigest(),

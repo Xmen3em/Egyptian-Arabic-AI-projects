@@ -139,7 +139,7 @@ With n=20 every interval is wide. The two prompt candidates are indistinguishabl
 ## 5. Proposed changes and how to measure them (not implemented)
 
 1. **Fix the measurement first:** a train-only keyword baseline, plus a ≥100-per-task validation set (§3). Expected effect: honest baselines and CIs roughly half as wide.
-2. **Urgency rules in the prompt as a decision list**, checked in order (unrecognized/duplicate charge → HIGH; safety hazard → HIGH; failure → NORMAL; else LOW), plus a few-shot set that includes HIGH examples. Today's 4 demonstrations (`dev_train_001`–`004`) contain 2 HIGH, but few-shot still predicts LOW for all HIGH. Measure HIGH recall and urgency macro-F1 with paired bootstrap against zero-shot on the new validation set.
+2. **Urgency rules in the prompt as a decision list**, checked in order (unrecognized/duplicate charge → HIGH; safety hazard → HIGH; failure → NORMAL; else LOW), plus a few-shot set that includes HIGH examples. Today's 4 demonstrations (`dev_train_001`–`004`) contain 2 HIGH, but few-shot still predicts LOW for all HIGH. Measure HIGH recall and urgency macro-F1 with paired bootstrap against zero-shot on the new validation set. **Done 2026-12-26, no improvement:** see [baseline results](baseline-results.md).
 3. **Routing BILLING collapse in zero-shot:** add BILLING-specific cues (charge, deducted, card, receipt) to the route definitions. Measure BILLING recall and the BILLING→DELIVERY confusion count.
 4. **If the prompt plateaus,** compare against a small fine-tuned classifier head or LoRA trained on the expanded train split only. Only adjudicated gold counts; success is a paired-bootstrap CI excluding zero on the frozen validation set.
 

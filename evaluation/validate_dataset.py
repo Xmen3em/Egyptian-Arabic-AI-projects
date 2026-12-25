@@ -17,9 +17,11 @@ def main() -> None:
     parser.add_argument("--write-manifest", type=Path, help="Write a development manifest before validating it.")
     parser.add_argument("--splits", type=Path, default=Path("configs/development-splits-v1.json"))
     parser.add_argument("--sources", type=Path, default=Path("configs/sources-v1.yaml"))
+    parser.add_argument("--final-test", action="store_true",
+                        help="Unlock test tickets. Only for the one final evaluation, never while tuning.")
     parser.add_argument("--created-at", default="2026-11-30T00:00:00Z")
     args = parser.parse_args()
-    records = load_records(args.path)
+    records = load_records(args.path, final_test=args.final_test)
     errors = []
     if not args.incomplete and not args.manifest:
         errors.append("release manifest required for complete dataset validation; use --incomplete for a partial fixture")

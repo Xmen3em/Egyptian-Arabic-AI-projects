@@ -17,10 +17,10 @@ from egy_ticket_serving.evaluation.baselines import BaselineConfig, run_baseline
 
 def generate_baseline_evidence(
     data: Path, manifest_path: Path, config_path: Path, output_path: Path, predictions_path: Path,
-    splits_path: Path = Path("configs/development-splits-v1.json"),
+    splits_path: Path = Path("configs/development-splits-v1.json"), *, final_test: bool = False,
 ) -> dict:
     manifest = DatasetManifest.model_validate_json(manifest_path.read_text(encoding="utf-8"))
-    records = load_records(data)
+    records = load_records(data, final_test=final_test)
     errors = validate_development(
         records, manifest, data, splits_path, Path("configs/sources-v1.yaml"),
     )
@@ -59,9 +59,12 @@ def main() -> None:
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--predictions", required=True, type=Path)
+    parser.add_argument("--final-test", action="store_true",
+                        help="Unlock test tickets. Only for the one final evaluation, never while tuning.")
     args = parser.parse_args()
     payload = generate_baseline_evidence(
-        args.data, args.manifest, args.config, args.output, args.predictions, args.splits)
+        args.data, args.manifest, args.config, args.output, args.predictions, args.splits,
+        final_test=args.final_test)
     print(f"reviewed_train={payload['reviewed_train']} reviewed_validation={payload['reviewed_validation']} models={len(payload['models'])}")
     print(f"report written: {args.output}")
 

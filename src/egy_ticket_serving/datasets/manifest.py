@@ -23,16 +23,26 @@ from egy_ticket_serving.contracts.policy import ReviewReason, ReviewStatus, Rout
 EXPECTED_SCENARIOS = {
     "1.0.0": {Split.TRAIN: 20, Split.VALIDATION: 20},
     "2.0.0": {Split.TRAIN: 20, Split.VALIDATION: 149},
+    "3.0.0": {Split.TRAIN: 233, Split.VALIDATION: 149},
 }
 
 
 def load_records[Record: ScenarioRecord](
-    path: Path, record_type: type[Record] = ScenarioRecord
+    path: Path, record_type: type[Record] = ScenarioRecord, *, final_test: bool = False
 ) -> list[Record]:
+    """Load a dataset. Gold files that hold test tickets are refused unless final_test is set.
+
+    Candidate files are exempt: a human has to review test drafts, and no scoring code can read
+    that format as gold.
+    """
     rows = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(rows, list):
         raise ValueError("dataset source must be a JSON array")
-    return [record_type.model_validate(row) for row in rows]
+    records = [record_type.model_validate(row) for row in rows]
+    locked = sum(record.split is Split.TEST for record in records)
+    if locked and not final_test and record_type is ScenarioRecord:
+        raise ValueError(f"{path} holds {locked} test ticket(s); pass --final-test only for the one final evaluation")
+    return records
 
 
 def dump_records(records: Sequence[ScenarioRecord]) -> str:

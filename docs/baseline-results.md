@@ -138,3 +138,100 @@ the raw file was measured under that load and is not a benchmark.
 .venv\Scripts\python -m evaluation.run_prompt_baselines --data data/development-v2.json --manifest artifacts/public/development-manifest-v2.json --splits configs/development-splits-v2.json --config configs/prompts-v1.yaml --constrained --workers 4 --output artifacts/public/prompt-validation-v3.json --predictions artifacts/public/prompt-validation-v3.jsonl
 .venv\Scripts\python -m evaluation.quality_audit --data data/development-v2.json --model-predictions artifacts/public/prompt-validation-v3.jsonl --output artifacts/public/quality-audit-v3.json
 ```
+
+## Urgency prompt version 2: no improvement — 2026-12-26
+
+Version 2 rewrites the urgency rules as an ordered checklist (HIGH, then NORMAL, then LOW), worded from
+[the support policy](support-policy.md). Its few-shot variant uses four reviewed train tickets, two of them HIGH
+(`dev_train_001`, `002`, `006`, `007`), picked by a fixed rule. The prompt, the demonstrations and the decision rule were
+committed as `3855862` **before** any version 2 answer was generated. Same 149 validation tickets, model and constrained
+greedy decoding as above. Routing was not changed or rerun.
+
+| System | Urgency accuracy | Urgency macro-F1 | HIGH recall | NORMAL recall | LOW answers |
+|---|---:|---:|---:|---:|---:|
+| Version 1 zero-shot (default) | 60 / 149 | 0.273 [0.209, 0.343] | 4 / 34 | 3 / 50 | 121 / 149 |
+| Version 1 few-shot | 63 / 149 | 0.200 [0.172, 0.225] | 0 / 34 | 0 / 50 | 145 / 149 |
+| Version 2 zero-shot | 58 / 149 | 0.214 [0.169, 0.263] | 2 / 34 | 0 / 50 | 137 / 149 |
+| Version 2 few-shot | 62 / 149 | 0.212 [0.173, 0.257] | 1 / 34 | 0 / 50 | 143 / 149 |
+| Keyword baseline (train-only) | 73 / 149 | 0.431 [0.347, 0.511] | 6 / 34 | 22 / 50 | 89 / 149 |
+
+Paired differences on the same resampled tickets (95% interval, 10,000 scenario-level resamples, seed 2026):
+
+| Difference | Urgency macro-F1 | HIGH recall |
+|---|---:|---:|
+| **Deciding:** version 2 zero-shot − version 1 zero-shot | −0.059 [−0.126, 0.003] | −0.059 [−0.179, 0.051] |
+| **Deciding:** version 2 few-shot − version 1 zero-shot | −0.061 [−0.124, −0.003] | −0.088 [−0.194, 0.000] |
+| Version 2 few-shot − version 1 few-shot | 0.012 [−0.011, 0.050] | 0.029 [0.000, 0.097] |
+| Version 2 zero-shot − keyword | −0.217 [−0.308, −0.122] | −0.118 [−0.277, 0.034] |
+| Version 2 few-shot − keyword | −0.219 [−0.307, −0.127] | −0.147 [−0.294, 0.000] |
+
+**Decision: version 1 zero-shot stays the default.** The rule was to change it only if the whole 95% interval of the
+urgency macro-F1 difference was above zero. Neither variant meets it: both point estimates are below zero, and the
+few-shot interval is entirely below zero, though only just.
+
+**What this shows:** clearer rules and HIGH examples did not stop the model from answering LOW. Neither version 2 variant
+ever answers NORMAL. No prompt tried so far beats the keyword baseline on urgency. This is evidence about these two
+prompts on this model, not proof that no prompt can work.
+
+**Limits:** the same model family wrote this prompt and drafted 129 of the 149 tickets, so the two are not independent;
+one reviewer; those 129 labels are not blind; one CPU run; intervals are not corrected for two candidates. The few-shot
+variant changes the rules and the demonstrations together, so their effects cannot be separated.
+
+**Artifacts:** [comparison and decision](../artifacts/public/urgency-prompt-comparison-v1.json),
+[version 2 report](../artifacts/public/prompt-validation-v4.json), [298 raw answers](../artifacts/public/prompt-validation-v4.jsonl)
+(all valid, 0 errors), [version 1 answers](../artifacts/public/prompt-validation-v3.jsonl).
+
+```powershell
+.venv\Scripts\python -m evaluation.run_prompt_baselines --data data/development-v2.json --manifest artifacts/public/development-manifest-v2.json --splits configs/development-splits-v2.json --config configs/prompts-v2.yaml --tasks urgency --constrained --workers 4 --output artifacts/public/prompt-validation-v4.json --predictions artifacts/public/prompt-validation-v4.jsonl
+.venv\Scripts\python -m evaluation.compare_prompts --data data/development-v2.json --v1-predictions artifacts/public/prompt-validation-v3.jsonl --v2-predictions artifacts/public/prompt-validation-v4.jsonl --output artifacts/public/urgency-prompt-comparison-v1.json
+```
+
+## Dataset 3.0.0: baselines on 233 train tickets instead of 20 — 2026-12-26
+
+[Dataset 3.0.0](../data/development-v3.json) adds the 213 approved train scenarios. The 149 validation tickets and the
+baseline settings (`configs/baselines-v1.yaml`) are unchanged, and the prompt answers are the ones already published.
+The pairs and metrics were committed as `8e7aaa9` before any retrained baseline was scored.
+
+| System | Routing correct | Routing macro-F1 | Urgency correct | Urgency macro-F1 | HIGH recall |
+|---|---:|---:|---:|---:|---:|
+| Keyword, 20 train tickets | 56 / 149 | 0.321 [0.250, 0.392] | 73 / 149 | 0.431 [0.347, 0.511] | 6 / 34 |
+| **Keyword, 233 train tickets** | 79 / 149 | **0.492 [0.405, 0.571]** | 84 / 149 | **0.546 [0.458, 0.628]** | **13 / 34** |
+| TF-IDF, 20 train tickets | 42 / 149 | 0.243 [0.179, 0.301] | 65 / 149 | 0.202 [0.175, 0.227] | 0 / 34 |
+| TF-IDF, 233 train tickets | 45 / 149 | 0.145 [0.099, 0.189] | 80 / 149 | 0.393 [0.337, 0.446] | 0 / 34 |
+| Version 1 zero-shot prompt (served) | 50 / 149 | 0.280 [0.205, 0.346] | 60 / 149 | 0.273 [0.209, 0.343] | 4 / 34 |
+| Version 1 few-shot prompt | 57 / 149 | 0.369 [0.291, 0.440] | 63 / 149 | 0.200 [0.172, 0.225] | 0 / 34 |
+
+Paired differences (95% interval, 10,000 scenario-level resamples, seed 2026). Bold intervals exclude zero. They are not
+corrected for the twelve comparisons.
+
+| Difference | Routing macro-F1 | Urgency macro-F1 | HIGH recall |
+|---|---:|---:|---:|
+| Keyword 233 − keyword 20 | **0.172 [0.062, 0.274]** | 0.116 [−0.006, 0.232] | 0.206 [−0.030, 0.432] |
+| Keyword 233 − zero-shot prompt | **0.213 [0.105, 0.324]** | **0.273 [0.155, 0.385]** | **0.265 [0.034, 0.486]** |
+| TF-IDF 233 − TF-IDF 20 | **−0.098 [−0.176, −0.017]** | **0.191 [0.135, 0.242]** | 0.000 [0.000, 0.000] |
+| TF-IDF 233 − zero-shot prompt | **−0.135 [−0.221, −0.042]** | **0.120 [0.034, 0.200]** | **−0.118 [−0.240, −0.026]** |
+
+**What this shows**
+
+- **The keyword list from 233 tickets beats the served prompt on routing, urgency and HIGH recall.** It is now the score a
+  trained model has to beat. It still misses 21 of 34 HIGH tickets, so it is not adequate either.
+- **More labels clearly helped keyword routing.** Its urgency and HIGH recall also rose, but those intervals include zero.
+- **TF-IDF routing got worse, and this is not a bug.** BILLING is the largest train group (71 of 233) and a validation ticket
+  matches a median of 5 known features, so the classifier answers BILLING for 142 of 149 tickets. Five-fold prediction inside
+  the train split does the same (220 of 233). The frozen settings do not weight classes. They were not changed after this result.
+
+**Limits:** one model wrote most of the train and validation tickets (213 of 233 and 129 of 149), so they share vocabulary and a keyword list benefits from that.
+Expect lower scores on real tickets. One reviewer approved the labels with the proposals on screen. Two validation tickets
+are spelled close to a train ticket (`v2_validation_085`, `v2_validation_092`); without them the keyword scores are 0.501
+and 0.548. This is validation, not test evidence, and no test ticket was used.
+
+**Artifacts:** [comparison](../artifacts/public/training-size-comparison-v1.json),
+[baseline report](../artifacts/public/baseline-validation-v4.json), [predictions](../artifacts/public/baseline-validation-v4.jsonl),
+[manifest](../artifacts/public/development-manifest-v3.json).
+
+```powershell
+.venv\Scripts\python -m evaluation.promote_candidates --base data/development-v2.json --candidates data/development-v2.candidates.json --split train --dataset-version 3.0.0 --output data/development-v3.json --splits-output configs/development-splits-v3.json --manifest artifacts/public/development-manifest-v3.json
+.venv\Scripts\python -m evaluation.validate_dataset data/development-v3.json --manifest artifacts/public/development-manifest-v3.json --splits configs/development-splits-v3.json
+.venv\Scripts\python -m evaluation.run_baselines --data data/development-v3.json --manifest artifacts/public/development-manifest-v3.json --splits configs/development-splits-v3.json --config configs/baselines-v1.yaml --output artifacts/public/baseline-validation-v4.json --predictions artifacts/public/baseline-validation-v4.jsonl
+.venv\Scripts\python -m evaluation.compare_training_size --data data/development-v3.json --small artifacts/public/baseline-validation-v3.jsonl --large artifacts/public/baseline-validation-v4.jsonl --prompts artifacts/public/prompt-validation-v3.jsonl --output artifacts/public/training-size-comparison-v1.json
+```
