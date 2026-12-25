@@ -53,6 +53,12 @@ Draft the unreviewed v2 candidates. Both output files must be new:
 .venv\Scripts\python -m evaluation.draft_scenarios --output data/development-v2.candidates.json --report artifacts/public/development-v2-candidates-report-v1.json
 ```
 
+Write a blind labelling page for one split. It shows ticket text only, never the drafted labels, and approves nothing:
+
+```powershell
+.venv\Scripts\python -m evaluation.labelling_sheet --split validation --output artifacts/private/labelling-sheet-validation-v2.html
+```
+
 Apply your own review decisions to the candidates. This changes the candidate file and never writes a gold manifest:
 
 ```powershell
