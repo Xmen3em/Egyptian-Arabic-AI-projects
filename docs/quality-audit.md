@@ -98,7 +98,9 @@ Checked and consistent with the policy: the other 32 records, including all HIGH
 
 **Update 2026-12-25:** drafts now exist in `data/development-v2.candidates.json` (see P1-01 and P1-04 in
 [evidence](evidence.md)). One reviewer approved the 129 validation scenarios with the proposed labels on screen.
-Nothing has entered gold, and the two blind human labellers below have not started.
+By the user's decision they entered development dataset 2.0.0 as single-reviewer labels, marked
+`model_drafted_human_approved_not_blind`. The two blind human labellers below have not started, so there is no
+Cohen's κ. Sections 1, 2 and 4 describe dataset 1.0.0.
 
 Target ≥100 validation scenarios per task, with HIGH ≥20 and each review reason ≥10:
 - **Write new original synthetic tickets** by stratified quota: route × urgency × script × review reason, at least 20 HIGH spread across duplicate charge, unrecognized charge, captured payment with no order, and safety hazard, plus near-miss negatives (overcharge, refund delay, polite double-charge wording).

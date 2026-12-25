@@ -19,6 +19,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--decisions", required=True, type=Path)
     parser.add_argument("--history", required=True, type=Path)
     parser.add_argument("--manifest", type=Path, help="Gold manifest to write; required without --candidates.")
+    parser.add_argument("--dataset-version", default="1.0.0", help="Version to write in the gold manifest.")
     parser.add_argument("--candidates", action="store_true",
                         help="Review a model-assisted candidate file. Never writes a gold manifest.")
     parser.add_argument("--splits", type=Path, default=Path("configs/development-splits-v1.json"))
@@ -33,7 +34,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         return
     summary = apply_review_decisions(args.source, args.decisions, args.history)
     manifest = build_manifest(
-        args.source, args.splits, args.sources, datetime.now(timezone.utc).isoformat()
+        args.source, args.splits, args.sources, datetime.now(timezone.utc).isoformat(), args.dataset_version
     )
     args.manifest.write_text(manifest.model_dump_json(indent=2) + "\n", encoding="utf-8")
     print(summary.model_dump_json())

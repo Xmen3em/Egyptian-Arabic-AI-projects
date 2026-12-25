@@ -71,7 +71,19 @@ Apply your own review decisions to the candidates. This changes the candidate fi
 .venv\Scripts\python -m evaluation.review_dataset --candidates --source data/development-v2.candidates.json --decisions artifacts/private/review-decisions-v2.json --history artifacts/private/review-history-v2.jsonl
 ```
 
-The report requires 40 explicitly reviewed records: 20 train / 20 validation, no test. Review decisions must be supplied explicitly; draft schema validity never grants approval. See [baseline results](baseline-results.md) for actual metrics and limitations.
+Add a fully reviewed split to a new dataset version. All three output files must be new, so change the version in their names:
+
+```powershell
+.venv\Scripts\python -m evaluation.promote_candidates --base data/development-v1.draft.json --candidates data/development-v2.candidates.json --split validation --dataset-version 2.0.0 --output data/development-v2.json --splits-output configs/development-splits-v2.json --manifest artifacts/public/development-manifest-v2.json
+```
+
+Validate dataset 2.0.0:
+
+```powershell
+.venv\Scripts\python -m evaluation.validate_dataset data/development-v2.json --manifest artifacts/public/development-manifest-v2.json --splits configs/development-splits-v2.json
+```
+
+The baseline report requires 40 explicitly reviewed records: 20 train / 20 validation, no test. Review decisions must be supplied explicitly; draft schema validity never grants approval. See [baseline results](baseline-results.md) for actual metrics and limitations.
 
 Reproduce the frozen two-candidate prompt comparison after the reviewed manifest passes:
 
