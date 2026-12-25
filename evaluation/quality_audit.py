@@ -5,13 +5,16 @@ Reads only committed data and prediction evidence; changes no serving code.
     python -m evaluation.quality_audit --output artifacts/public/quality-audit-v1.json
 
 Every model and baseline is scored with the same metric code
-(``egy_ticket_serving.evaluation.metrics.quality_metrics``) on the same 20 reviewed
+(``egy_ticket_serving.evaluation.metrics.quality_metrics``) on the same reviewed
 validation scenarios. Confidence intervals: percentile bootstrap over scenario_id
-(10,000 resamples, seed 2026, from configs/evaluation-v1.yaml).
+(10,000 resamples, seed 2026, from configs/evaluation-v1.yaml). Differences between two
+systems resample the same scenarios for both.
 """
 
 import argparse
 from collections import Counter
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from concurrent.futures import ProcessPoolExecutor
 import json
 from pathlib import Path
 import random
@@ -25,6 +28,12 @@ from egy_ticket_serving.evaluation.baselines import BaselineConfig, run_baseline
 from egy_ticket_serving.evaluation.metrics import Prediction, quality_metrics
 
 
+# Chosen before any 2.0.0 score was seen. The first pair answers the main question; the rest are secondary.
+COMPARISONS = (
+    ("model_few_shot_constrained", "model_zero_shot_constrained"),
+    ("model_zero_shot_constrained", "baseline_keyword"),
+    ("model_few_shot_constrained", "baseline_keyword"),
+)
 LABELS = {"routing": [label.value for label in RoutingLabel], "urgency": [label.value for label in UrgencyLabel]}
 
 
@@ -65,24 +74,67 @@ def high_recall(predictions: list[Prediction]) -> float | None:
     return quality_metrics(predictions)["high_recall"]["value"]
 
 
-def bootstrap(predictions: list[Prediction], statistic, resamples: int, seed: int) -> dict:
-    by_scenario = {}
+METRICS = {
+    "routing_macro_f1": ("routing", macro_f1),
+    "urgency_macro_f1": ("urgency", macro_f1),
+    "high_recall": ("urgency", high_recall),
+}
+
+
+def _by_scenario(predictions: Sequence[Prediction]) -> dict[str, list[Prediction]]:
+    grouped: dict[str, list[Prediction]] = {}
     for row in predictions:
-        by_scenario.setdefault(row.scenario_id, []).append(row)
-    scenarios = sorted(by_scenario)
+        grouped.setdefault(row.scenario_id, []).append(row)
+    return grouped
+
+
+def _resamples(scenarios: Sequence[str], resamples: int, seed: int) -> Iterator[list[str]]:
     rng = random.Random(seed)
-    values = []
     for _ in range(resamples):
-        sample = [row for scenario in rng.choices(scenarios, k=len(scenarios)) for row in by_scenario[scenario]]
-        value = statistic(sample)
-        if value is not None:
-            values.append(value)
+        yield rng.choices(scenarios, k=len(scenarios))
+
+
+def _interval(point: float | None, values: list[float]) -> dict:
     values.sort()
     return {
-        "point": statistic(predictions),
+        "point": point,
         "ci95": [values[int(0.025 * len(values))], values[int(0.975 * len(values)) - 1]] if values else None,
         "resamples_with_defined_value": len(values),
     }
+
+
+def bootstrap(predictions: Sequence[Prediction], statistic: Callable, resamples: int, seed: int) -> dict:
+    grouped = _by_scenario(predictions)
+    values = []
+    for sample in _resamples(sorted(grouped), resamples, seed):
+        value = statistic([row for scenario in sample for row in grouped[scenario]])
+        if value is not None:
+            values.append(value)
+    return _interval(statistic(predictions), values)
+
+
+def paired_difference(
+    first: Sequence[Prediction], second: Sequence[Prediction], statistic: Callable, resamples: int, seed: int
+) -> dict:
+    """First minus second. Both systems are scored on the same scenarios in every resample."""
+    one, two = _by_scenario(first), _by_scenario(second)
+    if one.keys() != two.keys():
+        raise ValueError("a paired comparison needs the same scenarios for both systems")
+    values = []
+    for sample in _resamples(sorted(one), resamples, seed):
+        a = statistic([row for scenario in sample for row in one[scenario]])
+        b = statistic([row for scenario in sample for row in two[scenario]])
+        if a is not None and b is not None:
+            values.append(a - b)
+    return _interval(statistic(first) - statistic(second), values)
+
+
+def split_by_origin(predictions: Sequence[Prediction], origins: Mapping[str, str]) -> dict[str, list[Prediction]]:
+    """Group rows by how their ticket was written and labelled (generation_method)."""
+    groups: dict[str, list[Prediction]] = {}
+    for row in predictions:
+        groups.setdefault(origins[row.scenario_id], []).append(row)
+    return groups
 
 
 def main() -> None:
@@ -111,13 +163,39 @@ def main() -> None:
             if sorted(row.scenario_id for row in rows) != sorted(validation_by_id):
                 raise ValueError(f"{name}/{task} is not scored on the same validation scenarios")
 
-    comparison = {}
-    for name, tasks in systems.items():
-        comparison[name] = {
-            "routing_macro_f1": bootstrap(tasks["routing"], macro_f1, resamples, seed),
-            "urgency_macro_f1": bootstrap(tasks["urgency"], macro_f1, resamples, seed),
-            "high_recall": bootstrap(tasks["urgency"], high_recall, resamples, seed),
-            "confusion": {task: confusion(tasks[task], task) for task in ("routing", "urgency")},
+    origins = {record.scenario_id: record.generation_method for record in validation}
+    with ProcessPoolExecutor() as pool:
+        overall = {
+            (name, metric): pool.submit(bootstrap, systems[name][task], statistic, resamples, seed)
+            for name in systems for metric, (task, statistic) in METRICS.items()
+        }
+        by_origin = {
+            (origin, name, metric): pool.submit(bootstrap, rows, statistic, resamples, seed)
+            for name in systems for metric, (task, statistic) in METRICS.items()
+            for origin, rows in split_by_origin(systems[name][task], origins).items()
+        }
+        paired = {
+            (first, second, metric): pool.submit(
+                paired_difference, systems[first][task], systems[second][task], statistic, resamples, seed)
+            for first, second in COMPARISONS for metric, (task, statistic) in METRICS.items()
+        }
+        comparison = {
+            name: {
+                **{metric: overall[name, metric].result() for metric in METRICS},
+                "confusion": {task: confusion(tasks[task], task) for task in ("routing", "urgency")},
+            }
+            for name, tasks in systems.items()
+        }
+        origin_scores = {
+            origin: {
+                "n_validation_scenarios": count,
+                "systems": {name: {metric: by_origin[origin, name, metric].result() for metric in METRICS} for name in systems},
+            }
+            for origin, count in sorted(Counter(origins.values()).items())
+        }
+        differences = {
+            f"{first} - {second}": {metric: paired[first, second, metric].result() for metric in METRICS}
+            for first, second in COMPARISONS
         }
 
     high_cases = []
@@ -135,13 +213,16 @@ def main() -> None:
         "bootstrap": {"unit": "scenario_id", "resamples": resamples, "seed": seed, "interval": "percentile 2.5/97.5"},
         "label_counts": label_counts(records),
         "systems": comparison,
+        "paired_differences": differences,
+        "systems_by_label_origin": origin_scores,
         "high_validation_cases": high_cases,
     }
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    for name, values in comparison.items():
+    origin_rows = {f"{origin} | {name}": values for origin, group in origin_scores.items() for name, values in group["systems"].items()}
+    for name, values in (comparison | differences | origin_rows).items():
         print(name, {metric: (round(values[metric]["point"], 4) if values[metric]["point"] is not None else None,
                               [round(v, 4) for v in values[metric]["ci95"]] if values[metric]["ci95"] else None)
-                     for metric in ("routing_macro_f1", "urgency_macro_f1", "high_recall")})
+                     for metric in METRICS})
     print(f"report written: {args.output}")
 
 

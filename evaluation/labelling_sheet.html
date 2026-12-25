@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label tickets</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: light-dark(#f3f5f7, #14181c);
+    --surface: light-dark(#ffffff, #1d2329);
+    --text: light-dark(#18212a, #e6ebef);
+    --muted: light-dark(#52606d, #a3b0bc);
+    --line: light-dark(#c9d1d9, #3a444e);
+    --accent: light-dark(#0b5c8a, #6cbce8);
+    --on-accent: light-dark(#ffffff, #0d1a23);
+    --chosen: light-dark(#e3f0f8, #1c3646);
+    --warning: light-dark(#8a2b0b, #ffb59b);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-bottom: 5rem; }
+  body { margin: 0; background: var(--page); color: var(--text); font: 1rem/1.45 system-ui, "Segoe UI", Tahoma, sans-serif; }
+  main { max-width: 76rem; margin: 0 auto; padding: .625rem 1rem 1rem; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; }
+  h1 { font-size: 1.125rem; margin: 0; }
+  p { margin: 0; }
+  progress { width: 100%; height: .5rem; accent-color: var(--accent); }
+  #ticket { background: var(--surface); border: 1px solid var(--line); border-radius: .5rem; padding: .5rem 1rem; margin: .375rem 0 .625rem; font-size: 1.5rem; line-height: 1.6; overflow-wrap: anywhere; }
+  .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { font-weight: 600; padding: 0; margin-bottom: .25rem; }
+  .choice { display: flex; gap: .625rem; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: .375rem; padding: .3125rem .625rem; margin-bottom: .25rem; line-height: 1.3; cursor: pointer; }
+  .choice:hover { border-color: var(--accent); }
+  .choice:has(:checked) { background: var(--chosen); border-color: var(--accent); }
+  .choice input { margin: .125rem 0 0; accent-color: var(--accent); }
+  .choice b { display: block; }
+  .choice b::first-letter { text-transform: uppercase; }
+  .choice small, .muted { color: var(--muted); font-size: .875rem; }
+  .choice small { display: block; }
+  .field { display: block; margin-top: .5rem; }
+  .tag { display: inline-block; margin-inline-start: .375rem; padding: 0 .375rem; border: 1px solid var(--accent); border-radius: .75rem; color: var(--accent); font-size: .75rem; font-weight: 600; }
+  #proposal { font-size: .875rem; margin-bottom: .5rem; }
+  #proposal p { overflow-wrap: anywhere; }
+  input[type=text] { display: block; width: 100%; margin-top: .25rem; padding: .5rem; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: .375rem; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1rem; }
+  /* Keeps "Save and next" on screen: it is pressed once per ticket. */
+  #labels .actions { position: sticky; bottom: 0; background: var(--page); border-top: 1px solid var(--line); padding: .625rem 0; }
+  button { font: inherit; padding: .5rem 1rem; border: 1px solid var(--line); border-radius: .375rem; background: var(--surface); color: inherit; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  section, details { border-top: 1px solid var(--line); margin-top: 1.25rem; padding-top: 1rem; }
+  summary { cursor: pointer; font-weight: 600; }
+  h2 { font-size: 1rem; margin: 0 0 .25rem; }
+  .warning { color: var(--warning); font-weight: 600; margin-bottom: .75rem; }
+</style>
+</head>
+<body>
+<main>
+  <p id="storage-warning" class="warning" role="alert" hidden>This browser is not saving your progress. Download your labels before you close the page.</p>
+  <header>
+    <h1 id="position" tabindex="-1"></h1>
+    <p id="count" class="muted" role="status"></p>
+  </header>
+  <progress id="progress" aria-label="Tickets done" value="0"></progress>
+  <p id="ticket"></p>
+  <div id="proposal" hidden></div>
+
+  <form id="labels">
+    <div class="groups">
+      <fieldset id="routing-choices"><legend>Route</legend></fieldset>
+      <fieldset id="urgency-choices"><legend>Urgency</legend></fieldset>
+      <fieldset id="review_reason-choices"><legend>Human review</legend></fieldset>
+    </div>
+    <label class="field">Note (optional): unnatural wording, or why this one is hard
+      <input type="text" name="note" dir="auto" autocomplete="off">
+    </label>
+    <div class="actions">
+      <button id="save" class="primary" type="submit">Save and next</button>
+      <button id="back" type="button">Back</button>
+      <button id="skip" type="button">Skip for now</button>
+      <button id="unlabelled" type="button">Go to next unlabelled</button>
+    </div>
+  </form>
+
+  <details>
+    <summary>Rules for hard cases</summary>
+    <ul>
+      <li>Two requests for different teams: choose the route of the one with a HIGH rule. If neither has one, a clear return or exchange comes before its refund. If they are still equal, use the first one mentioned.</li>
+      <li>Read negation and quotes closely: <bdi lang="ar">مش عايز ألغي</bdi> is not a cancellation.</li>
+      <li>Tone does not change urgency: a double charge reported politely is still HIGH.</li>
+    </ul>
+    <p>The policy does not fully settle these four. The drafts use:</p>
+    <ul>
+      <li>Cancelling an order: RETURNS, NORMAL.</li>
+      <li>Refund late after a finished return: BILLING, NORMAL.</li>
+      <li>Faulty product with a warranty question: PRODUCT, NORMAL.</li>
+      <li>Asking about a double charge without reporting one: LOW.</li>
+    </ul>
+    <p>If you disagree with one, label it your way and say so in the note.</p>
+  </details>
+
+  <section>
+    <h2>Download your labels</h2>
+    <p class="muted">Progress is saved in this browser. You can download at any point, and again later.</p>
+    <form id="export">
+      <label class="field">Reviewer ID
+        <input type="text" name="reviewer_id" required autocomplete="off" pattern="[A-Za-z0-9_\-]+" title="Letters, digits, _ and - only">
+      </label>
+      <div class="actions">
+        <button type="submit">Download labels</button>
+        <p id="export-status" role="status"></p>
+      </div>
+    </form>
+  </section>
+</main>
+
+<script type="application/json" id="sheet-data">__SHEET_DATA__</script>
+<script>
+"use strict";
+const sheet = JSON.parse(document.getElementById("sheet-data").textContent);
+const fields = Object.keys(sheet.choices);
+const form = document.getElementById("labels");
+const exportForm = document.getElementById("export");
+const element = (id) => document.getElementById(id);
+// With proposals on screen a ticket counts only once it is approved; pre-filled choices are not a decision.
+const approving = sheet.basis === "model_proposals_shown";
+const done = approving ? "approved" : "labelled";
+const storageKey = `ticket-${approving ? "approvals" : "labels"}:${sheet.split}`;
+
+function load() {
+  try {
+    return JSON.parse(localStorage.getItem(storageKey)) ?? { reviewer_id: "", labels: {} };
+  } catch {
+    element("storage-warning").hidden = false;
+    return { reviewer_id: "", labels: {} };
+  }
+}
+
+function save() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(state));
+  } catch {
+    element("storage-warning").hidden = false;
+  }
+}
+
+const state = load();
+const keyOf = (ticket) => ticket.content_sha256;
+// "" is a real answer (no review needed), so an unanswered field is absent, never empty.
+const isComplete = (ticket) => fields.every((field) => state.labels[keyOf(ticket)]?.[field] !== undefined);
+let index = 0;
+
+function addChoices(field) {
+  for (const { value, help } of sheet.choices[field]) {
+    const label = document.createElement("label");
+    label.className = "choice";
+    const radio = Object.assign(document.createElement("input"), { type: "radio", name: field, value, required: true });
+    const name = document.createElement("b");
+    name.textContent = value === "" ? "No review needed" : value.replaceAll("_", " ");
+    const description = document.createElement("small");
+    description.textContent = help;
+    const text = document.createElement("span");
+    text.append(name, description);
+    label.append(radio, text);
+    element(`${field}-choices`).append(label);
+  }
+}
+
+function showProposal(ticket) {
+  document.querySelectorAll(".tag").forEach((tag) => tag.remove());
+  for (const field of fields) {
+    for (const [source, name] of [["draft", "Draft"], ["agent", "Agent"]]) {
+      const radio = [...form.elements[field]].find((choice) => choice.value === ticket[source][field]);
+      const tag = Object.assign(document.createElement("span"), { className: "tag", textContent: name });
+      radio.parentElement.querySelector("b").append(tag);
+    }
+  }
+  const names = { routing: "route", urgency: "urgency", review_reason: "human review" };
+  const lines = [
+    ticket.differs.length
+      ? `The draft and the agent disagree on ${ticket.differs.map((field) => names[field]).join(" and ")}. Choose one.`
+      : "The draft and the agent agree. Check it before you approve.",
+    `Draft: ${ticket.draft.note}`,
+  ];
+  if (ticket.agent.note) lines.push(`Agent: ${ticket.agent.note}`);
+  element("proposal").replaceChildren(...lines.map((line, position) => Object.assign(
+    document.createElement("p"), { textContent: line, className: position ? "muted" : "" })));
+}
+
+function agreedLabels(ticket) {
+  return Object.fromEntries(fields.filter((field) => !ticket.differs.includes(field))
+    .map((field) => [field, ticket.draft[field]]));
+}
+
+function store() {
+  const answers = Object.fromEntries(new FormData(form));
+  if (answers.note.trim() === "") delete answers.note;
+  state.labels[keyOf(sheet.tickets[index])] = answers;
+  save();
+  showCount();
+}
+
+function showCount() {
+  const total = sheet.tickets.length;
+  const finished = sheet.tickets.filter(isComplete).length;
+  element("count").textContent = finished === total
+    ? `All ${finished} ${done}. Download your labels below.`
+    : `${finished} ${done}, ${total - finished} left`;
+  element("progress").value = finished;
+  element("unlabelled").disabled = finished === total;
+}
+
+function show(newIndex, moveFocus = true) {
+  index = newIndex;
+  const ticket = sheet.tickets[index];
+  const saved = state.labels[keyOf(ticket)] ?? (approving ? agreedLabels(ticket) : {});
+  if (approving) showProposal(ticket);
+  element("position").textContent = `Ticket ${index + 1} of ${sheet.tickets.length}`;
+  element("ticket").textContent = ticket.text;
+  // First-letter detection would lay out Arabic tickets that open with an English word left to right.
+  element("ticket").dir = /[\u0600-\u06FF]/.test(ticket.text) ? "rtl" : "ltr";
+  for (const field of fields) {
+    for (const radio of form.elements[field]) radio.checked = radio.value === saved[field];
+  }
+  form.elements.note.value = saved.note ?? "";
+  element("back").disabled = index === 0;
+  element("skip").disabled = index === sheet.tickets.length - 1;
+  showCount();
+  if (moveFocus) {
+    element("position").focus({ preventScroll: true });
+    scrollTo(0, 0);
+  }
+}
+
+function nextUnlabelled(from) {
+  const order = sheet.tickets.map((_, offset) => (from + offset) % sheet.tickets.length);
+  return order.find((position) => !isComplete(sheet.tickets[position]));
+}
+
+form.addEventListener("input", () => {
+  if (!approving) store();
+});
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  store();
+  show(index + 1 < sheet.tickets.length ? index + 1 : nextUnlabelled(0) ?? index);
+});
+element("back").addEventListener("click", () => show(index - 1));
+element("skip").addEventListener("click", () => show(index + 1));
+element("unlabelled").addEventListener("click", () => show(nextUnlabelled(index + 1) ?? index));
+
+exportForm.elements.reviewer_id.addEventListener("input", (event) => {
+  state.reviewer_id = event.target.value;
+  save();
+});
+
+exportForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const labels = sheet.tickets.filter(isComplete)
+    .map((ticket) => ({ content_sha256: keyOf(ticket), ...state.labels[keyOf(ticket)] }));
+  const file = {
+    basis: sheet.basis, split: sheet.split, policy_versions: sheet.policy_versions, reviewer_id: state.reviewer_id,
+    exported_at: new Date().toISOString(), tickets: sheet.tickets.length, labels,
+  };
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2) + "\n"], { type: "application/json" }));
+  link.download = `${approving ? "approvals" : "labels"}-${sheet.split}-${state.reviewer_id}.json`;
+  link.click();
+  element("export-status").textContent = `Downloaded ${labels.length} of ${sheet.tickets.length} labels.`;
+});
+
+fields.forEach(addChoices);
+if (approving) {
+  document.title = "Approve labels";
+  element("save").textContent = "Approve and next";
+  element("unlabelled").textContent = "Go to next unapproved";
+  element("proposal").hidden = false;
+}
+element("progress").max = sheet.tickets.length;
+exportForm.elements.reviewer_id.value = state.reviewer_id;
+show(nextUnlabelled(0) ?? 0, false);
+</script>
+</body>
+</html>

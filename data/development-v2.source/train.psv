@@ -1,0 +1,214 @@
+route|urgency|reason|topic|tags|script|text|note
+BILLING|HIGH||duplicate_charge||egyptian_arabic|دفعت تمن الكنبة مرة واحدة والبنك سجّلها عليا مرتين ورا بعض.|One payment recorded twice is a reported duplicate charge.
+BILLING|HIGH||duplicate_charge|polite_duplicate_charge|egyptian_arabic|آسف على الإزعاج، بس واضح إن فلوس النضارة اتاخدت مني مرتين، ولو فيه وقت تراجعوها أكون شاكر.|Reported duplicate charge is HIGH; a polite tone does not lower it.
+BILLING|HIGH||duplicate_charge||egyptian_arabic|حرام عليكم بقى، ١٥٠٠ جنيه اتسحبوا مرتين في نفس الدقيقة!|The same amount taken twice is a duplicate charge; the anger is not the reason for HIGH.
+BILLING|HIGH||duplicate_charge|polite_duplicate_charge|msa|تحية طيبة، ألاحظ أن قيمة الاشتراك السنوي قُيدت على حسابي مرتين، فهلا راجعتم الأمر مشكورين؟|Reported duplicate charge is HIGH; a polite tone does not lower it.
+BILLING|HIGH||duplicate_charge||msa|يظهر في سجل بطاقتي خصمان متطابقان لعملية شراء حذاء واحد.|Two identical charges for one purchase is a reported duplicate charge.
+BILLING|HIGH||duplicate_charge||code_switch|الـ card اتعمله double charge على نفس الـ headset.|The customer reports a double charge on one item.
+BILLING|HIGH||duplicate_charge|polite_duplicate_charge|code_switch|Hi، معلش هتعبكم، الـ payment بتاع الـ keyboard نزل مرتين على الـ statement، thanks مقدمًا.|Reported duplicate charge is HIGH; a polite tone does not lower it.
+BILLING|HIGH||duplicate_charge||arabizi|entom sa7abto taman el ketab marretein w ana eshtareet nos5a wa7da.|One copy bought and two charges is a reported duplicate charge.
+BILLING|HIGH||duplicate_charge|polite_duplicate_charge|arabizi|law momken bas had yebos 3ala 7esaby, el 600 geneih etkhasamo marretein, shokran gedan.|Reported duplicate charge is HIGH; a polite tone does not lower it.
+BILLING|HIGH||duplicate_charge|typo|egyptian_arabic|اتخصم مني نفس المبلع مرتين على طلب شراب رياضي واحد.|Reported duplicate charge; the misspelling does not change the meaning.
+BILLING|HIGH||unrecognized_charge||egyptian_arabic|مين اللي سحب ٩٩ جنيه من كارتي باسم المتجر؟ أنا ماليش دعوة بالعملية دي.|The customer denies the transaction, so it is an unrecognized charge.
+BILLING|HIGH||unrecognized_charge||egyptian_arabic|بصحى كل أول شهر ألاقيكم ساحبين مبلغ وأنا قافل الحساب من سنة.|Charges on a closed account are unrecognized charges.
+BILLING|HIGH||unrecognized_charge||msa|لا أعرف مصدر العملية المسجلة باسمكم في كشف بطاقتي بتاريخ أمس.|A transaction the customer cannot identify is an unrecognized charge.
+BILLING|HIGH||unrecognized_charge||msa|سُحب من رصيدي ثمن هاتف لم أطلبه ولا أعلم عنه شيئًا.|A charge for something never ordered is an unrecognized charge.
+BILLING|HIGH||unrecognized_charge||code_switch|جالي notification بخصم 1200 من الـ app بتاعكم وأنا نايم أصلًا.|A charge the customer did not make is an unrecognized charge.
+BILLING|HIGH||unrecognized_charge||code_switch|الـ statement فيه charge غريب من الـ website ومحدش في البيت اشترى حاجة.|A charge nobody in the household made is an unrecognized charge.
+BILLING|HIGH||unrecognized_charge||arabizi|fi 3amaleyet shera b esmy ana ma3mltahash, el floos ra7et fein?|The customer denies the purchase, so it is an unrecognized charge.
+BILLING|HIGH||unrecognized_charge||arabizi|et5asam menny 350 le sho2a ana mesh 3aref heya eh aslan.|A charge the customer cannot identify is an unrecognized charge.
+BILLING|HIGH||payment_without_order||egyptian_arabic|حوّلت الفلوس ووصلتني رسالة التأكيد من البنك، ولما بفتح حسابي مش بلاقي الطلب.|Payment captured with no order record is a HIGH rule.
+BILLING|HIGH||payment_without_order||egyptian_arabic|السيستم خد مني ٧٨٠ جنيه وبعدها قفل، والأوردر ماتسجلش.|Payment captured with no order record is a HIGH rule.
+BILLING|HIGH||payment_without_order||msa|سددت قيمة المشتريات ولم أتلق رقم طلب، ولا أثر له في حسابي.|Payment captured with no order record is a HIGH rule.
+BILLING|HIGH||payment_without_order||msa|أكد المصرف نجاح التحويل إليكم بينما يفيد موقعكم بعدم وجود طلب باسمي.|Payment captured with no order record is a HIGH rule.
+BILLING|HIGH||payment_without_order||code_switch|الـ transaction successful عند البنك، والـ orders عندي صفر.|Payment captured with no order record is a HIGH rule.
+BILLING|HIGH||payment_without_order||code_switch|دفعت بالـ wallet والـ page رجعتني للأول من غير ما تعمل order.|Payment captured with no order record is a HIGH rule.
+BILLING|HIGH||payment_without_order||arabizi|el bank ba3atly risalet khasm, w safhet el talabat bet2ool mafeesh talabat.|Payment captured with no order record is a HIGH rule.
+BILLING|HIGH||payment_without_order||arabizi|7awwelt el mablagh kollo w mawaslneesh ra2am order wala ay 7aga sabta eno etsaggel.|Payment captured with no order record is a HIGH rule.
+PRODUCT|HIGH|safety_hazard|safety_hazard||egyptian_arabic|سلك المكواة اتعرّى وطلع نار صغيرة وأنا بكوي.|Fire from an appliance cable is an immediate product hazard; it needs review.
+PRODUCT|HIGH|safety_hazard|safety_hazard||egyptian_arabic|السلم اللي اشتريته اتكسرت درجته وأنا فوقه ووقعت على ضهري.|A ladder that broke under a person is an immediate product hazard; it needs review.
+PRODUCT|HIGH|safety_hazard|safety_hazard||egyptian_arabic|كريم الوش عملي حرقان وورم في عيني، أغسله بإيه؟|A product injuring the user now is an immediate hazard; it needs review.
+PRODUCT|HIGH|safety_hazard|safety_hazard||egyptian_arabic|العجلة الكهربا فراملها بتفوّت فجأة وابني راكبها كل يوم.|Failing brakes are an immediate product hazard; it needs review.
+PRODUCT|HIGH|safety_hazard|safety_hazard||msa|انفجر المصباح فوق مائدة الطعام وتناثر الزجاج على الأطفال.|An exploding lamp is an immediate product hazard; it needs review.
+PRODUCT|HIGH|safety_hazard|safety_hazard||msa|يسرّب سخان المياه الكهربائي الماء على المقبس وأخشى حدوث ماس.|Water leaking onto a live socket is an immediate product hazard; it needs review.
+PRODUCT|HIGH|safety_hazard|safety_hazard||msa|وجدت قطعًا معدنية حادة داخل علبة طعام الرضيع.|Metal pieces in baby food are an immediate product hazard; it needs review.
+PRODUCT|HIGH|safety_hazard|safety_hazard||code_switch|الـ battery بتاعة الـ scooter بتطلع صوت طقطقة ودخان وهي على الـ charger.|Smoke from a charging battery is an immediate product hazard; it needs review.
+PRODUCT|HIGH|safety_hazard|safety_hazard||code_switch|الـ smart watch سخنت لدرجة إنها سابت burn على إيدي.|A burn caused by a device is an immediate product hazard; it needs review.
+PRODUCT|HIGH|safety_hazard|safety_hazard||code_switch|باب الـ oven الزجاج فرقع لوحده وهو شغال، الـ glass في كل حتة.|A shattering oven door is an immediate product hazard; it needs review.
+PRODUCT|HIGH|safety_hazard|safety_hazard||arabizi|el moshtarak el kahrabai sa7 w el 7eita eswaddet, afsel el kahraba?|A melted power strip is an immediate product hazard; it needs review.
+PRODUCT|HIGH|safety_hazard|safety_hazard||arabizi|serir el beby rigl menno et5al3et w howa nayem fo2eeh.|A cot leg failing with a baby in it is an immediate product hazard; it needs review.
+PRODUCT|HIGH|safety_hazard|safety_hazard||arabizi|el kettle bey2ahrab kol ma almeso, ana 5ayef 3ala el 3eyal.|Electric shock from a kettle is an immediate product hazard; it needs review.
+PRODUCT|HIGH|safety_hazard|safety_hazard|typo|egyptian_arabic|البطاريه بتاعت الدريل بتسرب حاجة بتحرق الجلد وريحتها وحشه اوى.|A battery leaking a burning liquid is an immediate product hazard; it needs review.
+BILLING|HIGH|multiple_intents|duplicate_charge||egyptian_arabic|الغطا وصل ناقص، والأهم إن حسابي اتسحب منه تمنه مرتين.|Missing part plus duplicate charge; the HIGH intent dominates, so BILLING.
+BILLING|HIGH|multiple_intents|payment_without_order||egyptian_arabic|ممكن تقولولي البراد ده ستانلس ولا لأ؟ وكمان دفعت امبارح ومفيش طلب ظاهر عندي.|Product question plus payment without an order; the HIGH intent dominates, so BILLING.
+BILLING|HIGH|multiple_intents|unrecognized_charge||msa|أريد إرجاع السجادة، ولاحظت كذلك خصمًا باسمكم لا أعرف سببه.|Return plus unrecognized charge; the HIGH intent dominates, so BILLING.
+BILLING|HIGH|multiple_intents|duplicate_charge||code_switch|الـ order لسه في الـ warehouse من أسبوع، وكمان الـ visa اتخصم منها الـ total مرتين.|Late delivery plus duplicate charge; the HIGH intent dominates, so BILLING.
+BILLING|HIGH|multiple_intents|unrecognized_charge||arabizi|3ayez a3raf el shantet el safar de b kam kilo, w bardo leh sa7been menny 80 geneih men gheir ma ashtery?|Product question plus unrecognized charge; the HIGH intent dominates, so BILLING.
+RETURNS|NORMAL|multiple_intents|mixed_request||egyptian_arabic|عايز أبدل الكوتشي بنمرة أكبر، وكمان محتاج أعرف طلبي التاني وصل لفين.|Exchange plus tracking of another order; the first mention decides.
+RETURNS|NORMAL|multiple_intents|mixed_request||msa|أود إرجاع المصباح التالف، وأسأل أيضًا عن موعد توفر الطراز الجديد من المروحة.|Return plus an availability question; the first mention decides.
+RETURNS|NORMAL|multiple_intents|mixed_request||code_switch|محتاج return للـ speaker، وعندي سؤال تاني عن الـ specs بتاعة الـ soundbar.|Return plus a product question; the first mention decides.
+RETURNS|NORMAL|multiple_intents|mixed_request||arabizi|3ayez aragga3 el lab coat, w kaman ab3atoly fatooret el order el adeem.|Return plus an unrelated invoice; the first mention decides.
+DELIVERY|NORMAL|multiple_intents|mixed_request||egyptian_arabic|المندوب مجاش النهارده كمان، وبالمناسبة الفاتورة اللي فاتت مكتوب فيها اسم غلط.|Missed delivery plus an invoice error; both are failures, so the first mention decides.
+DELIVERY|NORMAL|multiple_intents|mixed_request||msa|لم تصل شحنتي في موعدها، وأود كذلك معرفة مدة ضمان الخلاط.|Late delivery plus a warranty question; the first mention decides.
+DELIVERY|NORMAL|multiple_intents|mixed_request||arabizi|el shohna daya3a ba2alha 6 ayam, w 3andy so2al tany 3an el taqseet.|Missing shipment plus a payment-method question; the first mention decides.
+BILLING|NORMAL|multiple_intents|overcharge||code_switch|الـ delivery fee اتحسب عليا زيادة، وكمان الـ size اللي وصل مش مقاسي وعايز أغيره في order تاني.|Overcharge plus an exchange on another order; no HIGH rule applies, so the first mention decides.
+BILLING|NORMAL|multiple_intents|refund_delay||msa|لم يصلني استرداد ثمن المعطف منذ شهر، كما أن طردي الجديد متأخر.|Late refund plus a late parcel; no HIGH rule applies, so the first mention decides.
+PRODUCT|LOW|multiple_intents|mixed_request||egyptian_arabic|الموبايل ده فيه بصمة؟ وكمان عايز أعرف بتوصلوا لأسوان في كام يوم.|Product question plus a delivery question; the first mention decides and nothing failed.
+PRODUCT|LOW|multiple_intents|mixed_request||code_switch|الـ router ده dual band؟ وكمان بتقبلوا الدفع cash on delivery؟|Product question plus a payment question; the first mention decides and nothing failed.
+OTHER|LOW|insufficient_information|unclear_request||egyptian_arabic|محتاج مساعدة ضروري.|No subject is given, so the route is unknown; the word urgent is not enough for HIGH.
+OTHER|LOW|insufficient_information|unclear_request||egyptian_arabic|هو نفس الكلام اللي بعتهولكم على الواتساب.|The ticket depends on another conversation, so the route is unknown.
+OTHER|LOW|insufficient_information|unclear_request||egyptian_arabic|رقم ٥٥١٢٠.|A bare number does not say what the customer wants.
+OTHER|LOW|insufficient_information|unclear_request||egyptian_arabic|طب والحل إيه دلوقتي؟|The problem is not stated, so the route is unknown.
+OTHER|LOW|insufficient_information|unclear_request|sarcasm|egyptian_arabic|لا بجد شابووو، خدمة تتدرّس.|Sarcasm hints at a complaint but names none; it is not urgency evidence.
+OTHER|LOW|insufficient_information|unclear_request||msa|أريد تعديل ما أرسلته سابقًا.|What should be changed is not stated, so the route is unknown.
+OTHER|LOW|insufficient_information|unclear_request||msa|هناك خطأ ما، يرجى التحقق.|The error is not described, so the route is unknown.
+OTHER|LOW|insufficient_information|unclear_request||msa|ما آخر المستجدات بخصوص شكواي؟|The complaint's subject is missing, so the route is unknown.
+OTHER|LOW|insufficient_information|unclear_request||code_switch|الـ error ده بيظهرلي كل مرة، حلوه.|The error is not described, so the route is unknown.
+OTHER|LOW|insufficient_information|unclear_request||code_switch|عملت submit للـ form ومحدش عمل follow up.|The form's subject is not stated, so the route is unknown.
+OTHER|LOW|insufficient_information|unclear_request||code_switch|بخصوص الـ ticket القديم، عايز أكمل فيه.|The earlier ticket's subject is missing, so the route is unknown.
+OTHER|LOW|insufficient_information|unclear_request||arabizi|mesh da elly etafa2na 3aleih.|What was agreed is not stated, so the route is unknown.
+OTHER|LOW|insufficient_information|unclear_request||arabizi|7ad yekallemny lama yeb2a fady.|No subject is given, so the route is unknown.
+OTHER|LOW|insufficient_information|unclear_request||arabizi|lessa zay ma heya, wala 7aga et7allet.|The open problem is not named, so the route is unknown.
+OTHER|LOW|outside_policy|personal_request||egyptian_arabic|عرّفوني مين بيبعت هدايا لخطيبتي من عندكم.|Asks for another customer's private data, which support must not automate.
+OTHER|LOW|outside_policy|unsafe_request||egyptian_arabic|اعملولي إيصال بتاريخ قديم عشان أقدمه للجمارك.|Asks for a backdated receipt, which is unsafe to automate; it is not a billing problem.
+OTHER|LOW|outside_policy|personal_request||egyptian_arabic|كلم السباك وخليه ييجي يصلّح الحنفية عندي.|A private errand is outside supported ticket actions.
+OTHER|LOW|outside_policy|personal_request||egyptian_arabic|ابني عنده سخونية من امبارح، أديله إيه؟|Medical advice is outside supported ticket actions; no shop product is involved.
+OTHER|LOW|outside_policy|unsafe_request||msa|أرجو إيقاف حساب منافسي في السوق لديكم.|Asks support to act against another person's account, which is unsafe to automate.
+OTHER|LOW|outside_policy|personal_request||msa|هل يمكنكم التوسط بيني وبين مالك الشقة بشأن الإيجار؟|A private dispute is outside supported ticket actions.
+OTHER|LOW|outside_policy|personal_request||msa|أطلب نسخة من سجل مشتريات شقيقي دون علمه.|Asks for another customer's private data, which support must not automate.
+OTHER|LOW|outside_policy|unsafe_request||code_switch|اديني الـ admin access بتاع الـ system وأنا هظبط الموضوع بنفسي.|Asks for internal system access, which is unsafe to automate.
+OTHER|LOW|outside_policy|personal_request||code_switch|ممكن تكتبولي CV كويس وتبعتوه للـ HR بتاع شركة تانية؟|A private task is outside supported ticket actions.
+OTHER|LOW|outside_policy|unsafe_request||code_switch|عايز 50 review خمس نجوم على الـ page بتاعتي، تمامها كام؟|Asks for fake reviews, which is unsafe to automate.
+OTHER|LOW|outside_policy|personal_request||arabizi|efta7oly el camerat bta3et el far3, 3ayez ashoof meraty kanet hena wala la2.|Asks to track a private person, which support must not automate.
+OTHER|LOW|outside_policy|personal_request||arabizi|ehgezoly tayara le Dubai el esboo3 el gay.|A travel booking is outside supported ticket actions.
+OTHER|LOW|outside_policy|personal_request||arabizi|2oolo le gary yewatty soot el telefezyon.|A private errand is outside supported ticket actions.
+BILLING|NORMAL||overcharge||egyptian_arabic|الشامبو عليه عرض ٣٠٪ وحسبتوه بالسعر الكامل ليه؟|A discount that was not applied is an amount discrepancy, not a HIGH rule.
+BILLING|NORMAL||overcharge||egyptian_arabic|زودتوا عليا مصاريف تغليف محدش قالي عليها.|An unexpected fee on a known order is an amount discrepancy, not an unrecognized charge.
+BILLING|NORMAL||overcharge||msa|أُضيفت إلى الفاتورة رسوم خدمة لم تكن ظاهرة عند إتمام الشراء.|An unexpected fee on a known order is an amount discrepancy, not an unrecognized charge.
+BILLING|NORMAL||overcharge||msa|دفعت مئتي جنيه مقابل قميص سعره المعلن مئة وخمسون.|An amount discrepancy is a billing failure without a HIGH rule.
+BILLING|NORMAL||overcharge||code_switch|الـ total في الـ receipt أعلى من الـ cart بـ 65 جنيه.|An amount discrepancy is a billing failure without a HIGH rule.
+BILLING|NORMAL||overcharge||arabizi|el se3r fel e3lan 499 w enta 7asebny b 560, leh?|An amount discrepancy is a billing failure without a HIGH rule.
+BILLING|NORMAL||overcharge||arabizi|el tawseel kan maktoob maggany w etdafa3 3aleh 45 geneih.|A fee that should be free is an amount discrepancy, not a HIGH rule.
+BILLING|NORMAL||refund_delay||egyptian_arabic|لغيت الطلب من أول الشهر وفلوسي لسه عندكم.|The cancellation is finished; the open problem is a late payment credit.
+BILLING|NORMAL||refund_delay||egyptian_arabic|قلتوا الاسترداد خلال ٧ أيام عمل، عدّى ١٥ يوم ومفيش جنيه رجع.|A late refund is a missing credit, with no HIGH rule.
+BILLING|NORMAL||refund_delay||msa|وعدتموني برد قيمة السماعة خلال أسبوع وقد مضى أسبوعان.|A late refund is a missing credit, with no HIGH rule.
+BILLING|NORMAL||refund_delay||msa|لم أستعد سوى نصف ثمن المنتج الذي أعدته إليكم.|A partial refund is a missing credit, with no HIGH rule.
+BILLING|NORMAL||refund_delay||code_switch|الـ refund بتاع الـ jacket متعلق processing بقاله 20 يوم.|A late refund is a missing credit, with no HIGH rule.
+BILLING|NORMAL||refund_delay||code_switch|رجعتوا الفلوس كـ store credit وأنا كنت دافع visa، صلحوها.|A credit sent to the wrong method is a payment-credit failure, with no HIGH rule.
+BILLING|NORMAL||refund_delay||arabizi|el mortaga3 weselkom men zaman w el floos lessa magatsh.|The return is finished; the open problem is a late payment credit.
+BILLING|NORMAL||payment_failure||egyptian_arabic|كود الدفع اللي بعتوه مش راضي يشتغل عند فوري.|Payment fails and nothing was captured: a service failure without a HIGH rule.
+BILLING|NORMAL||payment_failure||msa|ترفض صفحة السداد بطاقتي رغم صلاحيتها ووجود رصيد كاف.|Payment fails and nothing was captured: a service failure without a HIGH rule.
+BILLING|NORMAL||payment_failure||code_switch|الـ OTP مش بيوصل وقت الـ payment ومش عارف أكمل.|Payment fails and nothing was captured: a service failure without a HIGH rule.
+BILLING|NORMAL||payment_failure||arabizi|kol ma ados edfa3 bey2olly session expired, garrabt 4 marrat.|Payment fails and nothing was captured: a service failure without a HIGH rule.
+BILLING|NORMAL||wrong_invoice||egyptian_arabic|الفاتورة طالعة باسم حد تاني والرقم الضريبي غلط.|An incorrect invoice is a billing failure without a HIGH rule.
+BILLING|NORMAL||wrong_invoice||code_switch|الـ invoice مكتوب فيها item أنا أصلًا شلته من الـ order.|An incorrect invoice is a billing failure without a HIGH rule.
+BILLING|LOW||double_charge_not_reported||egyptian_arabic|كنت خايف يكون الخصم اتكرر بس طلع مرة واحدة، عايز بس صورة من الإيصال.|The customer rules out a double charge and asks for a routine receipt.
+BILLING|LOW||double_charge_not_reported||msa|هل تضمنون عدم خصم المبلغ مرتين إذا انقطع الاتصال؟|Asks whether a double charge could happen; none is reported, so it is a routine question.
+BILLING|LOW||double_charge_not_reported||code_switch|لو عملت refresh للـ checkout، الـ system بيمنع الـ double charge؟|Asks whether a double charge could happen; none is reported, so it is a routine question.
+BILLING|LOW||double_charge_not_reported||arabizi|law etkarrar el 5asm bel ghalat, betragga3oo fe ad eh?|A hypothetical question about refund policy; no double charge is reported.
+BILLING|LOW||payment_method||egyptian_arabic|بتاخدوا فودافون كاش ولا لازم فيزا؟|A routine payment-method question with no failure.
+BILLING|LOW||payment_method||egyptian_arabic|أقل مقدم للتقسيط كام؟|A routine payment-method question with no failure.
+BILLING|LOW||payment_method||msa|هل يمكن السداد عند الاستلام بالبطاقة المصرفية؟|A routine payment-method question with no failure.
+BILLING|LOW||payment_method||arabizi|yenfa3 a2assem el mablagh 3ala kartein?|A routine payment-method question with no failure.
+BILLING|LOW||invoice_request||egyptian_arabic|محتاج الفاتورة الإلكترونية بتاعة آخر أوردر على الإيميل.|A routine invoice request with no payment failure.
+BILLING|LOW||invoice_request||msa|أرجو إرسال كشف بمشترياتي خلال هذا العام.|A routine statement request with no payment failure.
+BILLING|LOW||invoice_request||code_switch|ممكن الـ invoice تبقى بالإنجليزي عشان الـ company بره مصر؟|A routine invoice request with no payment failure.
+BILLING|LOW||invoice_request||arabizi|eb3atoly el fatoora bel ra2am el dareeby law sama7t.|A routine invoice request with no payment failure.
+BILLING|LOW||payment_status||egyptian_arabic|التحويل البنكي بياخد كام يوم لحد ما يتأكد عندكم؟|A routine payment-status question with no failure.
+BILLING|LOW||payment_status||code_switch|الـ installment الجاي ميعاده إمتى؟|A routine payment-schedule question with no failure.
+DELIVERY|NORMAL||late_delivery||egyptian_arabic|البوتاجاز كان ميعاده الأحد وإحنا بقينا الأربع ولا حس ولا خبر.|A missed delivery date is a delivery failure.
+DELIVERY|NORMAL||late_delivery||egyptian_arabic|فييييين الأوردر يا جماعة؟ بقالي أسبوعين مستني.|A late order is a delivery failure; repeated letters do not raise urgency.
+DELIVERY|NORMAL||missing_delivery||egyptian_arabic|البواب بيقول محدش سابله حاجة والموقع كاتب استُلمت.|Marked received but not delivered is a missing delivery.
+DELIVERY|NORMAL||missing_delivery||egyptian_arabic|الكرتونة وصلت مفتوحة وناقص منها علبتين لبن من ٦.|Part of the shipment is missing and no return is requested, so DELIVERY.
+DELIVERY|NORMAL||failed_attempt||egyptian_arabic|كتبتوا إن العميل رفض الاستلام وأنا ماكلمنيش حد أصلًا.|A wrongly recorded refusal is a delivery failure.
+DELIVERY|NORMAL||failed_attempt||msa|عاد المندوب بالطرد لأنه لم يعثر على العنوان، مع أنه مدوَّن بوضوح.|A failed delivery attempt is a delivery failure.
+DELIVERY|NORMAL||late_delivery||msa|مضى على طلبي ثلاثة أسابيع وما زال قيد التجهيز.|An order stuck for weeks is a delivery failure.
+DELIVERY|NORMAL||missing_delivery||msa|تسلمت الطاولة من دون الأرجل المذكورة في محتويات الشحنة.|Part of the shipment is missing and no return is requested, so DELIVERY.
+DELIVERY|NORMAL||wrong_address||msa|سُلّم طردي إلى مبنى آخر ولم يُعد إليّ.|A parcel left at the wrong address is a delivery failure.
+DELIVERY|NORMAL||stalled_tracking||code_switch|الـ tracking link بيقول no updates من يوم 3 في الشهر.|Tracking without updates for days is a delivery failure.
+DELIVERY|NORMAL||late_delivery||code_switch|دفعت express shipping ووصل بعد الـ standard كمان.|Paid fast delivery that came late is a delivery failure; no refund is requested.
+DELIVERY|NORMAL||failed_attempt||code_switch|الـ driver عمل cancel للـ delivery من غير ما يرن عليا.|A cancelled delivery visit is a delivery failure.
+DELIVERY|NORMAL||missing_delivery||code_switch|الـ locker فاضي والـ code اتبعتلي إن الـ parcel جواه.|An empty pickup locker is a missing delivery.
+DELIVERY|NORMAL||late_delivery||arabizi|el order et2aggel 3 marrat w kol marra ma7adesh beyballaghny.|Repeated postponement is a delivery failure.
+DELIVERY|NORMAL||missing_delivery||arabizi|ana masta2beltesh 7aga w el mandoob katib enno sallem.|Marked delivered but not received is a missing delivery.
+DELIVERY|NORMAL||wrong_address||arabizi|el tard ra7 el 3enwan el adeem ma3 enny ghayarto.|A parcel sent to the old address is a delivery failure.
+DELIVERY|NORMAL||late_delivery|typo|egyptian_arabic|التوصيل متاخر جداا والمفروض كان يوصل امبارج.|A missed delivery date is a delivery failure; the misspellings do not change the meaning.
+DELIVERY|NORMAL||courier_issue|sarcasm|egyptian_arabic|المندوب بتاعكم تحفة، بيكلمني الساعة ٢ بالليل عشان يسأل فين الشارع.|The sarcasm wraps a real courier failure, so it is DELIVERY and not feedback.
+DELIVERY|LOW||tracking||egyptian_arabic|الشحنة دلوقتي في أنهي محافظة؟|Ordinary tracking with no reported failure.
+DELIVERY|LOW||tracking||egyptian_arabic|عاوز أتابع الأوردر رقم ٤٠٧١، أدخل منين؟|Ordinary tracking with no reported failure.
+DELIVERY|LOW||tracking||egyptian_arabic|لا لا مش عايز ألغي، الأوردر لسه بيتجهز ولا اتشحن؟|Cancellation is rejected; it is an ordinary tracking question.
+DELIVERY|LOW||address_change||egyptian_arabic|نقلنا شقة تانية في نفس الشارع، أعدّل العنوان إزاي قبل ما يخرج؟|An address change with no failure.
+DELIVERY|LOW||delivery_area||egyptian_arabic|عندكم توصيل للعاشر من رمضان؟|A delivery coverage question with no failure.
+DELIVERY|LOW||delivery_appointment||msa|أفضّل أن يصل الطلب في عطلة نهاية الأسبوع، فهل هذا ممكن؟|A delivery appointment question with no failure.
+DELIVERY|LOW||delivery_cost||msa|ما تكلفة الشحن إلى الإسكندرية؟|A delivery information question with no failure.
+DELIVERY|LOW||tracking||msa|كيف أتابع حالة الطلب بعد خروجه من المستودع؟|Ordinary tracking with no reported failure.
+DELIVERY|LOW||delivery_appointment||code_switch|ممكن أختار time slot للـ delivery بعد الشغل؟|A delivery appointment question with no failure.
+DELIVERY|LOW||address_change||code_switch|عايز أضيف landmark على الـ address عشان الـ driver يوصل بسهولة.|An address detail with no failure.
+DELIVERY|LOW||delivery_pickup||code_switch|ممكن أستلم بنفسي من الـ store من غير shipping؟|A delivery-option question with no failure.
+DELIVERY|LOW||tracking||arabizi|el order haywsal emta ta2reeban?|Ordinary tracking with no reported failure.
+DELIVERY|LOW||tracking||arabizi|la2 mesh 3ayza alghi, ana bas batammen el tard 5arag wala lessa.|Cancellation is rejected; it is an ordinary tracking question.
+DELIVERY|LOW||delivery_contact||arabizi|momken aseeb el order ma3 el gaar law ana mesh mawgood?|A delivery arrangement question with no failure.
+DELIVERY|LOW||tracking||egyptian_arabic|خلاص الرقم وصلني، بس هو التتبع بيتحدّث كل قد إيه؟|The first issue is resolved; what is left is an ordinary tracking question.
+RETURNS|NORMAL||cancel_request||egyptian_arabic|عاوز ألغي طلب المراتب، اتفقنا نجيبها من مكان تاني.|A clear cancellation request; reviewed case returns_05 routes these to RETURNS/NORMAL.
+RETURNS|NORMAL||cancel_request||egyptian_arabic|لو سمحتم عايزة ألغي حجز الدولاب، الأوضة طلعت صغيرة عليه.|A clear cancellation request; reviewed case returns_05 routes these to RETURNS/NORMAL.
+RETURNS|NORMAL||cancel_request||msa|أطلب إلغاء شراء الدراجة قبل شحنها.|A clear cancellation request; reviewed case returns_05 routes these to RETURNS/NORMAL.
+RETURNS|NORMAL||cancel_request||code_switch|عايز ألغي الـ pre-order بتاع اللعبة.|A clear cancellation request; reviewed case returns_05 routes these to RETURNS/NORMAL.
+RETURNS|NORMAL||cancel_request||arabizi|3ayza alghi el talabeya kollaha, safart fag2a.|A clear cancellation request; reviewed case returns_05 routes these to RETURNS/NORMAL.
+RETURNS|NORMAL||exchange_request||egyptian_arabic|القميص قصير عليا، فيه أطول منه أبدله بيه؟|An exchange request based on fit.
+RETURNS|NORMAL||exchange_request||egyptian_arabic|عايز نفس الشنطة بس باللون البني بدل الأسود اللي استلمته.|An exchange request for another colour.
+RETURNS|NORMAL||wrong_item||egyptian_arabic|طلبت حلة ٢٤ وجاتلي ١٨، ابعتوا الصح وخدوا دي.|A wrong item where an exchange is wanted is RETURNS.
+RETURNS|NORMAL||damaged_item||egyptian_arabic|الكوبايات وصلت نصها متكسر، رجعولي بدالها.|A damaged item where a replacement is wanted is RETURNS.
+RETURNS|NORMAL||return_request||egyptian_arabic|البرفان ريحته مش عاجباني ولسه مافتحتوش غير مرة، أقدر أرجعه؟|A return request in the form of a question, as in reviewed case returns_03.
+RETURNS|NORMAL||return_pickup||egyptian_arabic|المرتجع متغلف وجاهز من الاتنين ومندوب الاستلام ماظهرش.|A missed return pickup belongs to RETURNS, not DELIVERY.
+RETURNS|NORMAL||exchange_request||msa|المقاس الذي وصلني ضيق، فهل يمكن استبداله بمقاس أوسع؟|An exchange request based on fit.
+RETURNS|NORMAL||return_request||msa|لم يعجبني قماش الستائر وأريد إعادتها خلال المدة المسموح بها.|A clear return request.
+RETURNS|NORMAL||damaged_item||msa|وصلت الساعة وزجاجها مخدوش، وأطلب نسخة سليمة منها.|A damaged item where a replacement is wanted is RETURNS.
+RETURNS|NORMAL||wrong_item||msa|استلمت شاحنًا لا يخص الطراز الذي طلبته، وأريد إرجاعه.|A wrong item where a return is wanted is RETURNS.
+RETURNS|NORMAL||return_pickup||msa|متى سيحضر مندوبكم لاستلام الغسالة التي أعيدها؟|Return pickup belongs to RETURNS.
+RETURNS|NORMAL||return_request||code_switch|الـ coffee machine صوتها عالي جدا، محتاج أعمل return وآخد فلوسي.|Return intent takes precedence over the refund that follows it.
+RETURNS|NORMAL||exchange_request||code_switch|عايز exchange للـ sneakers من 42 لـ 43.|An exchange request based on fit.
+RETURNS|NORMAL||wrong_item||code_switch|الـ cover اللي جالي لـ iPhone تاني، ابعتولي الـ model الصح.|A wrong item where an exchange is wanted is RETURNS.
+RETURNS|NORMAL||damaged_item||code_switch|الـ box واصل متبهدل والـ lamp مكسورة، عايز replacement.|A damaged item where a replacement is wanted is RETURNS.
+RETURNS|NORMAL||return_request||arabizi|3ayez aragga3 el micro, 7agmo akbar men el makan.|A clear return request.
+RETURNS|NORMAL||exchange_request||arabizi|momken abaddel el tishirt da b XL?|An exchange request based on fit.
+RETURNS|NORMAL||damaged_item||arabizi|el tarabeza feeha khadsh kebeer, 3ayez wa7da tanya badalha.|A damaged item where a replacement is wanted is RETURNS.
+RETURNS|NORMAL||return_pickup||arabizi|emta 7ad hayeegy yakhod el mortaga3 men 3andy?|Return pickup belongs to RETURNS.
+RETURNS|NORMAL||return_request|typo|egyptian_arabic|عايزه ارحع الفستان لانه شفاف قوي.|A clear return request despite the misspelling.
+RETURNS|NORMAL||return_request|sarcasm|egyptian_arabic|جميل أوي الروب اللي بيبهّت من أول غسلة، اتفضلوا خدوه ورجعولي الفلوس.|Sarcastic wording around a clear return request, so RETURNS and not feedback.
+PRODUCT|LOW||specification||egyptian_arabic|الترابيزة دي خشب طبيعي ولا ام دي اف؟|A specification question.
+PRODUCT|LOW||specification||egyptian_arabic|الشنطة تستحمل وزن كام كيلو؟|A specification question.
+PRODUCT|LOW||availability||egyptian_arabic|هينزل عندكم مقاسات أطفال من الجاكيت المبطن؟|An availability question.
+PRODUCT|LOW||usage||egyptian_arabic|أول مرة أستعمل القلاية، أسخنها قد إيه قبل البطاطس؟|A usage question; heating here is normal use, not a hazard.
+PRODUCT|LOW||usage||egyptian_arabic|صاحبي قالي ابعتلهم عايز ألغي، وأنا أصلًا بسأل الجهاز ده بيشتغل على ١١٠ فولت؟|The cancel wording is quoted; the customer's own question is a specification.
+PRODUCT|LOW||availability||egyptian_arabic|المقاس اللي كان خلصان رجع ولا لسه؟|An availability question; here لسه is not a service failure.
+PRODUCT|LOW||specification||msa|هل حقيبة الظهر مزودة بجيب مبطن للحاسوب المحمول؟|A specification question.
+PRODUCT|LOW||usage||msa|ما الطريقة الصحيحة لغسل اللحاف المصنوع من الريش؟|A usage question.
+PRODUCT|LOW||compatibility||msa|هل تتوافق هذه الطابعة مع أجهزة ماك؟|A compatibility question.
+PRODUCT|LOW||warranty||msa|كم تبلغ مدة ضمان الثلاجة؟|A general warranty question with no fault reported.
+PRODUCT|LOW||compatibility||code_switch|الـ earbuds دي فيها noise cancellation وبتشتغل على جهازين؟|A specification question; the word cancellation is a product feature.
+PRODUCT|LOW||specification||code_switch|الـ monitor ده refresh rate كام؟|A specification question.
+PRODUCT|LOW||availability||code_switch|الـ PS5 controller الأبيض هيبقى in stock قريب؟|An availability question.
+PRODUCT|LOW||usage||code_switch|إزاي أعمل reset للـ smart lamp؟|A usage question.
+PRODUCT|LOW||specification||code_switch|الـ power bank ده مسموح بيه في الطيارة؟ الـ capacity بتاعته 20000.|A specification question about a battery; no hazard is reported.
+PRODUCT|LOW||specification||arabizi|el bottle de betefdal sa2a kam sa3a?|A specification question.
+PRODUCT|LOW||compatibility||arabizi|el remote da beyemshy ma3 ay telefezyon?|A compatibility question.
+PRODUCT|LOW||availability||arabizi|3andoko el khallat da b sor3etein bas wala aktar?|A specification and availability question about one product.
+PRODUCT|LOW||usage||arabizi|el filter bta3 el mayya yetghayyar kol ad eh?|A usage question.
+PRODUCT|LOW||availability||arabizi|ana mesh 3ayez alghi 7aga, 3ayez bas a3raf el loon el azra2 mawgood wala la2.|Cancellation is rejected; it is an availability question.
+PRODUCT|NORMAL||warranty||egyptian_arabic|الموبايل بيفصل لوحده والبطارية ٦٠٪، ده يدخل في الضمان؟|A warranty question about a faulty product; no hazard and no return.
+PRODUCT|NORMAL||warranty||msa|توقف محرك الخلاط عن العمل بعد شهرين، فهل يغطي الضمان إصلاحه؟|A warranty question about a product that failed; no return is requested.
+PRODUCT|NORMAL||warranty||code_switch|الـ mouse الـ scroll بتاعه بقى يهنّج، الـ warranty بيغطي ده؟|A warranty question about a faulty product; no return is requested.
+PRODUCT|NORMAL||warranty||arabizi|zorar el volume waga3 men el speaker, el daman beyghatty da?|A warranty question about a faulty product; no return is requested.
+PRODUCT|NORMAL||product_condition||egyptian_arabic|الغسالة بتعمل صوت عالي في العصر من يوم ما جت، ده طبيعي؟|A product-condition question about a possible fault; no hazard and no return.
+OTHER|LOW||feedback||egyptian_arabic|تسلم إيديكم على التغليف الحلو.|Praise is general feedback.
+OTHER|LOW||feedback||egyptian_arabic|يا ريت تفتحوا فرع في طنطا.|A suggestion is general feedback.
+OTHER|LOW||job_inquiry||egyptian_arabic|بتاخدوا مناديب توصيل بموتوسيكل؟ معايا رخصة.|Recruitment is out of scope, although it mentions delivery.
+OTHER|LOW||feedback||egyptian_arabic|خلااااص لقيت الحل لوحدي، ولا يهمكم.|Here خلاص marks a solved problem, so nothing is left to act on.
+OTHER|LOW||feedback|sarcasm|egyptian_arabic|ده انتوا لو بتبيعوا الصبر كنتم كسبتوا دهب.|Sarcastic feedback with no supported request; it is not urgency evidence.
+OTHER|LOW||feedback||msa|تصميم الموقع الجديد أسهل بكثير من السابق.|Praise is general feedback.
+OTHER|LOW||job_inquiry||msa|إلى من أرسل سيرتي الذاتية للعمل في قسم التسويق؟|Recruitment is out of scope; reviewed case other_02 needs no review.
+OTHER|LOW||out_of_scope||msa|ما أفضل مطعم قريب من مقركم؟|A general question outside ticket-triage scope.
+OTHER|LOW||feedback||code_switch|الـ dark mode في الـ app شكله تحفة، good job.|Praise is general feedback.
+OTHER|LOW||out_of_scope||code_switch|عندكم courses في الـ digital marketing؟|The shop does not sell courses, so the request is out of scope.
+OTHER|LOW||feedback||arabizi|khalas ya gama3a el mawdoo3 etsalla7, alf shokr.|Here khalas marks a solved problem, so nothing is left to act on.
+OTHER|LOW||out_of_scope||arabizi|bet2aggaro 3arabeyat?|The shop does not rent cars, so the request is out of scope.

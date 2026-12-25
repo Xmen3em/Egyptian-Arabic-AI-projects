@@ -33,7 +33,7 @@ def test_draft_records_fail_before_quality_report_or_predictions(tmp_path):
         source, ROOT / "configs" / "development-splits-v1.json",
         ROOT / "configs" / "sources-v1.yaml", "2026-11-30T00:00:00Z",
     ).model_dump_json(), encoding="utf-8")
-    with pytest.raises(ValueError, match="40 reviewed"):
+    with pytest.raises(ValueError, match="all 40 reviewed"):
         generate_baseline_evidence(
             source, manifest, ROOT / "configs" / "baselines-v1.yaml",
             tmp_path / "report.json", tmp_path / "predictions.jsonl",
@@ -76,3 +76,13 @@ def test_baseline_evidence_is_labeled_validation_not_frozen_test():
     assert report["reviewed_train"] == 20 and report["reviewed_validation"] == 20
     results = (ROOT / "docs" / "baseline-results.md").read_text(encoding="utf-8")
     assert "There are **zero test records**" in results
+
+
+def test_baselines_accept_dataset_v2_with_its_own_split_file(tmp_path):
+    report = generate_baseline_evidence(
+        ROOT / "data" / "development-v2.json", ROOT / "artifacts" / "public" / "development-manifest-v2.json",
+        ROOT / "configs" / "baselines-v1.yaml", tmp_path / "report.json", tmp_path / "predictions.jsonl",
+        ROOT / "configs" / "development-splits-v2.json",
+    )
+    assert (report["reviewed_train"], report["reviewed_validation"]) == (20, 149)
+    assert len((tmp_path / "predictions.jsonl").read_text(encoding="utf-8").splitlines()) == 149 * 3 * 3

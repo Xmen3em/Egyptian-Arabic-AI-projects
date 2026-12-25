@@ -4,6 +4,7 @@ from collections import defaultdict
 from collections.abc import Sequence
 from enum import StrEnum
 import hashlib
+from typing import Literal
 import unicodedata
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -76,6 +77,23 @@ class ScenarioRecord(BaseModel):
             raise ValueError("original synthetic records must not claim an Internet source")
         if self.provenance is not Provenance.ORIGINAL_SYNTHETIC and not self.source_id:
             raise ValueError("external records require source_id")
+        return self
+
+
+class CandidateRecord(ScenarioRecord):
+    """A model-assisted draft awaiting human review. ScenarioRecord forbids the extra
+    fields, so gold loaders reject a candidate file instead of reading it as gold."""
+
+    label_source: Literal["model_assisted"]
+    group_id: str
+    topic: str = Field(pattern=r"^[a-z][a-z_]+$")
+    constructions: list[str] = Field(default_factory=list)
+    notes: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_group(self):
+        if self.group_id != self.scenario_id:
+            raise ValueError("group_id must equal scenario_id, the unit that is split and resampled")
         return self
 
 

@@ -1,0 +1,567 @@
+{
+  "kind": "unreviewed_model_assisted_candidates",
+  "candidates_file": "data/development-v2.candidates.json",
+  "candidates_sha256": "40644119ef7cc233f26465652409916198b88946781ecfefdef072c310824acb",
+  "source_sha256": {
+    "train": "850db4624daba4cd9e545bad51d2d039bf1ef2b136b554e7a73268fbc3418143",
+    "validation": "7c37ebd1203d228fcd7c36011cf52c019cf8055f5df1e505ac92afae0e4747a6",
+    "test": "a24d5b75dbafdbfd78a028e01f9260b0bdbc6417244cb3a52ce89b98caa7ccc3"
+  },
+  "reviewer_status": {
+    "draft": 782
+  },
+  "surface_forms": 782,
+  "scenarios": {
+    "train": 213,
+    "validation": 129,
+    "test": 110
+  },
+  "by_split_route_urgency_script": [
+    {
+      "split": "train",
+      "route": "BILLING",
+      "urgency": "LOW",
+      "scenarios": 14,
+      "egyptian_arabic": 5,
+      "msa": 3,
+      "code_switch": 3,
+      "arabizi": 3
+    },
+    {
+      "split": "train",
+      "route": "BILLING",
+      "urgency": "NORMAL",
+      "scenarios": 22,
+      "egyptian_arabic": 6,
+      "msa": 6,
+      "code_switch": 6,
+      "arabizi": 4
+    },
+    {
+      "split": "train",
+      "route": "BILLING",
+      "urgency": "HIGH",
+      "scenarios": 31,
+      "egyptian_arabic": 10,
+      "msa": 7,
+      "code_switch": 7,
+      "arabizi": 7
+    },
+    {
+      "split": "train",
+      "route": "DELIVERY",
+      "urgency": "LOW",
+      "scenarios": 15,
+      "egyptian_arabic": 6,
+      "msa": 3,
+      "code_switch": 3,
+      "arabizi": 3
+    },
+    {
+      "split": "train",
+      "route": "DELIVERY",
+      "urgency": "NORMAL",
+      "scenarios": 21,
+      "egyptian_arabic": 8,
+      "msa": 5,
+      "code_switch": 4,
+      "arabizi": 4
+    },
+    {
+      "split": "train",
+      "route": "RETURNS",
+      "urgency": "NORMAL",
+      "scenarios": 30,
+      "egyptian_arabic": 11,
+      "msa": 7,
+      "code_switch": 6,
+      "arabizi": 6
+    },
+    {
+      "split": "train",
+      "route": "PRODUCT",
+      "urgency": "LOW",
+      "scenarios": 22,
+      "egyptian_arabic": 7,
+      "msa": 4,
+      "code_switch": 6,
+      "arabizi": 5
+    },
+    {
+      "split": "train",
+      "route": "PRODUCT",
+      "urgency": "NORMAL",
+      "scenarios": 5,
+      "egyptian_arabic": 2,
+      "msa": 1,
+      "code_switch": 1,
+      "arabizi": 1
+    },
+    {
+      "split": "train",
+      "route": "PRODUCT",
+      "urgency": "HIGH",
+      "scenarios": 14,
+      "egyptian_arabic": 5,
+      "msa": 3,
+      "code_switch": 3,
+      "arabizi": 3
+    },
+    {
+      "split": "train",
+      "route": "OTHER",
+      "urgency": "LOW",
+      "scenarios": 39,
+      "egyptian_arabic": 14,
+      "msa": 9,
+      "code_switch": 8,
+      "arabizi": 8
+    },
+    {
+      "split": "validation",
+      "route": "BILLING",
+      "urgency": "LOW",
+      "scenarios": 6,
+      "egyptian_arabic": 2,
+      "msa": 2,
+      "code_switch": 1,
+      "arabizi": 1
+    },
+    {
+      "split": "validation",
+      "route": "BILLING",
+      "urgency": "NORMAL",
+      "scenarios": 10,
+      "egyptian_arabic": 4,
+      "msa": 2,
+      "code_switch": 2,
+      "arabizi": 2
+    },
+    {
+      "split": "validation",
+      "route": "BILLING",
+      "urgency": "HIGH",
+      "scenarios": 19,
+      "egyptian_arabic": 7,
+      "msa": 4,
+      "code_switch": 4,
+      "arabizi": 4
+    },
+    {
+      "split": "validation",
+      "route": "DELIVERY",
+      "urgency": "LOW",
+      "scenarios": 9,
+      "egyptian_arabic": 2,
+      "msa": 3,
+      "code_switch": 3,
+      "arabizi": 1
+    },
+    {
+      "split": "validation",
+      "route": "DELIVERY",
+      "urgency": "NORMAL",
+      "scenarios": 12,
+      "egyptian_arabic": 5,
+      "msa": 2,
+      "code_switch": 3,
+      "arabizi": 2
+    },
+    {
+      "split": "validation",
+      "route": "RETURNS",
+      "urgency": "NORMAL",
+      "scenarios": 19,
+      "egyptian_arabic": 8,
+      "msa": 4,
+      "code_switch": 3,
+      "arabizi": 4
+    },
+    {
+      "split": "validation",
+      "route": "PRODUCT",
+      "urgency": "LOW",
+      "scenarios": 9,
+      "egyptian_arabic": 3,
+      "msa": 2,
+      "code_switch": 2,
+      "arabizi": 2
+    },
+    {
+      "split": "validation",
+      "route": "PRODUCT",
+      "urgency": "NORMAL",
+      "scenarios": 3,
+      "egyptian_arabic": 1,
+      "msa": 0,
+      "code_switch": 1,
+      "arabizi": 1
+    },
+    {
+      "split": "validation",
+      "route": "PRODUCT",
+      "urgency": "HIGH",
+      "scenarios": 11,
+      "egyptian_arabic": 5,
+      "msa": 2,
+      "code_switch": 2,
+      "arabizi": 2
+    },
+    {
+      "split": "validation",
+      "route": "OTHER",
+      "urgency": "LOW",
+      "scenarios": 31,
+      "egyptian_arabic": 14,
+      "msa": 6,
+      "code_switch": 5,
+      "arabizi": 6
+    },
+    {
+      "split": "test",
+      "route": "BILLING",
+      "urgency": "LOW",
+      "scenarios": 5,
+      "egyptian_arabic": 5,
+      "msa": 5,
+      "code_switch": 5,
+      "arabizi": 5
+    },
+    {
+      "split": "test",
+      "route": "BILLING",
+      "urgency": "NORMAL",
+      "scenarios": 8,
+      "egyptian_arabic": 8,
+      "msa": 8,
+      "code_switch": 8,
+      "arabizi": 8
+    },
+    {
+      "split": "test",
+      "route": "BILLING",
+      "urgency": "HIGH",
+      "scenarios": 16,
+      "egyptian_arabic": 16,
+      "msa": 16,
+      "code_switch": 16,
+      "arabizi": 16
+    },
+    {
+      "split": "test",
+      "route": "DELIVERY",
+      "urgency": "LOW",
+      "scenarios": 6,
+      "egyptian_arabic": 6,
+      "msa": 6,
+      "code_switch": 6,
+      "arabizi": 6
+    },
+    {
+      "split": "test",
+      "route": "DELIVERY",
+      "urgency": "NORMAL",
+      "scenarios": 10,
+      "egyptian_arabic": 10,
+      "msa": 10,
+      "code_switch": 10,
+      "arabizi": 10
+    },
+    {
+      "split": "test",
+      "route": "RETURNS",
+      "urgency": "NORMAL",
+      "scenarios": 17,
+      "egyptian_arabic": 17,
+      "msa": 17,
+      "code_switch": 17,
+      "arabizi": 17
+    },
+    {
+      "split": "test",
+      "route": "PRODUCT",
+      "urgency": "LOW",
+      "scenarios": 8,
+      "egyptian_arabic": 8,
+      "msa": 8,
+      "code_switch": 8,
+      "arabizi": 8
+    },
+    {
+      "split": "test",
+      "route": "PRODUCT",
+      "urgency": "NORMAL",
+      "scenarios": 2,
+      "egyptian_arabic": 2,
+      "msa": 2,
+      "code_switch": 2,
+      "arabizi": 2
+    },
+    {
+      "split": "test",
+      "route": "PRODUCT",
+      "urgency": "HIGH",
+      "scenarios": 11,
+      "egyptian_arabic": 11,
+      "msa": 11,
+      "code_switch": 11,
+      "arabizi": 11
+    },
+    {
+      "split": "test",
+      "route": "OTHER",
+      "urgency": "LOW",
+      "scenarios": 27,
+      "egyptian_arabic": 27,
+      "msa": 27,
+      "code_switch": 27,
+      "arabizi": 27
+    }
+  ],
+  "review_reasons": {
+    "train": {
+      "insufficient_information": 14,
+      "multiple_intents": 16,
+      "none": 156,
+      "outside_policy": 13,
+      "safety_hazard": 14
+    },
+    "validation": {
+      "insufficient_information": 11,
+      "multiple_intents": 11,
+      "none": 85,
+      "outside_policy": 11,
+      "safety_hazard": 11
+    },
+    "test": {
+      "insufficient_information": 11,
+      "multiple_intents": 11,
+      "none": 66,
+      "outside_policy": 11,
+      "safety_hazard": 11
+    }
+  },
+  "topics": {
+    "train": {
+      "address_change": 2,
+      "availability": 5,
+      "cancel_request": 5,
+      "compatibility": 3,
+      "courier_issue": 1,
+      "damaged_item": 4,
+      "delivery_appointment": 2,
+      "delivery_area": 1,
+      "delivery_contact": 1,
+      "delivery_cost": 1,
+      "delivery_pickup": 1,
+      "double_charge_not_reported": 4,
+      "duplicate_charge": 12,
+      "exchange_request": 5,
+      "failed_attempt": 3,
+      "feedback": 7,
+      "invoice_request": 4,
+      "job_inquiry": 2,
+      "late_delivery": 6,
+      "missing_delivery": 5,
+      "mixed_request": 9,
+      "out_of_scope": 3,
+      "overcharge": 8,
+      "payment_failure": 4,
+      "payment_method": 4,
+      "payment_status": 2,
+      "payment_without_order": 9,
+      "personal_request": 9,
+      "product_condition": 1,
+      "refund_delay": 8,
+      "return_pickup": 3,
+      "return_request": 6,
+      "safety_hazard": 14,
+      "specification": 6,
+      "stalled_tracking": 1,
+      "tracking": 7,
+      "unclear_request": 14,
+      "unrecognized_charge": 10,
+      "unsafe_request": 4,
+      "usage": 5,
+      "warranty": 5,
+      "wrong_address": 2,
+      "wrong_invoice": 2,
+      "wrong_item": 3
+    },
+    "validation": {
+      "address_change": 2,
+      "availability": 2,
+      "cancel_request": 3,
+      "compatibility": 2,
+      "damaged_item": 2,
+      "delivery_appointment": 2,
+      "delivery_area": 1,
+      "delivery_contact": 1,
+      "double_charge_not_reported": 3,
+      "duplicate_charge": 7,
+      "exchange_request": 2,
+      "failed_attempt": 2,
+      "feedback": 6,
+      "invoice_request": 1,
+      "job_inquiry": 1,
+      "late_delivery": 5,
+      "missing_delivery": 2,
+      "mixed_request": 6,
+      "out_of_scope": 2,
+      "overcharge": 5,
+      "payment_failure": 1,
+      "payment_method": 2,
+      "payment_without_order": 6,
+      "personal_request": 8,
+      "refund_delay": 4,
+      "return_pickup": 2,
+      "return_request": 5,
+      "safety_hazard": 11,
+      "specification": 3,
+      "stalled_tracking": 1,
+      "tracking": 2,
+      "unclear_request": 11,
+      "unrecognized_charge": 6,
+      "unsafe_request": 3,
+      "usage": 2,
+      "warranty": 3,
+      "wrong_item": 2
+    },
+    "test": {
+      "address_change": 1,
+      "availability": 2,
+      "cancel_request": 3,
+      "compatibility": 1,
+      "courier_issue": 1,
+      "damaged_item": 2,
+      "delivery_appointment": 1,
+      "delivery_area": 1,
+      "double_charge_not_reported": 3,
+      "duplicate_charge": 6,
+      "exchange_request": 2,
+      "failed_attempt": 1,
+      "feedback": 3,
+      "invoice_request": 1,
+      "job_inquiry": 1,
+      "late_delivery": 3,
+      "missing_delivery": 2,
+      "mixed_request": 6,
+      "out_of_scope": 1,
+      "overcharge": 4,
+      "payment_failure": 1,
+      "payment_method": 1,
+      "payment_without_order": 5,
+      "personal_request": 7,
+      "refund_delay": 3,
+      "return_pickup": 2,
+      "return_request": 3,
+      "safety_hazard": 11,
+      "specification": 2,
+      "stalled_tracking": 1,
+      "tracking": 3,
+      "unclear_request": 11,
+      "unrecognized_charge": 5,
+      "unsafe_request": 4,
+      "usage": 2,
+      "warranty": 2,
+      "wrong_item": 2
+    }
+  },
+  "constructions": {
+    "train": {
+      "negation_ma_sh": 19,
+      "negation_mish": 11,
+      "lessa": 8,
+      "khalas": 3,
+      "arabic_digits": 12,
+      "latin_digits": 15,
+      "repeated_letters": 3,
+      "wants_cancel": 5,
+      "rejects_cancel": 3,
+      "polite_duplicate_charge": 4,
+      "sarcasm": 4,
+      "typo": 4
+    },
+    "validation": {
+      "negation_ma_sh": 19,
+      "negation_mish": 11,
+      "lessa": 6,
+      "khalas": 3,
+      "arabic_digits": 7,
+      "latin_digits": 8,
+      "repeated_letters": 3,
+      "wants_cancel": 3,
+      "rejects_cancel": 3,
+      "polite_duplicate_charge": 3,
+      "sarcasm": 3,
+      "typo": 4
+    },
+    "test": {
+      "negation_ma_sh": 22,
+      "negation_mish": 15,
+      "lessa": 5,
+      "khalas": 3,
+      "arabic_digits": 11,
+      "latin_digits": 14,
+      "repeated_letters": 3,
+      "wants_cancel": 4,
+      "rejects_cancel": 3,
+      "polite_duplicate_charge": 3,
+      "sarcasm": 5,
+      "typo": 4
+    }
+  },
+  "near_duplicate_similarity": 0.5,
+  "duplicates": {
+    "exact": [],
+    "normalized": [],
+    "near": [
+      {
+        "candidate": "v2_train_154_code_switch",
+        "reference": "candidates",
+        "match": "v2_validation_092_code_switch",
+        "similarity": 0.512,
+        "cross_split": true
+      },
+      {
+        "candidate": "v2_train_138_egyptian_arabic",
+        "reference": "candidates",
+        "match": "v2_validation_085_egyptian_arabic",
+        "similarity": 0.511,
+        "cross_split": true
+      },
+      {
+        "candidate": "v2_train_154_code_switch",
+        "reference": "candidates",
+        "match": "v2_test_083_code_switch",
+        "similarity": 0.506,
+        "cross_split": true
+      },
+      {
+        "candidate": "v2_train_148_arabizi",
+        "reference": "candidates",
+        "match": "v2_test_077_arabizi",
+        "similarity": 0.5,
+        "cross_split": true
+      },
+      {
+        "candidate": "v2_test_004_code_switch",
+        "reference": "policy_cases",
+        "match": "billing_01",
+        "similarity": 0.5
+      },
+      {
+        "candidate": "v2_test_004_code_switch",
+        "reference": "smoke_prompts",
+        "match": "smoke_01",
+        "similarity": 0.5
+      },
+      {
+        "candidate": "v2_test_004_code_switch",
+        "reference": "smoke_prompts",
+        "match": "smoke_02",
+        "similarity": 0.5
+      }
+    ]
+  }
+}

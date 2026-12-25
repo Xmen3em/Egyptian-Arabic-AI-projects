@@ -19,11 +19,24 @@ from egy_ticket_serving.contracts.manifest import DatasetManifest
 from egy_ticket_serving.contracts.policy import ReviewReason, ReviewStatus, RoutingLabel, UrgencyLabel
 
 
-def load_records(path: Path) -> list[ScenarioRecord]:
+# Scenario counts each published version must have, so a lost or added record is caught.
+EXPECTED_SCENARIOS = {
+    "1.0.0": {Split.TRAIN: 20, Split.VALIDATION: 20},
+    "2.0.0": {Split.TRAIN: 20, Split.VALIDATION: 149},
+}
+
+
+def load_records[Record: ScenarioRecord](
+    path: Path, record_type: type[Record] = ScenarioRecord
+) -> list[Record]:
     rows = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(rows, list):
         raise ValueError("dataset source must be a JSON array")
-    return [ScenarioRecord.model_validate(row) for row in rows]
+    return [record_type.model_validate(row) for row in rows]
+
+
+def dump_records(records: Sequence[ScenarioRecord]) -> str:
+    return "[\n" + ",\n".join("  " + record.model_dump_json() for record in records) + "\n]\n"
 
 
 def eligible_records(records: Sequence[ScenarioRecord], split: Split) -> list[ScenarioRecord]:
@@ -33,7 +46,7 @@ def eligible_records(records: Sequence[ScenarioRecord], split: Split) -> list[Sc
     ]
 
 
-def _arabic_fold(text: str) -> str:
+def arabic_fold(text: str) -> str:
     normalized = unicodedata.normalize("NFC", normalize_for_duplicate(text))
     return normalized.translate(str.maketrans("أإآٱةى", "ااااهي"))
 
@@ -42,7 +55,7 @@ def _near_duplicate_candidates(records: Sequence[ScenarioRecord]) -> list[dict[s
     folded: dict[str, ScenarioRecord] = {}
     candidates = []
     for record in records:
-        key = _arabic_fold(record.text)
+        key = arabic_fold(record.text)
         previous = folded.get(key)
         if previous and previous.scenario_id != record.scenario_id:
             candidates.append({
@@ -55,7 +68,7 @@ def _near_duplicate_candidates(records: Sequence[ScenarioRecord]) -> list[dict[s
 
 
 def build_manifest(
-    records_path: Path, splits_path: Path, sources_path: Path, created_at: str
+    records_path: Path, splits_path: Path, sources_path: Path, created_at: str, dataset_version: str = "1.0.0"
 ) -> DatasetManifest:
     records = load_records(records_path)
     splits = json.loads(splits_path.read_text(encoding="utf-8"))
@@ -74,7 +87,7 @@ def build_manifest(
         if group and all(record.reviewer_status == "reviewed" for record in group):
             complete_splits.append(split.value)
     return DatasetManifest(
-        dataset_version="1.0.0",
+        dataset_version=dataset_version,
         policy_version="1.0.0",
         records_sha256=hashlib.sha256(records_path.read_bytes()).hexdigest(),
         split_manifest_sha256=hashlib.sha256(splits_path.read_bytes()).hexdigest(),
@@ -87,12 +100,14 @@ def build_manifest(
     )
 
 
-def _coverage_errors(records: Sequence[ScenarioRecord]) -> list[str]:
+def _coverage_errors(records: Sequence[ScenarioRecord], dataset_version: str) -> list[str]:
+    if dataset_version not in EXPECTED_SCENARIOS:
+        return [f"unknown dataset_version: {dataset_version}"]
     errors = []
-    for split in (Split.TRAIN, Split.VALIDATION):
+    for split, expected in EXPECTED_SCENARIOS[dataset_version].items():
         group = [record for record in records if record.split is split]
-        if len(group) != 20:
-            errors.append(f"{split.value} must contain exactly 20 scenarios")
+        if len(group) != expected:
+            errors.append(f"{split.value} must contain exactly {expected} scenarios")
         if {record.routing for record in group} != set(RoutingLabel):
             errors.append(f"{split.value} must cover every route")
         if {record.urgency for record in group} != set(UrgencyLabel):
@@ -110,7 +125,6 @@ def validate_development(
     records_path: Path,
     splits_path: Path,
     sources_path: Path,
-    expected_groups: int = 20,
 ) -> list[str]:
     errors = validate_records(records, manifest=manifest, known_source_ids=set())
     active_hash = hashlib.sha256(records_path.read_bytes()).hexdigest()
@@ -123,12 +137,10 @@ def validate_development(
     expected_splits = {record.scenario_id: record.split.value for record in records}
     if manifest.scenario_splits != expected_splits:
         errors.append("scenario_splits does not match active source")
-    if len(records) != expected_groups * 2:
-        errors.append(f"development source must contain {expected_groups * 2} records")
     if any(record.split is Split.TEST for record in records):
         errors.append("development source must not contain frozen-test records")
     if any(record.provenance is not Provenance.ORIGINAL_SYNTHETIC for record in records):
         errors.append("development source must contain only original synthetic records")
     if manifest.reviewer_count != len({record.reviewer_id for record in records if record.reviewer_status == "reviewed"}):
         errors.append("manifest reviewer_count does not match active source")
-    return [*errors, *_coverage_errors(records)]
+    return [*errors, *_coverage_errors(records, manifest.dataset_version)]

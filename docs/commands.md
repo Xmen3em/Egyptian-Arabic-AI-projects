@@ -47,7 +47,43 @@ Validate the active reviewed development increment and reproduce its determinist
 .venv\Scripts\python -m evaluation.run_baselines --data data/development-v1.draft.json --manifest artifacts/public/development-manifest-v1.json --config configs/baselines-v1.yaml --output artifacts/public/baseline-validation-v1.json --predictions artifacts/public/baseline-validation-v1.jsonl
 ```
 
-The report requires 40 explicitly reviewed records: 20 train / 20 validation, no test. Review decisions must be supplied explicitly; draft schema validity never grants approval. See [baseline results](baseline-results.md) for actual metrics and limitations.
+Draft the unreviewed v2 candidates. Both output files must be new:
+
+```powershell
+.venv\Scripts\python -m evaluation.draft_scenarios --output data/development-v2.candidates.json --report artifacts/public/development-v2-candidates-report-v1.json
+```
+
+Write a blind labelling page for one split. It shows ticket text only, never the drafted labels, and approves nothing:
+
+```powershell
+.venv\Scripts\python -m evaluation.labelling_sheet --split validation --output artifacts/private/labelling-sheet-validation-v2.html
+```
+
+Write a faster approval page that shows the draft beside a second model's labels, disagreements first. Results from it are model-drafted and human-approved, not blind:
+
+```powershell
+.venv\Scripts\python -m evaluation.labelling_sheet --split validation --agent-labels artifacts/private/agent-labels-validation-v2.json --output artifacts/private/approval-sheet-validation-v2.html
+```
+
+Apply your own review decisions to the candidates. This changes the candidate file and never writes a gold manifest:
+
+```powershell
+.venv\Scripts\python -m evaluation.review_dataset --candidates --source data/development-v2.candidates.json --decisions artifacts/private/review-decisions-v2.json --history artifacts/private/review-history-v2.jsonl
+```
+
+Add a fully reviewed split to a new dataset version. All three output files must be new, so change the version in their names:
+
+```powershell
+.venv\Scripts\python -m evaluation.promote_candidates --base data/development-v1.draft.json --candidates data/development-v2.candidates.json --split validation --dataset-version 2.0.0 --output data/development-v2.json --splits-output configs/development-splits-v2.json --manifest artifacts/public/development-manifest-v2.json
+```
+
+Validate dataset 2.0.0:
+
+```powershell
+.venv\Scripts\python -m evaluation.validate_dataset data/development-v2.json --manifest artifacts/public/development-manifest-v2.json --splits configs/development-splits-v2.json
+```
+
+The baseline report requires 40 explicitly reviewed records: 20 train / 20 validation, no test. Review decisions must be supplied explicitly; draft schema validity never grants approval. See [baseline results](baseline-results.md) for actual metrics and limitations.
 
 Reproduce the frozen two-candidate prompt comparison after the reviewed manifest passes:
 

@@ -4,9 +4,10 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from egy_ticket_serving.contracts.dataset import Split
-from egy_ticket_serving.datasets.manifest import build_manifest, eligible_records, load_records
+from egy_ticket_serving.contracts.dataset import CandidateRecord, Split, content_hash
+from egy_ticket_serving.datasets.manifest import build_manifest, dump_records, eligible_records, load_records
 from egy_ticket_serving.datasets.review import apply_review_decisions
+from evaluation.review_dataset import main as review_command
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -108,3 +109,75 @@ def test_empty_decision_batch_is_rejected(tmp_path):
     decisions = write_decisions(tmp_path, [])
     with pytest.raises(ValueError, match="decision"):
         apply_review_decisions(source, decisions, tmp_path / "history.jsonl")
+
+
+CANDIDATE_LABELS = {"routing": "RETURNS", "urgency": "NORMAL", "needs_review": False, "review_reason": ""}
+CANDIDATE_TEXTS = {
+    "egyptian_arabic": "عايز أرجع الغلاية",
+    "msa": "أريد إرجاع الغلاية",
+    "code_switch": "عايز أعمل return للغلاية",
+    "arabizi": "3ayez aragga3 el ghallaya",
+}
+
+
+def candidate_source(tmp_path):
+    records = [CandidateRecord(
+        scenario_id="v2_test_001", group_id="v2_test_001", surface_id=f"v2_test_001_{script}",
+        text=text, script=script, dialect=script, split="test", provenance="original_synthetic",
+        generation_method="model_assisted_draft", label_source="model_assisted", reviewer_status="draft",
+        policy_version="1.0.0", content_sha256=content_hash(text), topic="return_request",
+        notes="Return request.", **CANDIDATE_LABELS,
+    ) for script, text in CANDIDATE_TEXTS.items()]
+    source = tmp_path / "candidates.json"
+    source.write_text(dump_records(records), encoding="utf-8")
+    return source
+
+
+def review_candidates(tmp_path, source, *rows):
+    decisions = write_decisions(tmp_path, list(rows))
+    apply_review_decisions(source, decisions, tmp_path / "history.jsonl", CandidateRecord)
+    return load_records(source, CandidateRecord)
+
+
+def test_group_decision_covers_every_variant_and_logs_each_one(tmp_path):
+    source = candidate_source(tmp_path)
+    records = review_candidates(tmp_path, source, decision("v2_test_001"))
+
+    assert {(record.reviewer_status, record.reviewer_id) for record in records} == {("reviewed", "initial_user")}
+    entries = [json.loads(line) for line in (tmp_path / "history.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert [entry["after"]["surface_id"] for entry in entries] == [record.surface_id for record in records]
+
+
+def test_text_fix_changes_only_the_named_variant(tmp_path):
+    source = candidate_source(tmp_path)
+    records = review_candidates(tmp_path, source, decision(
+        "v2_test_001", "correct", surface_id="v2_test_001_msa", corrections={"text": "أرغب في إرجاع الغلاية"},
+    ))
+
+    assert {str(record.script): record.text for record in records} == CANDIDATE_TEXTS | {"msa": "أرغب في إرجاع الغلاية"}
+
+
+@pytest.mark.parametrize("updates, message", [
+    ({"corrections": {"text": "نص واحد"}}, "surface_id"),
+    ({"surface_id": "v2_test_001_msa", "corrections": {"urgency": "LOW"}}, "same labels"),
+    ({"surface_id": "v2_test_001_french", "corrections": {"text": "نص"}}, "unknown"),
+])
+def test_fixes_that_would_break_a_matched_group_are_refused(tmp_path, updates, message):
+    source = candidate_source(tmp_path)
+    original = source.read_bytes()
+    with pytest.raises(ValueError, match=message):
+        review_candidates(tmp_path, source, decision("v2_test_001", "correct", **updates))
+    assert source.read_bytes() == original
+
+
+def test_candidate_command_reviews_without_writing_a_gold_manifest(tmp_path, capsys):
+    source = candidate_source(tmp_path)
+    decisions = write_decisions(tmp_path, [decision("v2_test_001")])
+    arguments = ["--candidates", "--source", str(source), "--decisions", str(decisions),
+                 "--history", str(tmp_path / "history.jsonl")]
+    review_command(arguments)
+    assert "surface_forms: reviewed=4 draft=0 rejected=0" in capsys.readouterr().out
+
+    with pytest.raises(SystemExit):
+        review_command([*arguments, "--manifest", str(tmp_path / "manifest.json")])
+    assert not (tmp_path / "manifest.json").exists()

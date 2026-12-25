@@ -1,10 +1,12 @@
 """Compare two frozen prompt candidates on reviewed validation, never test."""
 
 import argparse
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
 from pathlib import Path
+import threading
 import time
 from typing import Literal
 
@@ -136,6 +138,57 @@ def _generate(model, tokenizer, messages: list[dict[str, str]], config: PromptCo
     return tokenizer.decode(new_ids, skip_special_tokens=True).strip(), len(new_ids)
 
 
+def evaluate_candidates(
+    model, load_tokenizer: Callable[[], object], validation: Sequence[ScenarioRecord],
+    demonstrations: Sequence[ScenarioRecord], config: PromptConfig,
+    *, constrained: bool, workers: int, write_row: Callable[[dict], None],
+) -> dict:
+    """Score both prompts on every ticket. Workers share one read-only model; rows keep validation order.
+
+    Each worker sets the configured torch thread count, which is per thread, so an answer does not
+    depend on the number of workers. Latency does: it is not a benchmark when workers share the CPU.
+    """
+    local = threading.local()
+
+    def prepare_worker() -> None:
+        torch.set_num_threads(config.torch_num_threads)
+        local.tokenizer = load_tokenizer()
+
+    def answer(job: tuple[PromptCandidate, ScenarioRecord, str]) -> tuple[Prediction, dict]:
+        candidate, record, task = job
+        started = time.perf_counter()
+        raw_text = ""
+        parsed = None
+        error = None
+        new_tokens = None
+        try:
+            messages = build_prompt_messages(record, task, demonstrations, candidate.demonstrations)
+            raw_text, new_tokens = _generate(model, local.tokenizer, messages, config, constrained, task)
+            parsed = parse_routing(raw_text) if task == "routing" else parse_urgency(raw_text)
+        except Exception as exc:
+            error = f"{type(exc).__name__}: {exc}"
+        prediction = _prediction(record, task, parsed)
+        return prediction, {
+            "candidate": candidate.name, **prediction.model_dump(mode="json"),
+            "raw_text": raw_text, "error": error, "new_tokens": new_tokens,
+            "latency_seconds": round(time.perf_counter() - started, 4),
+        }
+
+    results = {}
+    with ThreadPoolExecutor(workers, initializer=prepare_worker) as pool:
+        for candidate in config.candidates:
+            jobs = [(candidate, record, task) for record in validation for task in ("routing", "urgency")]
+            predictions = []
+            for prediction, row in pool.map(answer, jobs):
+                predictions.append(prediction)
+                write_row(row)
+            results[candidate.name] = {
+                task: quality_metrics([prediction for prediction in predictions if prediction.task == task])
+                for task in ("routing", "urgency")
+            }
+    return results
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", required=True, type=Path)
@@ -144,6 +197,8 @@ def main() -> None:
     parser.add_argument("--predictions", required=True, type=Path)
     parser.add_argument("--constrained", action="store_true")
     parser.add_argument("--manifest", type=Path, default=Path("artifacts/public/development-manifest-v1.json"))
+    parser.add_argument("--splits", type=Path, default=Path("configs/development-splits-v1.json"))
+    parser.add_argument("--workers", type=int, default=1, help="Tickets answered at once by one shared model.")
     args = parser.parse_args()
     config = load_prompt_config(args.config)
     torch.set_num_threads(config.torch_num_threads)
@@ -152,59 +207,41 @@ def main() -> None:
     validate_prompt_identity(config)
     records = load_records(args.data)
     active_manifest = DatasetManifest.model_validate_json(args.manifest.read_text(encoding="utf-8"))
-    errors = validate_development(records, active_manifest, args.data, root / "development-splits-v1.json", root / "sources-v1.yaml")
+    errors = validate_development(records, active_manifest, args.data, args.splits, root / "sources-v1.yaml")
     if errors:
         raise ValueError("invalid development manifest: " + "; ".join(errors))
     train = eligible_records(records, Split.TRAIN)
     validation = eligible_records(records, Split.VALIDATION)
-    if len(records) != 40 or len(train) != 20 or len(validation) != 20:
-        raise ValueError("prompt evaluation requires all 40 reviewed development records")
+    if len(train) + len(validation) != len(records):
+        raise ValueError(f"prompt evaluation requires all {len(records)} reviewed development records")
     demonstrations = select_demonstrations(records, config.demonstration_ids)
-    tokenizer = AutoTokenizer.from_pretrained(config.model_id, revision=config.revision, trust_remote_code=False)
-    if not getattr(tokenizer, "chat_template", None):
+
+    def load_tokenizer():
+        return AutoTokenizer.from_pretrained(config.model_id, revision=config.revision, trust_remote_code=False)
+
+    if not getattr(load_tokenizer(), "chat_template", None):
         raise ValueError("pinned tokenizer has no chat template")
     model = AutoModelForCausalLM.from_pretrained(
         config.model_id, revision=config.revision, dtype=torch.float32, trust_remote_code=False,
         attn_implementation=config.attn_implementation,
     ).to("cpu").eval()
-    predictions_output = args.predictions.open("w", encoding="utf-8", newline="\n")
-    results = {}
-    try:
-        for candidate in config.candidates:
-            predictions = []
-            for record in validation:
-                for task in ("routing", "urgency"):
-                    started = time.perf_counter()
-                    raw_text = ""
-                    parsed = None
-                    error = None
-                    new_tokens = None
-                    try:
-                        messages = build_prompt_messages(record, task, demonstrations, candidate.demonstrations)
-                        raw_text, new_tokens = _generate(model, tokenizer, messages, config, args.constrained, task)
-                        parsed = parse_routing(raw_text) if task == "routing" else parse_urgency(raw_text)
-                    except Exception as exc:
-                        error = f"{type(exc).__name__}: {exc}"
-                    prediction = _prediction(record, task, parsed)
-                    predictions.append(prediction)
-                    row = {
-                        "candidate": candidate.name, **prediction.model_dump(mode="json"),
-                        "raw_text": raw_text, "error": error, "new_tokens": new_tokens,
-                        "latency_seconds": round(time.perf_counter() - started, 4),
-                        "model_revision": config.revision, "prompt_config_sha256": sha256(args.config.read_bytes()).hexdigest(),
-                        "constrained_decoding": args.constrained, "parser_version": "review-reason-v2",
-                    }
-                    predictions_output.write(json.dumps(row, ensure_ascii=False) + "\n")
-                    predictions_output.flush()
-            results[candidate.name] = {
-                task: quality_metrics([prediction for prediction in predictions if prediction.task == task])
-                for task in ("routing", "urgency")
-            }
-    finally:
-        predictions_output.close()
+    identity = {
+        "model_revision": config.revision, "prompt_config_sha256": sha256(args.config.read_bytes()).hexdigest(),
+        "constrained_decoding": args.constrained, "parser_version": "review-reason-v2",
+    }
+    with args.predictions.open("w", encoding="utf-8", newline="\n") as predictions_output:
+        def write_row(row: dict) -> None:
+            predictions_output.write(json.dumps(row | identity, ensure_ascii=False) + "\n")
+            predictions_output.flush()
+
+        results = evaluate_candidates(
+            model, load_tokenizer, validation, demonstrations, config,
+            constrained=args.constrained, workers=args.workers, write_row=write_row,
+        )
     report = {
         "kind": "validation_not_frozen_test",
         "constrained_decoding": args.constrained,
+        "workers": args.workers,
         "reviewer_count": active_manifest.reviewer_count,
         "reviewed_train": len(train), "reviewed_validation": len(validation),
         "data_sha256": sha256(args.data.read_bytes()).hexdigest(),
