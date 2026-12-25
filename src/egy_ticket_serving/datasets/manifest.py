@@ -23,6 +23,7 @@ from egy_ticket_serving.contracts.policy import ReviewReason, ReviewStatus, Rout
 EXPECTED_SCENARIOS = {
     "1.0.0": {Split.TRAIN: 20, Split.VALIDATION: 20},
     "2.0.0": {Split.TRAIN: 20, Split.VALIDATION: 149},
+    "3.0.0": {Split.TRAIN: 233, Split.VALIDATION: 149},
 }
 
 

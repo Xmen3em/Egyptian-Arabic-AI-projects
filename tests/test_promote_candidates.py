@@ -127,3 +127,18 @@ def test_published_v2_is_v1_plus_the_approved_validation_scenarios():
     assert len(added) == 129
     assert {(record.split, record.generation_method, record.reviewer_id) for record in added} == {
         (Split.VALIDATION, APPROVED_NOT_BLIND, "initial_user")}
+
+
+def test_published_v3_adds_only_reviewed_train_scenarios_to_v2():
+    path, splits = ROOT / "data" / "development-v3.json", ROOT / "configs" / "development-splits-v3.json"
+    manifest = DatasetManifest.model_validate_json(
+        (ROOT / "artifacts" / "public" / "development-manifest-v3.json").read_text(encoding="utf-8"))
+    records = load_records(path)
+    assert validate_development(records, manifest, path, splits, SOURCES) == []
+    assert manifest.dataset_version == "3.0.0"
+    base = load_records(V2)
+    added = records[len(base):]
+    assert records[:len(base)] == base
+    assert len(added) == 213
+    assert {(record.split, record.generation_method, record.reviewer_id) for record in added} == {
+        (Split.TRAIN, APPROVED_NOT_BLIND, "initial_user")}
