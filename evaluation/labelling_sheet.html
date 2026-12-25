@@ -38,6 +38,9 @@
   .choice small, .muted { color: var(--muted); font-size: .875rem; }
   .choice small { display: block; }
   .field { display: block; margin-top: .5rem; }
+  .tag { display: inline-block; margin-inline-start: .375rem; padding: 0 .375rem; border: 1px solid var(--accent); border-radius: .75rem; color: var(--accent); font-size: .75rem; font-weight: 600; }
+  #proposal { font-size: .875rem; margin-bottom: .5rem; }
+  #proposal p { overflow-wrap: anywhere; }
   input[type=text] { display: block; width: 100%; margin-top: .25rem; padding: .5rem; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: .375rem; }
   .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1rem; }
   /* Keeps "Save and next" on screen: it is pressed once per ticket. */
@@ -60,8 +63,9 @@
     <h1 id="position" tabindex="-1"></h1>
     <p id="count" class="muted" role="status"></p>
   </header>
-  <progress id="progress" aria-label="Tickets labelled" value="0"></progress>
+  <progress id="progress" aria-label="Tickets done" value="0"></progress>
   <p id="ticket"></p>
+  <div id="proposal" hidden></div>
 
   <form id="labels">
     <div class="groups">
@@ -73,7 +77,7 @@
       <input type="text" name="note" dir="auto" autocomplete="off">
     </label>
     <div class="actions">
-      <button class="primary" type="submit">Save and next</button>
+      <button id="save" class="primary" type="submit">Save and next</button>
       <button id="back" type="button">Back</button>
       <button id="skip" type="button">Skip for now</button>
       <button id="unlabelled" type="button">Go to next unlabelled</button>
@@ -120,7 +124,10 @@ const fields = Object.keys(sheet.choices);
 const form = document.getElementById("labels");
 const exportForm = document.getElementById("export");
 const element = (id) => document.getElementById(id);
-const storageKey = `ticket-labels:${sheet.split}`;
+// With proposals on screen a ticket counts only once it is approved; pre-filled choices are not a decision.
+const approving = sheet.basis === "model_proposals_shown";
+const done = approving ? "approved" : "labelled";
+const storageKey = `ticket-${approving ? "approvals" : "labels"}:${sheet.split}`;
 
 function load() {
   try {
@@ -161,19 +168,55 @@ function addChoices(field) {
   }
 }
 
+function showProposal(ticket) {
+  document.querySelectorAll(".tag").forEach((tag) => tag.remove());
+  for (const field of fields) {
+    for (const [source, name] of [["draft", "Draft"], ["agent", "Agent"]]) {
+      const radio = [...form.elements[field]].find((choice) => choice.value === ticket[source][field]);
+      const tag = Object.assign(document.createElement("span"), { className: "tag", textContent: name });
+      radio.parentElement.querySelector("b").append(tag);
+    }
+  }
+  const names = { routing: "route", urgency: "urgency", review_reason: "human review" };
+  const lines = [
+    ticket.differs.length
+      ? `The draft and the agent disagree on ${ticket.differs.map((field) => names[field]).join(" and ")}. Choose one.`
+      : "The draft and the agent agree. Check it before you approve.",
+    `Draft: ${ticket.draft.note}`,
+  ];
+  if (ticket.agent.note) lines.push(`Agent: ${ticket.agent.note}`);
+  element("proposal").replaceChildren(...lines.map((line, position) => Object.assign(
+    document.createElement("p"), { textContent: line, className: position ? "muted" : "" })));
+}
+
+function agreedLabels(ticket) {
+  return Object.fromEntries(fields.filter((field) => !ticket.differs.includes(field))
+    .map((field) => [field, ticket.draft[field]]));
+}
+
+function store() {
+  const answers = Object.fromEntries(new FormData(form));
+  if (answers.note.trim() === "") delete answers.note;
+  state.labels[keyOf(sheet.tickets[index])] = answers;
+  save();
+  showCount();
+}
+
 function showCount() {
-  const done = sheet.tickets.filter(isComplete).length;
-  element("count").textContent = done === sheet.tickets.length
-    ? `All ${done} labelled. Download your labels below.`
-    : `${done} labelled, ${sheet.tickets.length - done} left`;
-  element("progress").value = done;
-  element("unlabelled").disabled = done === sheet.tickets.length;
+  const total = sheet.tickets.length;
+  const finished = sheet.tickets.filter(isComplete).length;
+  element("count").textContent = finished === total
+    ? `All ${finished} ${done}. Download your labels below.`
+    : `${finished} ${done}, ${total - finished} left`;
+  element("progress").value = finished;
+  element("unlabelled").disabled = finished === total;
 }
 
 function show(newIndex, moveFocus = true) {
   index = newIndex;
   const ticket = sheet.tickets[index];
-  const saved = state.labels[keyOf(ticket)] ?? {};
+  const saved = state.labels[keyOf(ticket)] ?? (approving ? agreedLabels(ticket) : {});
+  if (approving) showProposal(ticket);
   element("position").textContent = `Ticket ${index + 1} of ${sheet.tickets.length}`;
   element("ticket").textContent = ticket.text;
   // First-letter detection would lay out Arabic tickets that open with an English word left to right.
@@ -197,15 +240,12 @@ function nextUnlabelled(from) {
 }
 
 form.addEventListener("input", () => {
-  const answers = Object.fromEntries(new FormData(form));
-  if (answers.note.trim() === "") delete answers.note;
-  state.labels[keyOf(sheet.tickets[index])] = answers;
-  save();
-  showCount();
+  if (!approving) store();
 });
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
+  store();
   show(index + 1 < sheet.tickets.length ? index + 1 : nextUnlabelled(0) ?? index);
 });
 element("back").addEventListener("click", () => show(index - 1));
@@ -222,17 +262,23 @@ exportForm.addEventListener("submit", (event) => {
   const labels = sheet.tickets.filter(isComplete)
     .map((ticket) => ({ content_sha256: keyOf(ticket), ...state.labels[keyOf(ticket)] }));
   const file = {
-    split: sheet.split, policy_versions: sheet.policy_versions, reviewer_id: state.reviewer_id,
+    basis: sheet.basis, split: sheet.split, policy_versions: sheet.policy_versions, reviewer_id: state.reviewer_id,
     exported_at: new Date().toISOString(), tickets: sheet.tickets.length, labels,
   };
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2) + "\n"], { type: "application/json" }));
-  link.download = `labels-${sheet.split}-${state.reviewer_id}.json`;
+  link.download = `${approving ? "approvals" : "labels"}-${sheet.split}-${state.reviewer_id}.json`;
   link.click();
   element("export-status").textContent = `Downloaded ${labels.length} of ${sheet.tickets.length} labels.`;
 });
 
 fields.forEach(addChoices);
+if (approving) {
+  document.title = "Approve labels";
+  element("save").textContent = "Approve and next";
+  element("unlabelled").textContent = "Go to next unapproved";
+  element("proposal").hidden = false;
+}
 element("progress").max = sheet.tickets.length;
 exportForm.elements.reviewer_id.value = state.reviewer_id;
 show(nextUnlabelled(0) ?? 0, false);

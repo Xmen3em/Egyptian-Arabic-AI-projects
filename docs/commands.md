@@ -59,6 +59,12 @@ Write a blind labelling page for one split. It shows ticket text only, never the
 .venv\Scripts\python -m evaluation.labelling_sheet --split validation --output artifacts/private/labelling-sheet-validation-v2.html
 ```
 
+Write a faster approval page that shows the draft beside a second model's labels, disagreements first. Results from it are model-drafted and human-approved, not blind:
+
+```powershell
+.venv\Scripts\python -m evaluation.labelling_sheet --split validation --agent-labels artifacts/private/agent-labels-validation-v2.json --output artifacts/private/approval-sheet-validation-v2.html
+```
+
 Apply your own review decisions to the candidates. This changes the candidate file and never writes a gold manifest:
 
 ```powershell

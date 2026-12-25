@@ -8,7 +8,7 @@ import pytest
 from egy_ticket_serving.contracts.dataset import Split
 from egy_ticket_serving.contracts.policy import ReviewReason, RoutingLabel, UrgencyLabel
 from evaluation.draft_scenarios import read_source, write_candidates
-from evaluation.labelling_sheet import build_sheet, main, render_page
+from evaluation.labelling_sheet import build_approval_sheet, build_sheet, load_agent_labels, main, render_page
 
 
 HEADER = "route|urgency|reason|topic|tags|script|text|note"
@@ -85,3 +85,74 @@ def test_test_split_is_not_offered_because_its_four_variants_share_one_label(tmp
         main(["--split", "test", "--output", str(tmp_path / "sheet.html")])
     assert refused.value.code == 2
     assert not (tmp_path / "sheet.html").exists()
+
+
+def agent_labels(records, **changes):
+    """One model label per record, equal to its draft unless changes names the record's scenario."""
+    return {
+        record.content_sha256: {
+            "routing": record.routing.value, "urgency": record.urgency.value,
+            "review_reason": record.review_reason.value, "note": "",
+            **changes.get(record.scenario_id, {}),
+        }
+        for record in records
+    }
+
+
+def write_agent_labels(path, labels, **overrides):
+    rows = [{"content_sha256": key, **label} for key, label in labels.items()]
+    path.write_text(json.dumps(
+        {"split": "validation", "label_source": "model", "model": "test-model", "labels": rows} | overrides,
+        ensure_ascii=False), encoding="utf-8")
+    return path
+
+
+def test_approval_sheet_shows_both_proposals_with_disagreements_then_high_first(tmp_path):
+    records = drafts(tmp_path, *ROWS)
+    question, charge, late, hazard = records
+    labels = agent_labels(records, **{question.scenario_id: {"urgency": "NORMAL", "note": "Torn."}})
+    tickets = build_approval_sheet(records, Split.VALIDATION, labels)["tickets"]
+
+    assert [ticket["differs"] for ticket in tickets] == [["urgency"], [], [], []]
+    assert tickets[0]["text"] == question.text
+    assert tickets[0]["draft"] == {"routing": "PRODUCT", "urgency": "LOW", "review_reason": "", "note": question.notes}
+    assert tickets[0]["agent"] == {"routing": "PRODUCT", "urgency": "NORMAL", "review_reason": "", "note": "Torn."}
+    assert {ticket["text"] for ticket in tickets[1:3]} == {charge.text, hazard.text}
+    assert tickets[3]["text"] == late.text
+
+
+def test_approval_sheet_is_never_presented_as_blind(tmp_path):
+    records = drafts(tmp_path, *ROWS)
+    assert build_sheet(records, Split.VALIDATION)["basis"] == "blind"
+    assert build_approval_sheet(records, Split.VALIDATION, agent_labels(records))["basis"] == "model_proposals_shown"
+
+
+@pytest.mark.parametrize("problem", ["missing", "unknown"])
+def test_approval_sheet_needs_exactly_one_agent_label_per_ticket(tmp_path, problem):
+    records = drafts(tmp_path, *ROWS)
+    labels = agent_labels(records)
+    label = labels.pop(records[0].content_sha256)
+    if problem == "unknown":
+        labels["f" * 64] = label
+    with pytest.raises(ValueError, match="agent labels do not match"):
+        build_approval_sheet(records, Split.VALIDATION, labels)
+
+
+def test_agent_labels_must_say_they_come_from_a_model(tmp_path):
+    labels = agent_labels(drafts(tmp_path, *ROWS))
+    assert load_agent_labels(write_agent_labels(tmp_path / "ok.json", labels), Split.VALIDATION) == labels
+    with pytest.raises(ValueError):
+        load_agent_labels(write_agent_labels(tmp_path / "human.json", labels, label_source="human"), Split.VALIDATION)
+    with pytest.raises(ValueError):
+        load_agent_labels(write_agent_labels(tmp_path / "split.json", labels, split="train"), Split.VALIDATION)
+
+
+def test_command_with_agent_labels_reports_disagreements(tmp_path, capsys):
+    records = drafts(tmp_path, *ROWS)
+    candidates, output = tmp_path / "candidates.json", tmp_path / "approve.html"
+    write_candidates(records, candidates)
+    path = write_agent_labels(
+        tmp_path / "agent.json", agent_labels(records, **{records[1].scenario_id: {"routing": "OTHER", "urgency": "LOW"}}))
+    main(["--candidates", str(candidates), "--split", "validation", "--agent-labels", str(path), "--output", str(output)])
+    assert embedded_sheet(output.read_text(encoding="utf-8"))["basis"] == "model_proposals_shown"
+    assert "differ=1 routing=1 urgency=1 review_reason=0" in capsys.readouterr().out
