@@ -1,0 +1,47 @@
+{
+  "kind": "diagnostic_after_scoring",
+  "closest_ticket_similarity_quartiles": {
+    "validation_to_train": [
+      0.20601237842617154,
+      0.24324324324324326,
+      0.28084674496157747
+    ],
+    "train_to_other_train": [
+      0.1836734693877551,
+      0.21176470588235294,
+      0.2549019607843137
+    ]
+  },
+  "tasks": {
+    "routing": {
+      "train_fold_macro_f1": 0.40971871123478615,
+      "validation_macro_f1_fitted_on_fold_sized_train": 0.6145162260340764,
+      "validation_macro_f1": 0.6766480858020725,
+      "validation_correct_by_origin": {
+        "human_authored_project_scenario": [
+          15,
+          20
+        ],
+        "model_drafted_human_approved_not_blind": [
+          87,
+          129
+        ]
+      }
+    },
+    "urgency": {
+      "train_fold_macro_f1": 0.5565698498217204,
+      "validation_macro_f1_fitted_on_fold_sized_train": 0.6926620122370107,
+      "validation_macro_f1": 0.706771177490168,
+      "validation_correct_by_origin": {
+        "human_authored_project_scenario": [
+          13,
+          20
+        ],
+        "model_drafted_human_approved_not_blind": [
+          90,
+          129
+        ]
+      }
+    }
+  }
+}

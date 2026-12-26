@@ -235,3 +235,62 @@ and 0.548. This is validation, not test evidence, and no test ticket was used.
 .venv\Scripts\python -m evaluation.run_baselines --data data/development-v3.json --manifest artifacts/public/development-manifest-v3.json --splits configs/development-splits-v3.json --config configs/baselines-v1.yaml --output artifacts/public/baseline-validation-v4.json --predictions artifacts/public/baseline-validation-v4.jsonl
 .venv\Scripts\python -m evaluation.compare_training_size --data data/development-v3.json --small artifacts/public/baseline-validation-v3.jsonl --large artifacts/public/baseline-validation-v4.jsonl --prompts artifacts/public/prompt-validation-v3.jsonl --output artifacts/public/training-size-comparison-v1.json
 ```
+
+## Character n-gram classifier — 2026-12-26
+
+TF-IDF and logistic regression with balanced class weights, trained on the 233 train tickets of dataset 3.0.0. The grid,
+the choosing rule and the success rule were committed as `e4b23df` in [the evidence file](evidence.md) before any run, and
+the selected settings as `b36ad36` before validation was scored. The chosen model was scored on validation once.
+
+**Choosing settings, train tickets only** (`GroupKFold` by scenario, 5 folds, 5 shuffles, mean scores):
+
+| System | Routing macro-F1 | BILLING recall | Urgency macro-F1 | HIGH recall |
+|---|---:|---:|---:|---:|
+| **Character n-grams (chosen)** | **0.410** | 0.701 | **0.557** | 0.425 |
+| Word n-grams | 0.330 | 0.656 | 0.541 | 0.454 |
+| Keyword list, same folds | 0.310 | 0.817 | 0.413 | 0.142 |
+
+Chosen settings: `char_wb` 2–4 for both tasks, C 30 for routing and C 10 for urgency. The routing choice is at the edge of
+the grid. The grid was not extended.
+
+**The single validation run, 149 tickets** (95% bootstrap intervals):
+
+| System | Urgency macro-F1 | HIGH recall | Routing macro-F1 | BILLING recall |
+|---|---:|---:|---:|---:|
+| **Character classifier** | **0.707 [0.629, 0.776]** | **24 / 34 = 0.706 [0.543, 0.853]** | **0.677 [0.595, 0.748]** | 35 / 40 = 0.875 [0.763, 0.971] |
+| Keyword list, 233 train tickets | 0.546 [0.458, 0.628] | 13 / 34 = 0.382 [0.219, 0.552] | 0.492 [0.405, 0.571] | 38 / 40 = 0.950 [0.871, 1.000] |
+| Version 1 zero-shot prompt (served) | 0.273 [0.209, 0.343] | 4 / 34 = 0.118 [0.026, 0.240] | 0.280 [0.205, 0.346] | 0 / 40 = 0.000 |
+
+| Paired difference | Urgency macro-F1 | HIGH recall | Routing macro-F1 | BILLING recall |
+|---|---:|---:|---:|---:|
+| Classifier − keyword list | **0.160 [0.061, 0.261]** | **0.324 [0.125, 0.517]** | **0.184 [0.086, 0.283]** | −0.075 [−0.209, 0.053] |
+| Classifier − version 1 prompt | **0.434 [0.326, 0.535]** | **0.588 [0.371, 0.786]** | **0.397 [0.295, 0.498]** | **0.875 [0.763, 0.971]** |
+
+**Decision: both tasks pass the success rule.** The character classifier replaces the keyword list as the score a trained
+model must beat. The served prompt does not change.
+
+- **HIGH:** 24 of 34 found, and 24 of its 27 HIGH answers are correct. It still misses 10.
+- **BILLING:** recall is slightly lower than the keyword list, not distinguishably so, and precision is higher (0.66 against
+  0.46). The keyword list reaches its recall by answering BILLING too often.
+- **Weakest group:** OTHER recall is 0.40.
+
+**The validation level is probably too optimistic.** The same model scores much lower on held-out train tickets: 0.410
+against 0.677 on routing, and 0.557 against 0.707 on urgency. Usually it is the other way round.
+
+- A smaller training set does not explain it. Fitted on fold-sized parts of train, validation still scores 0.615 and 0.693.
+- Validation tickets are closer to train than train tickets are to each other: median closest similarity 0.243 against 0.212.
+  One model wrote most of both splits. That fits the gap but does not prove it is the whole cause.
+- The advantage over the keyword list appears on both the train folds and validation. The size of the scores is what is uncertain.
+- For new tickets, the train-fold scores are the more cautious guide, and real customer messages may score lower than both.
+
+**Limits:** single reviewer, labels not blind for 213 train and 129 validation tickets, validation used for earlier comparisons,
+intervals not corrected for eight comparisons. The classifier does not predict human review. No test ticket was loaded.
+
+**Artifacts:** [selection](../artifacts/public/classifier-selection-v1.json), [validation comparison](../artifacts/public/classifier-comparison-v1.json),
+[predictions](../artifacts/public/classifier-validation-v1.jsonl), [gap diagnostic](../artifacts/public/classifier-gap-v1.json).
+
+```powershell
+.venv\Scripts\python -m evaluation.run_classifier select --data data/development-v3.json --manifest artifacts/public/development-manifest-v3.json --splits configs/development-splits-v3.json --config configs/classifier-v1.yaml --output artifacts/public/classifier-selection-v1.json
+.venv\Scripts\python -m evaluation.run_classifier score --data data/development-v3.json --config configs/classifier-v1.yaml --selection artifacts/public/classifier-selection-v1.json --predictions artifacts/public/classifier-validation-v1.jsonl --output artifacts/public/classifier-comparison-v1.json
+.venv\Scripts\python -m evaluation.classifier_gap --data data/development-v3.json --config configs/classifier-v1.yaml --selection artifacts/public/classifier-selection-v1.json --predictions artifacts/public/classifier-validation-v1.jsonl --output artifacts/public/classifier-gap-v1.json
+```

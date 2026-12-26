@@ -1,0 +1,16 @@
+# Fixed before any fold was run. The same grid and the success rule are written in docs/evidence.md (P1-06 classifier plan).
+version: 1.0.0
+class_weight: balanced
+max_iter: 5000
+random_state: 42
+folds: 5
+fold_seeds: [1, 2, 3, 4, 5]
+families:
+  char:
+    analyzer: char_wb
+    ngram_ranges: [[2, 4], [2, 5], [3, 5]]
+    C: [0.3, 1, 3, 10, 30]
+  word:
+    analyzer: word
+    ngram_ranges: [[1, 1], [1, 2]]
+    C: [0.3, 1, 3, 10, 30]
