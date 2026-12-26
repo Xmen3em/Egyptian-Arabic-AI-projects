@@ -1,0 +1,20 @@
+# A cheap check that the job works from download to upload. It reads train tickets only, and its scores mean nothing.
+version: 1.0.0
+encoders:
+  - name: UBC-NLP/MARBERTv2
+    revision: fe88db9db8ccdb0c4e1627495f405c44a5f89066
+    license: unknown
+  - name: CAMeL-Lab/bert-base-arabic-camelbert-da
+    revision: 231698eab9ebf0ae7b518a64277b81b2fe829f2d
+    license: apache-2.0
+learning_rates: [5.0e-5]
+epochs: [10]
+batch_size: 16
+weight_decay: 0.01
+warmup_share: 0.1
+max_tokens: 128
+folds: 2
+fold_seeds: [1]
+final_seeds: [11]
+use_every_nth_ticket: 5
+label_split: train

@@ -1,0 +1,20 @@
+# Fixed before any run. The same grid and the success rule are written in docs/evidence.md (P1-08 encoder plan).
+version: 1.0.0
+encoders:
+  - name: UBC-NLP/MARBERTv2
+    revision: fe88db9db8ccdb0c4e1627495f405c44a5f89066
+    license: unknown # Its model card states none.
+  - name: CAMeL-Lab/bert-base-arabic-camelbert-da
+    revision: 231698eab9ebf0ae7b518a64277b81b2fe829f2d
+    license: apache-2.0
+learning_rates: [2.0e-5, 5.0e-5]
+epochs: [5, 10, 15]
+batch_size: 16
+weight_decay: 0.01
+warmup_share: 0.1
+max_tokens: 128
+folds: 5
+fold_seeds: [1, 2, 3]
+final_seeds: [11, 12, 13, 14, 15]
+use_every_nth_ticket: 1
+label_split: validation
