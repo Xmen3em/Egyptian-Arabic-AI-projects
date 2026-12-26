@@ -11,9 +11,9 @@
 # ///
 """Fine-tune an Arabic encoder for routing and urgency. Runs as a Hugging Face Job; docs/commands.md has the command.
 
-Settings are chosen with grouped folds of train. Only then does the chosen encoder train on all train tickets, once per
-final seed, and label the tickets of `label_split`. This script never computes a validation score. The job sees only
-this file and its config, so it cannot import the project.
+Settings are chosen with grouped folds of train. Only then does each encoder train on all train tickets with its own best
+settings, once per final seed, and label the tickets of `label_split`. This script never computes a validation score. The
+job sees only this file and its config, so it cannot import the project.
 """
 
 import argparse
@@ -168,23 +168,23 @@ def best(rows: Sequence[dict]) -> dict:
 
 
 def choose(grid: dict[str, list[dict]], encoders: Sequence[str]) -> dict:
-    """The encoder with the best mean over both tasks, and its best setting for each task."""
+    """The encoder with the best mean over both tasks, and every encoder's best setting for each task."""
     settings = {name: {task: best([row for row in rows if row["encoder"] == name]) for task, rows in grid.items()} for name in encoders}
     chosen = max(encoders, key=lambda name: fmean(row["macro_f1"] for row in settings[name].values()))
-    return {"encoder": chosen, "settings": settings[chosen]}
+    return {"encoder": chosen, "settings": settings}
 
 
-def model_card(plan: Plan, chosen: dict, train_count: int) -> str:
-    encoder = next(encoder for encoder in plan.encoders if encoder["name"] == chosen["encoder"])
+def model_card(plan: Plan, encoder: dict, settings: dict[str, dict], train_count: int) -> str:
+    license_lines = "\n".join(f"{key}: {encoder[key]}" for key in ("license", "license_name", "license_link") if key in encoder)
+    license_source = f" Source: <{encoder['license_link']}>." if "license_link" in encoder else ""
     smoke = "\n> **This is a smoke test, not a usable model.** It saw a few tickets, to check that the job works.\n" if plan.label_split == "train" else ""
-    settings = "\n".join(
-        f"| {task} | {row['learning_rate']} | {row['epochs']} | {row['macro_f1']:.3f} |" for task, row in chosen["settings"].items())
+    table = "\n".join(f"| {task} | {row['learning_rate']} | {row['epochs']} | {row['macro_f1']:.3f} |" for task, row in settings.items())
     return f"""---
 language: ar
 library_name: transformers
 pipeline_tag: text-classification
 base_model: {encoder["name"]}
-license: {encoder["license"]}
+{license_lines}
 ---
 
 # Egyptian Arabic ticket triage encoder
@@ -198,7 +198,7 @@ Two classifiers for short Egyptian Arabic e-commerce tickets, in the folders `ro
 
 | Task | Learning rate | Epochs | Macro-F1 on held-out train folds |
 |---|---|---|---|
-{settings}
+{table}
 
 The saved models use seed {plan.final_seeds[0]}, fixed before training. `predictions.jsonl` has the answers of every
 final seed, and `report.json` has the full grid, the package versions and the times.
@@ -208,12 +208,35 @@ final seed, and `report.json` has the full grid, the package versions and the ti
 - Remove tatweel and vowel marks from the text first, as `clean` in the training script does.
 - The tickets are synthetic, and one language model wrote most of them. Scores on real messages are unknown.
 - Do not decide anything about a real customer with it. It is a private research model.
-- The license is that of the base model. `unknown` means that its model card states none, so do not share this model.
+
+## License
+
+This model is made from {encoder["name"]}, so the terms of that model apply to it. {encoder["license_terms"]}{license_source}
 """
 
 
+def final_models(encoder: dict, settings: dict[str, dict], train: Sequence[dict], to_label: Sequence[dict], tasks: Sequence[Task],
+                 plan: Plan, folder: Path, fits: list[dict]) -> None:
+    """Train on all train tickets once per final seed. Saves the first seed's models and every seed's answers."""
+    answers = []
+    for task in tasks:
+        setting = Setting(encoder, settings[task.name]["learning_rate"], settings[task.name]["epochs"])
+        for seed in plan.final_seeds:
+            model, tokenizer, timing = fine_tune(setting, train, task, seed, plan)
+            fits.append(timing)
+            labels = answer(model, tokenizer, [ticket["text"] for ticket in to_label], plan.max_tokens)
+            answers += [{"seed": seed, "task": task.name, "surface_id": ticket["surface_id"], "predicted_label": label}
+                        for ticket, label in zip(to_label, labels, strict=True)]
+            if seed == plan.final_seeds[0]:
+                model.save_pretrained(folder / task.name)
+                tokenizer.save_pretrained(folder / task.name)
+    (folder / "predictions.jsonl").write_text("".join(json.dumps(row) + "\n" for row in answers), encoding="utf-8", newline="\n")
+    (folder / "README.md").write_text(model_card(plan, encoder, settings, len(train)), encoding="utf-8", newline="\n")
+
+
 def run(plan: Plan, data: Path, output: Path) -> None:
-    started, fits, answers = time.perf_counter(), [], []
+    """Write one folder per encoder, named by its short name."""
+    started, fits = time.perf_counter(), []
     train = read_tickets(data, "train")[::plan.use_every_nth_ticket]
     tasks = [Task(name, sorted({ticket[name] for ticket in train})) for name in TASKS]
     grid = {
@@ -224,30 +247,19 @@ def run(plan: Plan, data: Path, output: Path) -> None:
     chosen = choose(grid, [encoder["name"] for encoder in plan.encoders])
     print("chosen", json.dumps(chosen), flush=True)
 
-    encoder = next(encoder for encoder in plan.encoders if encoder["name"] == chosen["encoder"])
     to_label = read_tickets(data, plan.label_split)[::plan.use_every_nth_ticket]
-    for task in tasks:
-        setting = Setting(encoder, chosen["settings"][task.name]["learning_rate"], chosen["settings"][task.name]["epochs"])
-        for seed in plan.final_seeds:
-            model, tokenizer, timing = fine_tune(setting, train, task, seed, plan)
-            fits.append(timing)
-            labels = answer(model, tokenizer, [ticket["text"] for ticket in to_label], plan.max_tokens)
-            answers += [{"seed": seed, "task": task.name, "surface_id": ticket["surface_id"], "predicted_label": label}
-                        for ticket, label in zip(to_label, labels, strict=True)]
-            if seed == plan.final_seeds[0]:
-                model.save_pretrained(output / task.name)
-                tokenizer.save_pretrained(output / task.name)
-
-    (output / "predictions.jsonl").write_text("".join(json.dumps(row) + "\n" for row in answers), encoding="utf-8", newline="\n")
-    (output / "README.md").write_text(model_card(plan, chosen, len(train)), encoding="utf-8", newline="\n")
-    (output / "report.json").write_text(json.dumps({
+    for encoder in plan.encoders:
+        final_models(encoder, chosen["settings"][encoder["name"]], train, to_label, tasks, plan, output / encoder["short_name"], fits)
+    report = json.dumps({
         "kind": "encoder_training_no_validation_score", "plan": asdict(plan), "chosen": chosen, "grid": grid, "fits": fits,
         "n_train_tickets": len(train), "train_labels": {task.name: Counter(ticket[task.name] for ticket in train) for task in tasks},
         "labelled_split": plan.label_split, "n_labelled_tickets": len(to_label), "seconds": time.perf_counter() - started,
         "sha256": {path.name: sha256(path.read_bytes()).hexdigest() for path in (Path(__file__), *sorted(data.glob("*.jsonl")))},
         "environment": {"torch": torch.__version__, "transformers": transformers.__version__,
                         "device": torch.cuda.get_device_name() if DEVICE == "cuda" else "cpu"},
-    }, indent=2) + "\n", encoding="utf-8", newline="\n")
+    }, indent=2) + "\n"
+    for encoder in plan.encoders:
+        (output / encoder["short_name"] / "report.json").write_text(report, encoding="utf-8", newline="\n")
 
 
 def main() -> None:
@@ -255,23 +267,26 @@ def main() -> None:
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--data-repo", required=True)
     parser.add_argument("--data-revision", required=True, help="Commit printed by training.upload_data.")
-    parser.add_argument("--model-repo", required=True, help="Private model repo. It is created if needed.")
+    parser.add_argument("--model-repo", required=True, help="Start of the private model repos' names. Each encoder's short name is added, and the repos are created if needed.")
     args = parser.parse_args()
     transformers.logging.set_verbosity_error()
     plan, api = load_plan(args.config), HfApi()
     # Checked before the paid work, not after it. The driver of a t4-small machine is not documented.
     if DEVICE != "cuda":
         raise SystemExit("no usable GPU: torch cannot see one, so this job would only waste money")
-    api.create_repo(args.model_repo, private=True, exist_ok=True)
-    if not api.model_info(args.model_repo).private:
-        raise SystemExit(f"refusing to train: {args.model_repo} exists and is not private")
+    repos = {encoder["short_name"]: f"{args.model_repo}-{encoder['short_name']}" for encoder in plan.encoders}
+    for repo in repos.values():
+        api.create_repo(repo, private=True, exist_ok=True)
+        if not api.model_info(repo).private:
+            raise SystemExit(f"refusing to train: {repo} exists and is not private")
 
     files = [f"{split}.jsonl" for split in ALLOWED_SPLITS if split in ("train", plan.label_split)]
     data = Path(snapshot_download(args.data_repo, repo_type="dataset", revision=args.data_revision, allow_patterns=files))
     output = Path("trained")
     run(plan, data, output)
-    commit = api.upload_folder(repo_id=args.model_repo, folder_path=output, commit_message=f"Encoder plan {plan.version}, data {args.data_revision[:8]}")
-    print(f"model_revision={commit.oid}")
+    for short_name, repo in repos.items():
+        commit = api.upload_folder(repo_id=repo, folder_path=output / short_name, commit_message=f"Encoder plan {plan.version}, data {args.data_revision[:8]}")
+        print(f"{short_name} model_revision={commit.oid}", flush=True)
 
 
 if __name__ == "__main__":

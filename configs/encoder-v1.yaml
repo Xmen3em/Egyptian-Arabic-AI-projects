@@ -2,11 +2,19 @@
 version: 1.0.0
 encoders:
   - name: UBC-NLP/MARBERTv2
+    short_name: marbertv2
     revision: fe88db9db8ccdb0c4e1627495f405c44a5f89066
-    license: unknown # Its model card states none.
+    license: other
+    license_name: research-only
+    license_link: https://github.com/UBC-NLP/marbert#6-download-arbert-and-marbert-checkpoints
+    license_terms: >-
+      The MARBERT authors offer their checkpoints for research only, and ask anyone with a commercial use to contact them
+      first. The model card of MARBERTv2 names no license, and their GitHub repo has no license file.
   - name: CAMeL-Lab/bert-base-arabic-camelbert-da
+    short_name: camelbert-da
     revision: 231698eab9ebf0ae7b518a64277b81b2fe829f2d
     license: apache-2.0
+    license_terms: Apache License 2.0, as stated on the model card of the base model.
 learning_rates: [2.0e-5, 5.0e-5]
 epochs: [5, 10, 15]
 batch_size: 16

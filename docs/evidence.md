@@ -90,6 +90,13 @@ This plan was committed before any encoder was trained. Grid file: [encoder-v1.y
 - **Spending:** Hugging Face Jobs on `t4-small`, $0.40 an hour. First one smoke job on a few train tickets ([its settings](../configs/encoder-smoke-v1.yaml)), stopped after 20 minutes at the latest, so at most about $0.14. The full run starts only after the user approves its estimated cost. All jobs together, failed ones included, stay within the $5 of P5-04.
 - **Known limits:** validation has been used for earlier comparisons, and the author of this plan has seen those results. One model wrote most of the train and validation tickets, so both systems' scores are probably optimistic. Training on a GPU does not repeat exactly, even with the same seed. The model card of MARBERTv2 states no license, so a model made from it stays private until that is clear.
 
+**Changes at the user's request, committed before the full run (2026-12-26).** At this point no encoder had labelled a validation ticket.
+
+- **Both encoders get final models.** Each is trained on all 233 train tickets with its own best setting for each task, with the same 5 seeds, and each is scored once on validation. Before, only the chosen encoder was. The grid, the folds, the seeds and the rule are unchanged.
+- **One encoder decides.** Two scored encoders are two chances to pass by luck. The result that counts is that of the encoder chosen on train folds. The other one is reported by the same rule as a secondary result. If only the secondary one passes, that is not a win, but a reason to test it on new tickets.
+- **Limits:** at most 4 hours and $1.60. The job stops itself after 235 minutes, or $1.57, so that the start-up minute and rounding stay inside both limits.
+- **License of the base models:** the MARBERT authors offer their checkpoints for research only and ask commercial users to contact them ([their GitHub page](https://github.com/UBC-NLP/marbert#6-download-arbert-and-marbert-checkpoints), which names ARBERT and MARBERT; the MARBERTv2 card points to it). CAMeLBERT-DA is under Apache 2.0, as its model card states. Both model cards say so.
+
 **Smoke job (2026-12-26):** the plan is unchanged. `training.upload_data` → exit 0, 233 train and 149 validation tickets in a private dataset repo, equal to the local ones; a request without a login gets 401. Then one job, with the smoke command from [the commands](commands.md#encoder-fine-tuning-on-hugging-face-jobs) → `COMPLETED` ([report](../artifacts/public/encoder-smoke-v1.json)).
 
 - **Time and cost:** 4 s waiting and 102 s running. Two billed minutes at $0.40 an hour are about $0.013, computed from the listed price and not read from an invoice.

@@ -212,8 +212,10 @@ Start the smoke job. It reads a few train tickets only, and writes to a private 
 .venv\Scripts\hf jobs uv run --flavor t4-small --timeout 20m --secrets HF_TOKEN --detach training/finetune_encoder.py --config configs/encoder-smoke-v1.yaml --data-repo YOUR_NAME/egy-ticket-dev --data-revision DATA_REVISION --model-repo YOUR_NAME/egy-ticket-encoder-smoke
 ```
 
-The full run is the same command with `configs/encoder-v1.yaml`, another model repo and a longer timeout. Start it only after its cost is approved. Then download `predictions.jsonl` and score it once:
+`--model-repo` is the start of a name: each encoder gets its own repo, ending in `-marbertv2` or `-camelbert-da`.
+
+The full run is the same command with `configs/encoder-v1.yaml`, another repo name and a longer timeout. Start it only after its cost is approved. Then download the `predictions.jsonl` of each encoder and score it once:
 
 ```powershell
-.venv\Scripts\python -m evaluation.score_encoder --answers PATH\predictions.jsonl --output artifacts/public/encoder-comparison-v1.json
+.venv\Scripts\python -m evaluation.score_encoder --answers PATH\predictions.jsonl --output artifacts/public/encoder-comparison-marbertv2-v2.json
 ```
