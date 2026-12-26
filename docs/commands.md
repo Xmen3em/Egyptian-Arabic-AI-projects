@@ -154,3 +154,22 @@ To serve the version 1 prompt instead, set `label_model: prompt-v1` in `configs/
 ```
 
 That loads the local pinned language model and runs one Uvicorn process with one model-owning worker thread. Synthetic tickets only; prompt logging is disabled. Do not supply real customer/order/payment data.
+
+`--host` changes the address the server listens on. The default is this computer only. The API has no login, so use `0.0.0.0` only inside a container.
+
+## Container
+
+Build the `clf-v1` image for Arm, start it, compare its 298 answers with the published ones, and remove it. Docker must be running, and the report must be a new file:
+
+```powershell
+docker buildx build --platform linux/arm64 -t egy-ticket-serving:clf-v1-arm64 --load .
+.venv\Scripts\python -m evaluation.check_deployment --image egy-ticket-serving:clf-v1-arm64 --output artifacts/public/container-check-arm64-v2.json
+```
+
+Check a server that is already running, for example through the SSH tunnel in the [Oracle guide](deploy-oracle.md):
+
+```powershell
+.venv\Scripts\python -m evaluation.check_deployment --base-url http://127.0.0.1:18000 --output artifacts/public/deployment-check-oracle-v1.json
+```
+
+Both exit with 1 when any answer, the model file or the review rule differs from the published version.
