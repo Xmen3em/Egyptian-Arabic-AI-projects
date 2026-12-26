@@ -26,6 +26,7 @@ from a frozen rule that flags urgent or uncertain tickets. There is no external 
 | `src/egy_ticket_serving/engine/constraints.py` | Token trie that limits output to canonical decision JSON |
 | `evaluation/` | Command-line runners and validators, run as `python -m evaluation.<name>` |
 | `src/egy_ticket_serving/evaluation/` | Metric and baseline code those runners import; not the same as `evaluation/` |
+| `training/` | `upload_data.py` sends train and validation to a private Hugging Face repo; `finetune_encoder.py` is a paid Hugging Face job and cannot import the project |
 | `Dockerfile`, `.dockerignore` | The `clf-v1` container. The ignore file is an allow list; a new runtime file must be added to both |
 | `render.yaml` | Render blueprint, the current deploy plan: `plan` stays `free`, and the key stays `sync: false`, never a value |
 | `deploy/oracle/` | Compose file and Caddy settings for the Oracle VM, which needs a card; the app must never get a `ports` entry |
