@@ -1,7 +1,7 @@
-"""Check that a deployed clf-v1 server gives exactly the published answers.
+"""Check that a deployed clf-v1 server refuses strangers and gives exactly the published answers.
 
---base-url checks a server that is already running, for example one behind an SSH tunnel. --image
-starts a container with the guide's options, checks it, records how it behaves, and removes it.
+--base-url checks a server that is already running, with the key in EGY_TICKET_API_KEY. --image
+starts a container with the deployment's options, checks it, records how it behaves, and removes it.
 This compares answers with published ones. It does not score the model again.
 """
 
@@ -11,6 +11,7 @@ from contextlib import contextmanager
 import json
 from pathlib import Path
 import platform
+import secrets
 import subprocess
 import time
 from uuid import uuid4
@@ -20,16 +21,18 @@ import httpx
 from egy_ticket_serving.contracts.dataset import Split
 from egy_ticket_serving.datasets.manifest import eligible_records, load_records
 from egy_ticket_serving.frozen_classifier import ROOT
+from egy_ticket_serving.server.api_key import API_KEY_HEADER, API_KEY_VARIABLE, read_api_key
 from egy_ticket_serving.server.classifier_worker import ANSWER_KEY
 from evaluation.run_http_benchmark import free_port
 
 
-# docs/deploy-oracle.md starts the container with these same options.
+# deploy/oracle/compose.yaml runs the server with these same options.
 RUN_OPTIONS = (
     "--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges", "--memory=512m",
     "--log-opt=max-size=10m", "--log-opt=max-file=3",
 )
 CONTAINER_PORT = 8000
+PROTECTED = (("POST", "/v1/triage:stream"), ("POST", "/v1/requests/none:cancel"), ("GET", "/v1/versions"), ("GET", "/openapi.json"))
 START_TIMEOUT_SECONDS = 120
 
 
@@ -85,15 +88,36 @@ def check_answers(client: httpx.Client, records: Sequence) -> dict:
     }
 
 
+def check_refusals(client: httpx.Client) -> dict:
+    """What a caller gets from each protected endpoint without a key and with a wrong one. ``client`` must not hold the key."""
+    def statuses(headers: dict) -> dict:
+        return {f"{method} {path}": client.request(method, path, headers=headers).status_code for method, path in PROTECTED}
+
+    without_key, wrong_key = statuses({}), statuses({API_KEY_HEADER: secrets.token_hex(32)})
+    return {"without_key": without_key, "wrong_key": wrong_key, "refused": {*without_key.values(), *wrong_key.values()} == {401}}
+
+
+def check_server(base_url: str, key: str) -> dict:
+    """Send the key only after the server has shown that it refuses callers without it."""
+    with httpx.Client(base_url=base_url, timeout=30) as stranger:
+        access = check_refusals(stranger)
+    if not access["refused"]:
+        raise SystemExit(f"{base_url} answers callers without the right key: {json.dumps(access)}")
+    with httpx.Client(base_url=base_url, timeout=30, headers={API_KEY_HEADER: key}) as client:
+        if client.get("/v1/versions").status_code == 401:
+            raise SystemExit(f"{base_url} does not accept the key in {API_KEY_VARIABLE}")
+        return {"access": access, "answers": check_answers(client, validation_records())}
+
+
 def docker(*arguments: str) -> str:
     return subprocess.run(["docker", *arguments], check=True, capture_output=True, text=True, encoding="utf-8").stdout.strip()
 
 
 @contextmanager
-def container(image: str, architecture: str, port: int) -> Iterator[str]:
+def container(image: str, architecture: str, port: int, key: str) -> Iterator[str]:
     name = f"egy-ticket-check-{uuid4().hex[:8]}"
     docker("run", "--detach", "--name", name, "--platform", f"linux/{architecture}",
-           "--publish", f"127.0.0.1:{port}:{CONTAINER_PORT}", *RUN_OPTIONS, image)
+           "--publish", f"127.0.0.1:{port}:{CONTAINER_PORT}", "--env", f"{API_KEY_VARIABLE}={key}", *RUN_OPTIONS, image)
     try:
         yield name
     finally:
@@ -120,12 +144,13 @@ def is_ready(client: httpx.Client) -> bool:
 def check_image(image: str) -> dict:
     details = json.loads(docker("image", "inspect", image))[0]
     machine = docker("version", "--format", "{{.Server.Arch}}")
-    port, started = free_port(), time.perf_counter()
-    with container(image, details["Architecture"], port) as name, httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=30) as client:
+    port, key, started = free_port(), secrets.token_hex(32), time.perf_counter()
+    base_url = f"http://127.0.0.1:{port}"
+    with container(image, details["Architecture"], port, key) as name, httpx.Client(base_url=base_url, timeout=30) as client:
         wait_until(lambda: is_ready(client), "ready", name)
         ready_seconds = time.perf_counter() - started
         wait_until(lambda: docker("inspect", "--format", "{{.State.Health.Status}}", name) == "healthy", "healthy", name)
-        answers = check_answers(client, validation_records())
+        checked = check_server(base_url, key)
         memory = json.loads(docker("stats", "--no-stream", "--format", "json", name))["MemUsage"]
         stopping = time.perf_counter()
         docker("stop", name)
@@ -139,22 +164,26 @@ def check_image(image: str) -> dict:
             "emulated_processor": machine != details["Architecture"],
             "seconds_from_run_to_ready": round(ready_seconds, 2), "seconds_to_stop": round(stop_seconds, 2),
         },
-        "answers": answers,
+        **checked,
     }
 
 
 def check_url(base_url: str) -> dict:
+    try:
+        key = read_api_key()
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
     with httpx.Client(base_url=base_url, timeout=30) as client:
         if not is_ready(client):
             raise SystemExit(f"{base_url}/readyz does not say the server is ready")
-        return {"answers": check_answers(client, validation_records())}
+    return check_server(base_url, key)
 
 
 def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     target = parser.add_mutually_exclusive_group(required=True)
     target.add_argument("--image", help="Local Docker image to start, check and remove.")
-    target.add_argument("--base-url", help="Address of a server that is already running.")
+    target.add_argument("--base-url", help=f"Address of a server that is already running. Put its key in {API_KEY_VARIABLE}.")
     parser.add_argument("--output", type=Path, required=True, help="New report; an existing file is refused.")
     args = parser.parse_args(argv)
     if args.output.exists():
@@ -169,6 +198,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         output.write("\n")
     answers = report["answers"]
     print(json.dumps({"image": report.get("image"), "container": report.get("container")}, indent=1))
+    print("callers without the right key are refused")
     print(f"answers equal to the published ones: {answers['matching']}/{answers['requests']}")
     if answers["mismatches"] or not (answers["model_sha256_matches"] and answers["rule_sha256_matches"]):
         raise SystemExit("this server does not match the published clf-v1")

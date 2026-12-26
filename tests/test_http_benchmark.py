@@ -5,6 +5,7 @@ import pytest
 from egy_ticket_serving import config as config_module
 from egy_ticket_serving.config import get_settings
 from egy_ticket_serving.server import app as app_module
+from egy_ticket_serving.server.api_key import API_KEY_VARIABLE
 from evaluation.run_http_benchmark import server_command, summarize
 
 
@@ -21,6 +22,7 @@ def settings_seen_by_server(monkeypatch, argv):
         seen["serving"] = get_settings().serving
         raise _Loaded
 
+    monkeypatch.setenv(API_KEY_VARIABLE, "0" * 32)
     monkeypatch.setattr(app_module, "load_runtime_worker", fake_loader)
     with pytest.raises(_Loaded):
         app_module.main(argv)

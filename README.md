@@ -38,10 +38,11 @@ Six original development prompts matched full-context, KV-cached, and Transforme
 The local FastAPI service accepts one explicit task (`routing` or `urgency`) with `adapter_id=base`; other adapters are rejected before generation. `src/egy_ticket_serving/config.py` is the single source for the pinned model identity, EOS ids, and numeric limits (500-character input cap, 768-token rendered-prompt cap, 24-token output cap); `configs/runtime-v1.yaml` holds only deployment choices such as enabling constrained canonical JSON decoding. Its `prompt_candidate` selects zero-shot or the four reviewed train demonstrations for few-shot prompting. One worker owns model/cache state, with a bounded pending queue and cancellation between model forwards. Prompt logging is disabled. SSE completion identifies prompt/parser/policy configuration and distinguishes invalid model JSON from a model/transport error.
 
 ```powershell
+$env:EGY_TICKET_API_KEY = [guid]::NewGuid().ToString("N")
 .venv\Scripts\python -m egy_ticket_serving.server.app
 ```
 
-The server binds `127.0.0.1:8000` with one Uvicorn worker. With `prompt-v1` it loads the pinned model from the local Hugging Face cache. Use synthetic tickets only; do not enter customer, order, or payment data. `POST /v1/triage:stream` accepts `request_id?`, `text`, `task`, `adapter_id`, `max_output_tokens`, and `policy_version`. `POST /v1/requests/{request_id}:cancel` requests cancellation. `/healthz`, `/readyz`, and `/v1/versions` expose service metadata.
+The server does not start without an API key in `EGY_TICKET_API_KEY`. Send the same key in the `X-API-Key` header of every request; only `/healthz` and `/readyz` answer without it. The server binds `127.0.0.1:8000` with one Uvicorn worker. With `prompt-v1` it loads the pinned model from the local Hugging Face cache. Use synthetic tickets only; do not enter customer, order, or payment data. `POST /v1/triage:stream` accepts `request_id?`, `text`, `task`, `adapter_id`, `max_output_tokens`, and `policy_version`. `POST /v1/requests/{request_id}:cancel` requests cancellation. `/healthz`, `/readyz`, and `/v1/versions` expose service metadata.
 
 ```powershell
 .venv\Scripts\python -m evaluation.check_generation_parity --config configs/generation-parity-v1.yaml --output artifacts/public/generation-parity-v5.json
@@ -52,7 +53,7 @@ P3 static batching ships on: up to 8 requests decode together (`max_batch_size =
 
 ### Run it in a container
 
-The [Dockerfile](Dockerfile) builds the `clf-v1` server for Arm and Intel processors. The [Oracle guide](docs/deploy-oracle.md) explains, step by step, how to run it on an Oracle Always Free Arm VM. The container was checked on one Windows computer, with the Arm build emulated. **Nothing is deployed yet**, and the API has no login, rate limit, or HTTPS, so it must stay private.
+The [Dockerfile](Dockerfile) builds the `clf-v1` server for Arm and Intel processors. The [Oracle guide](docs/deploy-oracle.md) explains, step by step, how to run it on an Oracle Always Free Arm VM. There it runs behind Caddy, which adds HTTPS, with only ports 80 and 443 open to everyone. The containers were checked on one Windows computer, with the Arm build emulated. **Nothing is deployed yet**, and there is no rate limit.
 
 ### Pre-P3 KV-cache mechanics
 

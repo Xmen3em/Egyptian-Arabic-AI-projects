@@ -11,7 +11,9 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
+import secrets
 import socket
 import subprocess
 import sys
@@ -23,11 +25,16 @@ import httpx
 from egy_ticket_serving.config import get_settings
 from egy_ticket_serving.contracts.dataset import Split
 from egy_ticket_serving.datasets.manifest import eligible_records, load_records
+from egy_ticket_serving.server.api_key import API_KEY_HEADER, API_KEY_VARIABLE
 from evaluation.environment import collect_environment
 from evaluation.run_benchmark import percentile
 
 
 MODE = "http_uvicorn_single_process"
+# A new key for the servers this process starts. They listen on this computer only and stop with the run.
+_KEY = secrets.token_hex(32)
+SERVER_ENVIRONMENT = os.environ | {API_KEY_VARIABLE: _KEY}
+KEY_HEADERS = {API_KEY_HEADER: _KEY}
 
 
 def free_port() -> int:
@@ -57,7 +64,7 @@ def start_server(port: int, max_batch_size: int, batch_wait_ms: float, log_path:
                  max_batch_tokens: int | None = None) -> subprocess.Popen:
     command = server_command(port, max_batch_size, batch_wait_ms, max_batch_tokens)
     log = log_path.open("w", encoding="utf-8")
-    process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT)
+    process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, env=SERVER_ENVIRONMENT)
     deadline = time.perf_counter() + 300
     while time.perf_counter() < deadline:
         if process.poll() is not None:
@@ -78,7 +85,7 @@ def stream_request(base_url: str, payload: dict) -> dict:
     first_token = None
     prompt_tokens = None
     rejections = 0
-    with httpx.Client(timeout=600) as client:
+    with httpx.Client(timeout=600, headers=KEY_HEADERS) as client:
         while True:
             with client.stream("POST", f"{base_url}/v1/triage:stream", json=payload) as response:
                 status = response.status_code
@@ -220,7 +227,7 @@ def main() -> None:
             process = start_server(port, batch_size, wait_ms, log_path, args.max_batch_tokens)
             base_url = f"http://127.0.0.1:{port}"
             try:
-                versions = httpx.get(f"{base_url}/v1/versions", timeout=10).json()
+                versions = httpx.get(f"{base_url}/v1/versions", timeout=10, headers=KEY_HEADERS).json()
                 ready = httpx.get(f"{base_url}/readyz", timeout=10).json()
                 budget = ready["max_batch_tokens"]  # effective value the server reports
                 for concurrency in args.concurrency:

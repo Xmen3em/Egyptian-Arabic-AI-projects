@@ -139,13 +139,22 @@ The v4 smoke uses one original synthetic development routing request with the ru
 
 The service bounds each request's data-event queue and body size (32 events and 8192 bytes by default, set in `src/egy_ticket_serving/config.py`), enforces request deadlines, and sends heartbeat SSE comments only while pending. App/library calls require explicit runtime and prompt configuration paths; only the CLI entry point resolves the checkout defaults. See [generation results](generation-results.md) for lifecycle and failure policies.
 
-Start a local service separately when needed:
+Start a local service separately when needed. It needs an API key of at least 32 characters, and this makes a random one:
 
 ```powershell
+$env:EGY_TICKET_API_KEY = [guid]::NewGuid().ToString("N")
 .venv\Scripts\python -m egy_ticket_serving.server.app
 ```
 
-It binds `127.0.0.1:8000`, loads the pinned `clf-v1` classifier file, and labels tickets without the language model. `needs_review` is true or false, from the pinned `review-rule-v1`. `review_triggers` lists why, and `review_reason` is `null`. If either file is missing or changed, the server does not start.
+Every endpoint except `/healthz` and `/readyz` answers `401` unless the request has the same key in the `X-API-Key` header. In another window, set the same value first, then:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/v1/versions -Headers @{"X-API-Key" = $env:EGY_TICKET_API_KEY}
+```
+
+The benchmark runners that start their own server make their own key.
+
+The server binds `127.0.0.1:8000`, loads the pinned `clf-v1` classifier file, and labels tickets without the language model. `needs_review` is true or false, from the pinned `review-rule-v1`. `review_triggers` lists why, and `review_reason` is `null`. If either file is missing or changed, the server does not start.
 
 To serve the version 1 prompt instead, set `label_model: prompt-v1` in `configs/runtime-v2.yaml`, or start it with:
 
@@ -155,21 +164,21 @@ To serve the version 1 prompt instead, set `label_model: prompt-v1` in `configs/
 
 That loads the local pinned language model and runs one Uvicorn process with one model-owning worker thread. Synthetic tickets only; prompt logging is disabled. Do not supply real customer/order/payment data.
 
-`--host` changes the address the server listens on. The default is this computer only. The API has no login, so use `0.0.0.0` only inside a container.
+`--host` changes the address the server listens on. The default is this computer only. The server itself has no HTTPS, so use `0.0.0.0` only inside a container, with Caddy in front.
 
 ## Container
 
-Build the `clf-v1` image for Arm, start it, compare its 298 answers with the published ones, and remove it. Docker must be running, and the report must be a new file:
+Build the `clf-v1` image for Arm, start it, check that it refuses callers without the right key, compare its 298 answers with the published ones, and remove it. Docker must be running, and the report must be a new file:
 
 ```powershell
 docker buildx build --platform linux/arm64 -t egy-ticket-serving:clf-v1-arm64 --load .
-.venv\Scripts\python -m evaluation.check_deployment --image egy-ticket-serving:clf-v1-arm64 --output artifacts/public/container-check-arm64-v2.json
+.venv\Scripts\python -m evaluation.check_deployment --image egy-ticket-serving:clf-v1-arm64 --output artifacts/public/container-check-arm64-v3.json
 ```
 
-Check a server that is already running, for example through the SSH tunnel in the [Oracle guide](deploy-oracle.md):
+Check a server that is already running, for example the one from the [Oracle guide](deploy-oracle.md). Put its key in `EGY_TICKET_API_KEY` first. The key is sent only after the server has refused callers without it:
 
 ```powershell
-.venv\Scripts\python -m evaluation.check_deployment --base-url http://127.0.0.1:18000 --output artifacts/public/deployment-check-oracle-v1.json
+.venv\Scripts\python -m evaluation.check_deployment --base-url https://YOUR_DOMAIN --output artifacts/public/deployment-check-oracle-v1.json
 ```
 
-Both exit with 1 when any answer, the model file or the review rule differs from the published version.
+Both exit with 1 when the server answers without the right key, or when any answer, the model file or the review rule differs from the published version.

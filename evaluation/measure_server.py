@@ -21,7 +21,7 @@ import psutil
 from egy_ticket_serving.config import get_settings
 from evaluation.environment import collect_environment
 from evaluation.run_benchmark import percentile
-from evaluation.run_http_benchmark import free_port, workload
+from evaluation.run_http_benchmark import KEY_HEADERS, SERVER_ENVIRONMENT, free_port, workload
 
 
 TERMINAL = {"completed", "error", "cancelled"}
@@ -44,7 +44,7 @@ def process_tree_memory(pid: int) -> dict:
 def start(port: int, server_args: Sequence[str], log_path: Path) -> tuple[subprocess.Popen, float]:
     started = time.perf_counter()
     with log_path.open("w", encoding="utf-8") as log:
-        process = subprocess.Popen(server_command(port, server_args), stdout=log, stderr=subprocess.STDOUT)
+        process = subprocess.Popen(server_command(port, server_args), stdout=log, stderr=subprocess.STDOUT, env=SERVER_ENVIRONMENT)
     while time.perf_counter() - started < 300:
         if process.poll() is not None:
             raise RuntimeError(f"server exited early; see {log_path}")
@@ -93,7 +93,7 @@ def run_level(base_url: str, cases: Sequence[dict], concurrency: int) -> dict:
     clients = []
 
     def connect() -> None:
-        local.client = httpx.Client(timeout=600)
+        local.client = httpx.Client(timeout=600, headers=KEY_HEADERS)
         clients.append(local.client)
 
     with ThreadPoolExecutor(concurrency, initializer=connect) as pool:
@@ -124,7 +124,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     process, startup = start(port, args.server_args, args.log)
     base_url = f"http://127.0.0.1:{port}"
     try:
-        versions = httpx.get(f"{base_url}/v1/versions", timeout=30).json()
+        versions = httpx.get(f"{base_url}/v1/versions", timeout=30, headers=KEY_HEADERS).json()
         idle = process_tree_memory(process.pid)
         levels = [run_level(base_url, cases, concurrency) for concurrency in args.concurrency]
         after = process_tree_memory(process.pid)
