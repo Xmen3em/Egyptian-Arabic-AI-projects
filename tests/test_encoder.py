@@ -4,6 +4,7 @@ The end-to-end test trains a tiny random BERT, so it checks the steps and says n
 """
 
 from dataclasses import replace
+from hashlib import sha256
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -229,3 +230,20 @@ def test_recall_is_the_mean_over_seeds_and_not_the_best_seed(records):
 def test_scoring_refuses_a_missing_answer(records):
     with pytest.raises(ValueError, match="every validation ticket"):
         compare(answers_like_clf_v1([11, 12])[:-1], records, CLF_ANSWERS, resamples=50, bootstrap_seed=2026)
+
+
+@pytest.mark.parametrize(("encoder", "high_found_per_seed"), [("marbertv2", [24, 31, 29, 24, 29]), ("camelbert-da", [25, 23, 22, 22, 25])])
+def test_published_result_is_no_win_and_repeats_from_the_published_answers(records, encoder, high_found_per_seed):
+    public = ROOT / "artifacts" / "public"
+    answers_file = public / f"encoder-validation-{encoder}-v1.jsonl"
+    report = json.loads((public / f"encoder-comparison-{encoder}-v1.json").read_text(encoding="utf-8"))
+    high = {record.surface_id for record in eligible_records(records, Split.VALIDATION) if record.urgency.value == "HIGH"}
+    answers = [json.loads(line) for line in answers_file.read_text(encoding="utf-8").splitlines()]
+    found = [
+        sum(row["surface_id"] in high and row["predicted_label"] == "HIGH" for row in answers if row["task"] == "urgency" and row["seed"] == seed)
+        for seed in range(11, 16)
+    ]
+    assert found == high_found_per_seed
+    assert report["encoder"]["high_recall"]["point"] == pytest.approx(sum(found) / (5 * len(high)))
+    assert report["success"] is False
+    assert report["sha256"][answers_file.relative_to(ROOT).as_posix()] == sha256(answers_file.read_bytes()).hexdigest()
