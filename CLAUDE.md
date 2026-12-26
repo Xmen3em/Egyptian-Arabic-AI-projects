@@ -14,6 +14,7 @@ from a frozen rule that flags urgent or uncertain tickets. There is no external 
 |---|---|
 | `src/egy_ticket_serving/config.py` | Pinned model identity and every numeric limit |
 | `src/egy_ticket_serving/server/app.py` | FastAPI routes, SSE responses, body-size guard, CLI entry point, choice of label model |
+| `src/egy_ticket_serving/server/api_key.py` | The `X-API-Key` check on every endpoint except `/healthz` and `/readyz`; the key comes from `EGY_TICKET_API_KEY` |
 | `src/egy_ticket_serving/server/classifier_worker.py` | Serves `clf-v1` behind the worker interface; imports no torch |
 | `src/egy_ticket_serving/frozen_classifier.py` | Loads the pinned `clf-v1` file and labels text in plain Python; cannot train |
 | `src/egy_ticket_serving/review_rule.py` | Frozen human-review rule used with `clf-v1`: two cut-offs and a keyword list |
@@ -26,6 +27,7 @@ from a frozen rule that flags urgent or uncertain tickets. There is no external 
 | `evaluation/` | Command-line runners and validators, run as `python -m evaluation.<name>` |
 | `src/egy_ticket_serving/evaluation/` | Metric and baseline code those runners import; not the same as `evaluation/` |
 | `Dockerfile`, `.dockerignore` | The `clf-v1` container. The ignore file is an allow list; a new runtime file must be added to both |
+| `deploy/oracle/` | Compose file and Caddy settings for the VM; the app must never get a `ports` entry |
 | `configs/` | Runtime choices, prompts, evaluation contract, workloads, model manifest |
 | `artifacts/public/` | Published, versioned evidence; append-only |
 
@@ -77,6 +79,7 @@ python -m venv .venv
 .venv\Scripts\python -m evaluation.validate_dataset data/development-v1.draft.json --manifest artifacts/public/development-manifest-v1.json
 .venv\Scripts\python -m evaluation.validate_contract configs/evaluation-v1.yaml
 
+$env:EGY_TICKET_API_KEY = [guid]::NewGuid().ToString("N")
 .venv\Scripts\python -m egy_ticket_serving.server.app
 ```
 
@@ -93,10 +96,11 @@ python3.12 -m venv .venv
 .venv/bin/python -m evaluation.validate_dataset data/development-v1.draft.json --manifest artifacts/public/development-manifest-v1.json
 .venv/bin/python -m evaluation.validate_contract configs/evaluation-v1.yaml
 
+export EGY_TICKET_API_KEY=$(openssl rand -hex 32)
 .venv/bin/python -m egy_ticket_serving.server.app
 ```
 
-The server binds to localhost unless `--host` says otherwise. By default it loads only the pinned `clf-v1` file. With
+The server does not start without `EGY_TICKET_API_KEY`. It binds to localhost unless `--host` says otherwise. By default it loads only the pinned `clf-v1` file. With
 `--label-model prompt-v1` it loads the language model from the local Hugging Face cache.
 Other runner commands are in `docs/commands.md`.
 

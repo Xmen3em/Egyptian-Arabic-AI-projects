@@ -1,0 +1,17 @@
+{
+	# When the server is down, Caddy logs the whole request. Keep the API key out of that log.
+	log {
+		format filter {
+			request>headers>X-Api-Key delete
+		}
+	}
+	servers {
+		# HTTP/3 needs UDP port 443, which stays closed.
+		protocols h1 h2
+	}
+}
+
+# Caddy gets and renews the certificate itself, and sends http:// visitors to https://.
+https://{$DOMAIN} {
+	reverse_proxy app:8000
+}

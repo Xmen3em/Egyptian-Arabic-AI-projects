@@ -12,6 +12,7 @@ from egy_ticket_serving.contracts.dataset import Split
 from egy_ticket_serving.datasets.manifest import eligible_records, load_records
 from egy_ticket_serving.runtime import load_runtime_config
 from egy_ticket_serving.server import app as app_module
+from egy_ticket_serving.server.api_key import API_KEY_VARIABLE
 from egy_ticket_serving.server.app import create_app, load_runtime_worker, main
 from egy_ticket_serving.server.classifier_worker import ClassifierWorker
 
@@ -154,6 +155,7 @@ def test_startup_stops_with_a_clear_message_when_the_model_file_is_missing_or_ch
     (tmp_path / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     damage(model)
     monkeypatch.setattr(app_module, "CLASSIFIER_MANIFEST", tmp_path / "manifest.json")
+    monkeypatch.setenv(API_KEY_VARIABLE, "0" * 32)
     monkeypatch.setattr("uvicorn.run", lambda *args, **kwargs: pytest.fail("the server must not start"))
     with pytest.raises(SystemExit) as stopped:
         main(["--port", "0"])
@@ -171,6 +173,7 @@ def test_startup_stops_when_the_review_rule_is_missing_or_changed(tmp_path, monk
     (tmp_path / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     damage(rule)
     monkeypatch.setattr(app_module, "REVIEW_RULE_MANIFEST", tmp_path / "manifest.json")
+    monkeypatch.setenv(API_KEY_VARIABLE, "0" * 32)
     monkeypatch.setattr("uvicorn.run", lambda *args, **kwargs: pytest.fail("the server must not start"))
     with pytest.raises(SystemExit) as stopped:
         main(["--port", "0"])

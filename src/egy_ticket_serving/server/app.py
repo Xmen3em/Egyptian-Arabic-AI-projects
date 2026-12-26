@@ -24,6 +24,7 @@ from egy_ticket_serving.prompts import (
 from egy_ticket_serving.review_rule import MANIFEST as REVIEW_RULE_MANIFEST, load_review_rule
 from egy_ticket_serving.runtime import load_demonstrations, load_runtime_config, preflight_model, read_yaml, verify_pinned_files
 from egy_ticket_serving.server import identity
+from egy_ticket_serving.server.api_key import RequireApiKey, read_api_key
 from egy_ticket_serving.server.classifier_worker import ClassifierWorker
 
 if TYPE_CHECKING:
@@ -101,8 +102,9 @@ def _prompt_versions(worker: "GenerationWorker", runtime) -> dict:
 
 def create_app(
     worker: "GenerationWorker | ClassifierWorker", runtime_path: Path, prompts_path: Path | None = None,
-    *, runtime_overrides: dict | None = None,
+    *, runtime_overrides: dict | None = None, api_key: str | None = None,
 ) -> FastAPI:
+    """The API. ``main`` always passes the key; only in-process tests and runners leave it out."""
     if prompts_path is None:
         prompts_path = runtime_path.parent / "prompts-v1.yaml"
     runtime = runtime_config(runtime_path, runtime_overrides)
@@ -119,8 +121,12 @@ def create_app(
         finally:
             app.state.worker.close()
 
-    app = FastAPI(title="Egy Ticket Serving", version="0.1.0", lifespan=lifespan)
+    # Behind an HTTPS proxy the server sees plain HTTP, so its redirect for a trailing slash would send
+    # the client, with its API key, to an http:// address.
+    app = FastAPI(title="Egy Ticket Serving", version="0.1.0", lifespan=lifespan, redirect_slashes=False)
     app.add_middleware(BoundedRequestBody)
+    if api_key is not None:
+        app.add_middleware(RequireApiKey, key=api_key)
     app.state.worker = worker
     app.state.runtime = runtime
     version_identity = {
@@ -260,7 +266,7 @@ def main(argv=None):
     import uvicorn
     from egy_ticket_serving.config import replace_settings
     parser = argparse.ArgumentParser(description="Serve the triage API, by default to this computer only.")
-    parser.add_argument("--host", default="127.0.0.1", help="address to listen on; the API has no login, so 0.0.0.0 is for use inside a container")
+    parser.add_argument("--host", default="127.0.0.1", help="address to listen on; the server itself has no HTTPS, so 0.0.0.0 is for use inside a container")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--label-model", choices=["clf-v1", "prompt-v1"], help="override label_model in configs/runtime-v2.yaml")
     parser.add_argument("--max-batch-size", type=int, help="override config.ServingSettings.max_batch_size")
@@ -274,11 +280,12 @@ def main(argv=None):
         replace_settings(serving=batch)
     overrides = {"label_model": args.label_model} if args.label_model else None
     try:
+        api_key = read_api_key()
         worker = load_runtime_worker(SERVER_RUNTIME, runtime_overrides=overrides)
     except (FileNotFoundError, ValueError) as error:
         raise SystemExit(f"server did not start: {error}") from error
     worker.start()
-    app = create_app(worker, SERVER_RUNTIME, runtime_overrides=overrides)
+    app = create_app(worker, SERVER_RUNTIME, runtime_overrides=overrides, api_key=api_key)
     try:
         uvicorn.run(app, host=args.host, port=args.port, workers=1)
     finally:

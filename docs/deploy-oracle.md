@@ -1,17 +1,23 @@
 # Run the clf-v1 server on an Oracle Always Free Arm VM
 
-**Status (2026-12-26): not yet run on Oracle.** The container was built and checked for Arm on a Windows computer that
-emulates an Arm processor ([report](../artifacts/public/container-check-arm64-v1.json)). The Docker install commands
-were tried on Arm Ubuntu 24.04 without installing the packages. The Oracle console steps come from Oracle's
-documentation, read on the same day; buttons may have other names or places when you do this.
+**Status (2026-12-26): not yet run on Oracle.** The server and Caddy ran together on a Windows computer, with a test
+certificate that only that computer trusted ([report](../artifacts/public/deployment-check-caddy-v1.json)). The Arm
+image was checked there on an emulated Arm processor ([report](../artifacts/public/container-check-arm64-v2.json)). The
+Docker install commands were tried on Arm Ubuntu 24.04 without installing the packages. The Oracle console steps come
+from Oracle's documentation, read on the same day; buttons may have other names or places when you do this.
 
 ## What you get
 
-- One small VM that runs the server in Docker. It starts again by itself after a crash or a reboot.
-- **Only you can reach it**, through an SSH tunnel. It is not a public website.
+- One small VM that runs two containers: the server, and [Caddy](https://caddyserver.com/docs/automatic-https) in front
+  of it. They start again by themselves after a crash or a reboot.
+- A public HTTPS address. Caddy gets the certificate and renews it.
+- **Only ports 80 and 443 are open to everyone.** SSH (port 22) is open to your own address only. The server's own port
+  is never published: only Caddy can reach it, over a private Docker network.
+- **Every request needs your API key** in the `X-API-Key` header. Only the two health checks, `/healthz` and `/readyz`,
+  answer without it. `/readyz` also shows how many requests are running and waiting.
 
-Keep it that way for now. The API has no login, no rate limit and no HTTPS, so anyone who could reach it could use it
-or overload it. Send synthetic tickets only, never real customer data.
+**What it does not protect against.** There is no rate limit, so anyone can still slow the server down with many
+requests, and everyone you give the key to has full use of it. Send synthetic tickets only, never real customer data.
 
 The container serves `clf-v1` only. It has no language model, so `--label-model prompt-v1` stops with
 `No module named 'torch'`.
@@ -64,7 +70,25 @@ Never share or commit the other file, `oracle_egy`. It is the private key.
 2. Select **Start VCN Wizard**, then **Create VCN with Internet Connectivity**.
 3. Name it `egy-ticket-vcn`, keep the other values, and create it.
 
-The wizard opens SSH (port 22). **Do not open port 8000, 80 or 443.** The tunnel does not need them.
+The wizard opens SSH (port 22) to everyone. You change that next.
+
+Open the new network, then **Security Lists**, then **Default Security List for egy-ticket-vcn**. Add the first two
+rules under **Ingress Rules**, and change the source of the port 22 rule that is already there:
+
+| Source | IP protocol | Destination port | Why |
+|---|---|---|---|
+| `0.0.0.0/0` | TCP | 80 | Caddy proves that it owns the domain, and sends visitors to HTTPS |
+| `0.0.0.0/0` | TCP | 443 | HTTPS |
+| Your own public address, followed by `/32` | TCP | 22 | SSH, for you only |
+
+**Add nothing for port 8000.** To see your own public address, run this in PowerShell on your computer:
+
+```powershell
+(Invoke-RestMethod https://checkip.amazonaws.com).Trim()
+```
+
+Home addresses change. If SSH stops working later, put your new address in the port 22 rule. You can also delete that
+rule when you are not using SSH, and add it again when you need it: the server keeps running without it.
 
 ### 4. Create the VM
 
@@ -87,10 +111,19 @@ domain, or try again later.
 
 When the VM is running, copy its **public IP address**. The commands below call it `YOUR_VM_IP`.
 
-### 5. Optional: allow SSH only from your address
+### 5. Point a domain at the VM
 
-In the network's default security list, change the source of the port 22 rule to your own public address followed by
-`/32`. Home addresses change. If SSH stops working later, update the rule in the console.
+A certificate needs a domain name. Use your own domain, or a free subdomain from [DuckDNS](https://www.duckdns.org/).
+Create an **A record** with the VM's public IP address. The commands below call the name `YOUR_DOMAIN`.
+
+Check it in PowerShell. It must print the VM's address before you go on:
+
+```powershell
+(Resolve-DnsName YOUR_DOMAIN -Type A).IPAddress
+```
+
+Every certificate is listed in public logs, so strangers will find the name within minutes. That is normal, and it is
+why the server asks for a key.
 
 ## Part 2: On the VM
 
@@ -132,136 +165,167 @@ Check that it works:
 sudo docker run --rm hello-world
 ```
 
-### 8. Build the image
+### 8. Get the code and write the settings
 
 ```bash
 git clone https://github.com/Xmen3em/Egyptian-Arabic-AI-projects.git ~/egy-ticket-serving
-cd ~/egy-ticket-serving
+cd ~/egy-ticket-serving/deploy/oracle
+```
+
+This creates a random API key and stores it with the other settings in a file that only you can read. **Put your own
+domain in the first line**, without `https://`:
+
+```bash
+DOMAIN=YOUR_DOMAIN
+install -m 600 /dev/null .env
+cat > .env <<EOF
+DOMAIN=$DOMAIN
+EGY_TICKET_API_KEY=$(openssl rand -hex 32)
 TAG=$(git rev-parse --short HEAD)
-sudo docker build --tag egy-ticket-serving:$TAG .
+EOF
 ```
 
-The tag is the Git commit, so you can always see which version runs.
+Git ignores `.env`. Never commit it or send it to anyone. `TAG` is the Git commit, so you can always see which version
+runs.
 
-### 9. Start the server
+### 9. Start the server and Caddy
 
 ```bash
-sudo docker run --detach --name egy-ticket-server --restart unless-stopped \
-  --publish 127.0.0.1:8000:8000 \
-  --read-only --cap-drop=ALL --security-opt=no-new-privileges --memory=512m \
-  --log-opt=max-size=10m --log-opt=max-file=3 \
-  egy-ticket-serving:$TAG
+sudo docker compose up --build --detach --wait
 ```
 
-**Keep `127.0.0.1` in the `--publish` line.** Without it the port listens on every address of the VM, and Docker's ports
-bypass the VM's own firewall.
+The first build takes a few minutes. The command ends when the server is healthy and Caddy runs. If a setting is
+missing, it stops and names it. [compose.yaml](../deploy/oracle/compose.yaml) holds the options for both containers, and
+[Caddyfile](../deploy/oracle/Caddyfile) holds Caddy's settings.
 
-The other options make the container's files read-only, take away privileges it does not need, and limit its memory and
-log size.
+**Never add `ports` to the `app` service.** Docker's ports bypass the VM's own firewall. That is also why you do not have
+to open 80 and 443 in Ubuntu itself.
 
-### 10. Check its health
+### 10. Check it
 
 ```bash
-sudo docker ps
+sudo docker compose ps
 ```
 
-The status should say `(healthy)` within a minute. Then ask the server itself:
+The `app` line should say `(healthy)` and show `8000/tcp` with no address before it. Only the `caddy` line shows
+addresses, for ports 80 and 443. Then ask the server through HTTPS, with your own domain:
 
 ```bash
-curl -s http://127.0.0.1:8000/readyz
+curl https://YOUR_DOMAIN/readyz
 ```
 
-| Address | What it tells you |
-|---|---|
-| `/healthz` | The web server answers. |
-| `/readyz` | The classifier can label tickets: status 200 and `"ready":true`. Otherwise 503. Docker's health check uses this one. |
-| `/v1/versions` | Exactly which model, rule and settings are running. |
+The certificate can take a minute the first time.
+
+| Address | Needs the key | What it tells you |
+|---|---|---|
+| `/healthz` | No | The web server answers. |
+| `/readyz` | No | The classifier can label tickets: status 200 and `"ready":true`. Otherwise 503. Docker's health check uses this one. |
+| `/v1/versions` | Yes | Exactly which model, rule and settings are running. |
 
 Docker shows `(unhealthy)` after three failed checks in a row, but it does not restart the server for that. Look at the
 logs and restart it yourself.
 
-## Part 3: Use it from your computer
+Show the key, and copy it for part 3:
 
-### 11. Open the tunnel
-
-In a new PowerShell window. It shows nothing while it works; leave it open:
-
-```powershell
-ssh -i "$HOME\.ssh\oracle_egy" -N -L 18000:127.0.0.1:8000 ubuntu@YOUR_VM_IP
+```bash
+grep EGY_TICKET_API_KEY .env
 ```
 
-`http://127.0.0.1:18000` on your computer is now the server on the VM. The port is 18000 so that you do not reach a
-server on your own computer by mistake.
+## Part 3: Use it from your computer
+
+### 11. Check that only the web ports are open
+
+In PowerShell on your computer:
+
+```powershell
+foreach ($port in 80, 443, 8000) { "$port open: $((Test-NetConnection YOUR_VM_IP -Port $port -WarningAction SilentlyContinue).TcpTestSucceeded)" }
+```
+
+Expect `True`, `True` and `False`. If port 8000 is open, stop and look for a rule or a `ports` line that should not be
+there.
 
 ### 12. Send one ticket
 
-In another PowerShell window:
+Type or paste the key when it asks. It stays in this window only:
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:18000/v1/triage:stream -Method Post -ContentType "application/json; charset=utf-8" -Body '{"text": "الفلوس اتخصمت مرتين والـ order لسه مش ظاهر", "task": "urgency"}'
+$env:EGY_TICKET_API_KEY = Read-Host "API key"
 ```
 
-The answer has an `accepted` event and a `completed` event with the label.
+```powershell
+Invoke-RestMethod https://YOUR_DOMAIN/v1/triage:stream -Method Post -Headers @{"X-API-Key" = $env:EGY_TICKET_API_KEY} -ContentType "application/json; charset=utf-8" -Body '{"text": "الفلوس اتخصمت مرتين والـ order لسه مش ظاهر", "task": "urgency"}'
+```
+
+The answer has an `accepted` event and a `completed` event with the label. Without the key, or with a wrong one, the
+server answers `401`.
+
+**Always write `https://`.** With `http://`, your computer sends the key unencrypted before Caddy can redirect it.
 
 ### 13. Check every published answer
 
-From the project folder on your computer:
+From the project folder on your computer, in the same window:
 
 ```powershell
-.venv\Scripts\python -m evaluation.check_deployment --base-url http://127.0.0.1:18000 --output artifacts/public/deployment-check-oracle-v1.json
+.venv\Scripts\python -m evaluation.check_deployment --base-url https://YOUR_DOMAIN --output artifacts/public/deployment-check-oracle-v1.json
 ```
 
-It sends the 149 validation tickets for both tasks and compares each answer with the published one. Expect
-`answers equal to the published ones: 298/298`. This checks the deployment, not the model's quality. Commit the report:
-it is the evidence that the server works on the real VM.
+It first checks that the server refuses callers without the right key. Then it sends the 149 validation tickets for both
+tasks and compares each answer with the published one. Expect `answers equal to the published ones: 298/298`. This checks
+the deployment, not the model's quality. Commit the report: it is the evidence that the server works on the real VM. It
+does not contain the key.
 
 ## Look after it
 
+Run these on the VM, in `~/egy-ticket-serving/deploy/oracle`.
+
 ### Update
 
-On the VM:
-
 ```bash
-cd ~/egy-ticket-serving
-sudo docker ps --format '{{.Image}}'
+grep TAG .env
 git pull
-TAG=$(git rev-parse --short HEAD)
-sudo docker build --tag egy-ticket-serving:$TAG .
-sudo docker rm --force egy-ticket-server
+sed -i "s/^TAG=.*/TAG=$(git rev-parse --short HEAD)/" .env
+sudo docker compose up --build --detach --wait
+sudo docker compose restart caddy
 ```
 
-Note the image that the second line prints: it is the version to go back to. Then run the command in
-[step 9](#9-start-the-server) again. The server is down for a few seconds between the two.
+Note the tag that the first line prints: it is the version to go back to. The last line makes Caddy read its settings
+again. The server is down for a few seconds.
 
 ### Go back to the previous version
 
-List the versions on the VM:
+List the versions on the VM, then put the old tag in `.env` and start it. Nothing is built again:
 
 ```bash
 sudo docker image ls egy-ticket-serving
+sed -i "s/^TAG=.*/TAG=PREVIOUS_TAG/" .env
+sudo docker compose up --detach --wait
 ```
 
-Set `TAG` to the old one, remove the container, and run the command in [step 9](#9-start-the-server) again:
+### Change the API key
+
+Do this when the key may have leaked. The old key stops working when the last command ends:
 
 ```bash
-TAG=PREVIOUS_TAG
-sudo docker rm --force egy-ticket-server
+sed -i "s/^EGY_TICKET_API_KEY=.*/EGY_TICKET_API_KEY=$(openssl rand -hex 32)/" .env
+sudo docker compose up --detach --wait
 ```
 
 ### If something is wrong
 
 | What you see | What to do |
 |---|---|
-| `ssh` times out | Check the public IP address, that the VM is running, and the port 22 rule if you did step 5. |
+| `ssh` times out | Check the public IP address, that the VM is running, and that the port 22 rule has your current address. |
 | `Permission denied (publickey)` | Use the user `ubuntu` and the private key file from step 2. |
-| `sudo docker ps` says `Restarting` | Read `sudo docker logs --tail 50 egy-ticket-server`. A missing or changed model file stops the server on purpose, with a message that names the file. |
-| `(unhealthy)` | Read the same logs, then `sudo docker restart egy-ticket-server`. |
-| The tunnel says `Address already in use` | Another program uses port 18000. Choose another number in steps 11 to 13. |
+| `sudo docker compose ps` says `Restarting` | Read `sudo docker compose logs --tail 50 app`. A missing or weak API key, or a missing or changed model file, stops the server on purpose, with a message that says which. |
+| `(unhealthy)` | Read the same logs, then `sudo docker compose restart app`. |
+| The browser or `curl` says the certificate is wrong or missing | Read `sudo docker compose logs --tail 50 caddy`. Check that the domain points to this VM and that ports 80 and 443 are open. |
+| Status `401` | The key is missing or wrong. Compare it with the one in `.env`. |
+| Status `502` | Caddy works and the server does not. Read the `app` logs. |
 
 ### If Oracle takes the VM back
 
-The VM holds no data of its own: the code and the model file are in Git. Do steps 4 and 6 to 9 again with the same network
-and SSH key. The new VM has a new IP address.
+The VM holds no data of its own: the code and the model file are in Git. Do steps 4 to 9 again with the same network and
+SSH key. The new VM has a new IP address, so change the domain's A record, and step 8 creates a new API key.
 
 ### Delete it
 
@@ -271,6 +335,6 @@ undone.
 
 ## Not done yet
 
-- Public access. Before that, the server needs API keys, a rate limit and HTTPS.
+- A rate limit, and a separate key for each user.
 - Automatic deployment from GitHub, metrics and alerts.
 - Speed on the real VM. Times from the emulated check say nothing about it.
