@@ -66,17 +66,21 @@ class FrozenClassifier:
         return max(scores, key=scores.get)
 
 
-def load_frozen_classifier(manifest_path: Path = MANIFEST, *, root: Path = ROOT) -> FrozenClassifier:
-    """Fail loudly when the model is missing or different; never fall back to another model."""
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    path = root / manifest["model_file"]
+def read_pinned(path: Path, expected_sha256: str, name: str) -> dict:
+    """Read a pinned JSON file. Fail loudly when it is missing or different; never use a substitute."""
     if not path.is_file():
         raise FileNotFoundError(
-            f"classifier model file not found: {path}. Either restore it from Git, "
+            f"{name} not found: {path}. Either restore it from Git, "
             "or set label_model: prompt-v1 in the runtime config to serve the version 1 prompt."
         )
     # Git may check the file out with Windows line endings; the pinned hash is of the committed bytes.
     content = path.read_bytes().replace(b"\r\n", b"\n")
-    if sha256(content).hexdigest() != manifest["model_sha256"]:
-        raise ValueError(f"classifier model file does not match its pinned SHA-256: {path}")
-    return FrozenClassifier(json.loads(content), manifest)
+    if sha256(content).hexdigest() != expected_sha256:
+        raise ValueError(f"{name} does not match its pinned SHA-256: {path}")
+    return json.loads(content)
+
+
+def load_frozen_classifier(manifest_path: Path = MANIFEST, *, root: Path = ROOT) -> FrozenClassifier:
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    raw = read_pinned(root / manifest["model_file"], manifest["model_sha256"], "classifier model file")
+    return FrozenClassifier(raw, manifest)

@@ -80,6 +80,21 @@ The validation scores of the character classifier are probably optimistic, becau
 | P2-05 Bounded SSE and cancellation | Verified — local single-worker | [Real SSE smoke](../artifacts/public/streaming-real-smoke-v1.json), [runner](../evaluation/check_streaming.py), [API tests](../tests/test_api.py), [disconnect tests](../tests/test_api_streaming.py). Live pending queue, one active request, duplicate-active-ID rejection, cancellation before/during forwards, deadline enforcement, disconnect and model-error cleanup. The current v4 stream ends `completed(valid_json=true)` with exact text/sequence validation; the earlier eight-token stream intentionally ended with partial JSON. No static/continuous batching or hosted endpoint. |
 | P2-06 Serve the frozen classifier | Verified — local, one machine | The server labels with `clf-v1` by default ([config](../configs/runtime-v2.yaml)). The tag holds no model file, so `.venv/Scripts/python -m evaluation.export_classifier --model artifacts/public/clf-v1-model.json --manifest configs/clf-v1-manifest.json` fitted it once from the frozen inputs → exit 0, `published predictions repeated: 298/298`. The server only reads that [model file](../artifacts/public/clf-v1-model.json), pinned by SHA-256 in [its manifest](../configs/clf-v1-manifest.json), and never trains. [Tests](../tests/test_serve_classifier.py): all 298 validation labels over HTTP equal the offline ones, and a missing or changed model file stops start-up with a clear message. `label_model: prompt-v1` serves the version 1 prompt as before. `evaluation.measure_server`, exit 0 each: p50 latency 3,961 ms → 2.0 ms, memory 2,354 MB → 66 MB, start-up 16.35 s → 0.86 s ([before](../artifacts/public/server-footprint-before-v1.json), [after](../artifacts/public/server-footprint-after-v1.json), [details](benchmark-results.md)). **Limits:** the classifier does not predict human review, so the server returns `null` for it; its scores come from validation and are probably optimistic (P1-06); one run per setting on one computer. No test or external ticket was used. |
 
+### P2-06 human-review rule, fixed before validation (2026-12-26)
+
+This text was committed before any cut-off was chosen and before the rule was run on validation.
+
+- **Rule:** `needs_review` is true when at least one of these holds, and false otherwise:
+  1. the urgency classifier predicts HIGH;
+  2. its top probability is below a cut-off;
+  3. the gap between its two most probable labels is below a cut-off;
+  4. the keyword list predicts HIGH and the classifier does not.
+- **One decision per ticket:** the rule always uses the urgency classifier of `clf-v1` and the keyword list trained on the same 233 tickets. A ticket gets the same `needs_review` for a routing and an urgency request. Doubt about the route alone does not flag a ticket.
+- **Target:** at least 90% of HIGH tickets either predicted HIGH or flagged, with the fewest flags.
+- **Choosing the cut-offs:** train tickets only, from out-of-fold probabilities of the `clf-v1` settings and out-of-fold keyword lists. `GroupKFold` by `scenario_id`, 5 folds, seeds 1 to 5, as for `clf-v1`. Both cut-offs range from 0 to 1 in steps of 0.01. Among the pairs that reach the target over all five repeats together, the one with the fewest flags is used, then the one that covers more HIGH tickets, then the lowest cut-offs. The chosen rule is frozen in a file pinned by SHA-256.
+- **Validation, once:** the share of HIGH tickets predicted HIGH or flagged, and the share of all tickets flagged. The target is met if the first share is at least 90%, which is 31 of 34. Also reported: how many of the 47 tickets that need review under the policy are flagged. The cut-offs do not change after this run, whatever it shows.
+- **Known limits:** the cut-offs are tuned to just reach the target on train, so a new set can fall below it. The rule looks for urgent or uncertain tickets. It does not detect the policy's review reasons, so `review_reason` stays `null`.
+
 ## P3 — Static and continuous batching
 
 | Item | Status | Output / next evidence |
