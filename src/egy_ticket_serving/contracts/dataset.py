@@ -17,6 +17,8 @@ class Split(StrEnum):
     TRAIN = "train"
     VALIDATION = "validation"
     TEST = "test"
+    # Written by people outside the project, to check scores that the project's own tickets may flatter.
+    EXTERNAL = "external"
 
 
 class Script(StrEnum):
@@ -94,6 +96,25 @@ class CandidateRecord(ScenarioRecord):
     def validate_group(self):
         if self.group_id != self.scenario_id:
             raise ValueError("group_id must equal scenario_id, the unit that is split and resampled")
+        return self
+
+
+class ExternalTicket(BaseModel):
+    """A message from an outside writer. It has no label fields, so nothing can score it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    ticket_id: str = Field(pattern=r"^external_\d{3}$")
+    writer: str = Field(pattern=r"^writer_[a-z0-9]+$")
+    text: str = Field(min_length=1)
+    split: Literal[Split.EXTERNAL]
+    policy_version: str
+    content_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+    @model_validator(mode="after")
+    def validate_hash(self):
+        if self.content_sha256 != content_hash(self.text):
+            raise ValueError("content_sha256 must hash the exact raw text")
         return self
 
 
