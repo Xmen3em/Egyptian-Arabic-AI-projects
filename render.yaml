@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+# The clf-v1 server on Render's free plan. docs/deploy-render.md explains how to use this file.
+services:
+  - type: web
+    name: egy-ticket-serving
+    runtime: docker
+    plan: free # Without this line, a new service gets a paid plan.
+    region: frankfurt # The closest region to Egypt. It cannot change later.
+    healthCheckPath: /readyz
+    envVars:
+      # Render asks for the value when you create the Blueprint. Never write it here.
+      - key: EGY_TICKET_API_KEY
+        sync: false

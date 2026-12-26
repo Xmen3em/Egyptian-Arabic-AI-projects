@@ -1,13 +1,15 @@
 """Check that a deployed clf-v1 server refuses strangers and gives exactly the published answers.
 
 --base-url checks a server that is already running, with the key in EGY_TICKET_API_KEY. --image
-starts a container with the deployment's options, checks it, records how it behaves, and removes it.
+starts a container with the options of the chosen --host, checks it, records how it behaves, and
+removes it.
 This compares answers with published ones. It does not score the model again.
 """
 
 import argparse
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
+from dataclasses import dataclass
 import json
 from pathlib import Path
 import platform
@@ -26,12 +28,23 @@ from egy_ticket_serving.server.classifier_worker import ANSWER_KEY
 from evaluation.run_http_benchmark import free_port
 
 
-# deploy/oracle/compose.yaml runs the server with these same options.
-RUN_OPTIONS = (
-    "--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges", "--memory=512m",
-    "--log-opt=max-size=10m", "--log-opt=max-file=3",
-)
-CONTAINER_PORT = 8000
+@dataclass(frozen=True)
+class Host:
+    """How a host runs the container: the port the server gets and the options of docker run."""
+
+    port: int
+    options: tuple[str, ...]
+
+
+HOSTS = {
+    # deploy/oracle/compose.yaml runs the server with these same options.
+    "oracle": Host(8000, (
+        "--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges", "--memory=512m",
+        "--log-opt=max-size=10m", "--log-opt=max-file=3",
+    )),
+    # Render's free plan: a tenth of a processor, 512 MB, and the port in PORT.
+    "render": Host(10000, ("--env=PORT=10000", "--cpus=0.1", "--memory=512m", "--memory-swap=512m")),
+}
 PROTECTED = (("POST", "/v1/triage:stream"), ("POST", "/v1/requests/none:cancel"), ("GET", "/v1/versions"), ("GET", "/openapi.json"))
 START_TIMEOUT_SECONDS = 120
 
@@ -114,10 +127,10 @@ def docker(*arguments: str) -> str:
 
 
 @contextmanager
-def container(image: str, architecture: str, port: int, key: str) -> Iterator[str]:
+def container(image: str, architecture: str, host: Host, port: int, key: str) -> Iterator[str]:
     name = f"egy-ticket-check-{uuid4().hex[:8]}"
     docker("run", "--detach", "--name", name, "--platform", f"linux/{architecture}",
-           "--publish", f"127.0.0.1:{port}:{CONTAINER_PORT}", "--env", f"{API_KEY_VARIABLE}={key}", *RUN_OPTIONS, image)
+           "--publish", f"127.0.0.1:{port}:{host.port}", "--env", f"{API_KEY_VARIABLE}={key}", *host.options, image)
     try:
         yield name
     finally:
@@ -135,18 +148,21 @@ def wait_until(ready: Callable[[], bool], what: str, name: str) -> None:
 
 
 def is_ready(client: httpx.Client) -> bool:
+    """Whether the server itself says so. While a free Render server wakes up, a loading page can answer in its place."""
     try:
-        return client.get("/readyz").status_code == 200
-    except httpx.HTTPError:
+        response = client.get("/readyz")
+        return response.status_code == 200 and response.json()["ready"] is True
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
         return False
 
 
-def check_image(image: str) -> dict:
+def check_image(image: str, host_name: str) -> dict:
+    host = HOSTS[host_name]
     details = json.loads(docker("image", "inspect", image))[0]
     machine = docker("version", "--format", "{{.Server.Arch}}")
     port, key, started = free_port(), secrets.token_hex(32), time.perf_counter()
     base_url = f"http://127.0.0.1:{port}"
-    with container(image, details["Architecture"], port, key) as name, httpx.Client(base_url=base_url, timeout=30) as client:
+    with container(image, details["Architecture"], host, port, key) as name, httpx.Client(base_url=base_url, timeout=30) as client:
         wait_until(lambda: is_ready(client), "ready", name)
         ready_seconds = time.perf_counter() - started
         wait_until(lambda: docker("inspect", "--format", "{{.State.Health.Status}}", name) == "healthy", "healthy", name)
@@ -160,7 +176,8 @@ def check_image(image: str) -> dict:
         "image": {"name": image, "id": details["Id"], "platform": f"{details['Os']}/{details['Architecture']}",
                   "docker_inspect_size_mb": round(details["Size"] / 1e6, 1), "user": details["Config"]["User"]},
         "container": {
-            "options": list(RUN_OPTIONS), "docker_health": "healthy", "memory": memory, "exit_code_after_stop": exit_code,
+            "like_host": host_name, "options": list(host.options),
+            "docker_health": "healthy", "memory": memory, "exit_code_after_stop": exit_code,
             "emulated_processor": machine != details["Architecture"],
             "seconds_from_run_to_ready": round(ready_seconds, 2), "seconds_to_stop": round(stop_seconds, 2),
         },
@@ -173,10 +190,13 @@ def check_url(base_url: str) -> dict:
         key = read_api_key()
     except ValueError as error:
         raise SystemExit(str(error)) from error
+    started = time.perf_counter()
     with httpx.Client(base_url=base_url, timeout=30) as client:
-        if not is_ready(client):
-            raise SystemExit(f"{base_url}/readyz does not say the server is ready")
-    return check_server(base_url, key)
+        while not is_ready(client):  # a free Render server sleeps, and needs about a minute to wake up
+            if time.perf_counter() - started > START_TIMEOUT_SECONDS:
+                raise SystemExit(f"{base_url}/readyz does not say the server is ready")
+            time.sleep(1)
+    return {"seconds_until_ready": round(time.perf_counter() - started, 2), **check_server(base_url, key)}
 
 
 def main(argv: Sequence[str] | None = None) -> None:
@@ -184,6 +204,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     target = parser.add_mutually_exclusive_group(required=True)
     target.add_argument("--image", help="Local Docker image to start, check and remove.")
     target.add_argument("--base-url", help=f"Address of a server that is already running. Put its key in {API_KEY_VARIABLE}.")
+    parser.add_argument("--host", choices=sorted(HOSTS), default="oracle", help="With --image: whose limits and options the container gets.")
     parser.add_argument("--output", type=Path, required=True, help="New report; an existing file is refused.")
     args = parser.parse_args(argv)
     if args.output.exists():
@@ -191,7 +212,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     report = {
         "kind": "deployment_check_not_model_evaluation", "checked_from": f"{platform.system()} {platform.machine()}",
         "tickets": "149 reviewed validation tickets, both tasks",
-        **(check_image(args.image) if args.image else check_url(args.base_url)),
+        **(check_image(args.image, args.host) if args.image else check_url(args.base_url)),
     }
     with args.output.open("x", encoding="utf-8", newline="\n") as output:
         json.dump(report, output, ensure_ascii=False, indent=2)

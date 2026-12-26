@@ -7,6 +7,7 @@ time and memory that the classifier does not need.
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 import json
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -267,7 +268,7 @@ def main(argv=None):
     from egy_ticket_serving.config import replace_settings
     parser = argparse.ArgumentParser(description="Serve the triage API, by default to this computer only.")
     parser.add_argument("--host", default="127.0.0.1", help="address to listen on; the server itself has no HTTPS, so 0.0.0.0 is for use inside a container")
-    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--port", type=int, default=os.environ.get("PORT") or 8000, help="port to listen on; the default is the PORT variable, which hosts like Render set, or 8000")
     parser.add_argument("--label-model", choices=["clf-v1", "prompt-v1"], help="override label_model in configs/runtime-v2.yaml")
     parser.add_argument("--max-batch-size", type=int, help="override config.ServingSettings.max_batch_size")
     parser.add_argument("--batch-wait-ms", type=float, help="override config.ServingSettings.batch_wait_ms")

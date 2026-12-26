@@ -53,7 +53,7 @@ P3 static batching ships on: up to 8 requests decode together (`max_batch_size =
 
 ### Run it in a container
 
-The [Dockerfile](Dockerfile) builds the `clf-v1` server for Arm and Intel processors. The [Oracle guide](docs/deploy-oracle.md) explains, step by step, how to run it on an Oracle Always Free Arm VM. There it runs behind Caddy, which adds HTTPS, with only ports 80 and 443 open to everyone. The containers were checked on one Windows computer, with the Arm build emulated. **Nothing is deployed yet**, and there is no rate limit.
+The [Dockerfile](Dockerfile) builds the `clf-v1` server for Intel and Arm processors. The [Render guide](docs/deploy-render.md) explains, step by step, how to run it on Render's free plan, without a card. Render adds HTTPS, and the server sleeps after 15 minutes without visitors. The [Oracle guide](docs/deploy-oracle.md) is for a free Arm VM with Caddy in front, but Oracle asks for a card. The containers were checked on one Windows computer: the Intel build with the limits of Render's free plan, and the Arm build emulated. **Nothing is deployed yet**, and there is no rate limit.
 
 ### Pre-P3 KV-cache mechanics
 
@@ -66,7 +66,8 @@ A separate local experiment measures five alternating full/cached pairs at exact
 - [Research notes](docs/research.md)
 - [Commands](docs/commands.md)
 - [Project evidence tracker](docs/evidence.md)
-- [Run the server on an Oracle Always Free Arm VM](docs/deploy-oracle.md)
+- [Run the server on Render's free plan](docs/deploy-render.md)
+- [Run the server on an Oracle Always Free Arm VM](docs/deploy-oracle.md) (needs a card)
 - [P2 implementation plan](docs/superpowers/plans/2026-11-30-p2-generation-and-streaming.md)
 - [Generation and KV-cache results](docs/generation-results.md)
 - [Development baselines and limitations](docs/baseline-results.md)

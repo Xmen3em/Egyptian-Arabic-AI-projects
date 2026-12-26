@@ -1,5 +1,8 @@
 # Run the clf-v1 server on an Oracle Always Free Arm VM
 
+> **This needs a credit or debit card.** Oracle asks for one when you sign up. Without a card, use the
+> [Render guide](deploy-render.md). That is the current plan, since 2026-12-26.
+
 **Status (2026-12-26): not yet run on Oracle.** The server and Caddy ran together on a Windows computer, with a test
 certificate that only that computer trusted ([report](../artifacts/public/deployment-check-caddy-v1.json)). The Arm
 image was checked there on an emulated Arm processor ([report](../artifacts/public/container-check-arm64-v2.json)). The
