@@ -2,6 +2,7 @@
 
 By default the page is blind: it shows the text, never the drafted labels. With --agent-labels it
 shows the draft and a second model's label for approval instead, so its results are not blind.
+External tickets are only ever shown blind.
 Either way, a downloaded file is raw human input. It changes no record until its decisions are
 applied through evaluation.review_dataset.
 """
@@ -14,16 +15,18 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from egy_ticket_serving.contracts.dataset import CandidateRecord, Split
+from egy_ticket_serving.contracts.dataset import CandidateRecord, ExternalTicket, Split
 from egy_ticket_serving.contracts.policy import ReviewReason, RoutingLabel, UrgencyLabel
 from egy_ticket_serving.datasets.manifest import load_records
+from evaluation.import_external import load_external
 
 
 CANDIDATES = Path("data/development-v2.candidates.json")
+EXTERNAL_TICKETS = Path("data/external-v1.json")
 TEMPLATE = Path(__file__).with_name("labelling_sheet.html")
 SHEET_DATA = "__SHEET_DATA__"
 # A test scenario has four variants that must share one label, which this one-ticket page cannot enforce.
-SPLITS = (Split.VALIDATION, Split.TRAIN)
+SPLITS = (Split.VALIDATION, Split.TRAIN, Split.EXTERNAL)
 LABEL_FIELDS = ("routing", "urgency", "review_reason")
 
 # Short forms of docs/support-policy.md, shown beside each choice.
@@ -80,12 +83,12 @@ def _choices(help_by_label: dict) -> list[dict[str, str]]:
     return [{"value": label.value, "help": text} for label, text in help_by_label.items()]
 
 
-def _in_split(records: Sequence[CandidateRecord], split: Split) -> list[CandidateRecord]:
+def _in_split[Ticket: CandidateRecord | ExternalTicket](records: Sequence[Ticket], split: Split) -> list[Ticket]:
     """Hash order hides the source order, which groups similar labels."""
     return sorted((record for record in records if record.split is split), key=lambda record: record.content_sha256)
 
 
-def _sheet(basis: str, split: Split, records: Sequence[CandidateRecord], tickets: list[dict]) -> dict:
+def _sheet(basis: str, split: Split, records: Sequence[CandidateRecord | ExternalTicket], tickets: list[dict]) -> dict:
     return {
         "basis": basis,
         "split": split.value,
@@ -99,8 +102,8 @@ def _sheet(basis: str, split: Split, records: Sequence[CandidateRecord], tickets
     }
 
 
-def build_sheet(records: Sequence[CandidateRecord], split: Split) -> dict:
-    """A blind sheet: only the text and its hash leave the draft."""
+def build_sheet(records: Sequence[CandidateRecord | ExternalTicket], split: Split) -> dict:
+    """A blind sheet: only the text and its hash leave the source file."""
     selected = _in_split(records, split)
     tickets = [{"content_sha256": record.content_sha256, "text": record.text} for record in selected]
     return _sheet("blind", split, selected, tickets)
@@ -132,7 +135,7 @@ def render_page(sheet: dict) -> str:
 
 def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--candidates", type=Path, default=CANDIDATES)
+    parser.add_argument("--candidates", type=Path, help="Ticket file; the default depends on the split.")
     parser.add_argument("--split", required=True, choices=[split.value for split in SPLITS])
     parser.add_argument("--agent-labels", type=Path, help="Second model's labels; shows proposals, so not blind.")
     parser.add_argument("--output", required=True, type=Path, help="New HTML file; an existing file is refused.")
@@ -140,7 +143,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     if args.output.exists():
         parser.error(f"refusing to overwrite {args.output}")
 
-    records, split = load_records(args.candidates, CandidateRecord), Split(args.split)
+    split = Split(args.split)
+    if split is Split.EXTERNAL and args.agent_labels:
+        parser.error("external tickets must be labelled blind; --agent-labels is not allowed")
+    source = args.candidates or (EXTERNAL_TICKETS if split is Split.EXTERNAL else CANDIDATES)
+    records = load_external(source) if split is Split.EXTERNAL else load_records(source, CandidateRecord)
     if args.agent_labels:
         sheet = build_approval_sheet(records, split, load_agent_labels(args.agent_labels, split))
         differs = [ticket["differs"] for ticket in sheet["tickets"]]
@@ -149,7 +156,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     else:
         sheet = build_sheet(records, split)
     if not sheet["tickets"]:
-        parser.error(f"no {args.split} tickets in {args.candidates}")
+        parser.error(f"no {args.split} tickets in {source}")
     with args.output.open("x", encoding="utf-8", newline="\n") as page:
         page.write(render_page(sheet))
     print(f"tickets={len(sheet['tickets'])} split={args.split} written: {args.output}")

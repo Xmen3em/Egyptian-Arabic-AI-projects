@@ -57,7 +57,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     )
     args.manifest.write_text(manifest.model_dump_json(indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"dataset_version={args.dataset_version} "
-          + " ".join(f"{split}={list(splits.values()).count(split)}" for split in Split))
+          + " ".join(f"{split}={list(splits.values()).count(split)}" for split in (Split.TRAIN, Split.VALIDATION, Split.TEST)))
 
 
 if __name__ == "__main__":

@@ -38,6 +38,7 @@ NEAR_MISS_TOPICS = ("overcharge", "refund_delay", "double_charge_not_reported")
 AUTHORED_TAGS = {"polite_duplicate_charge", "sarcasm", "typo"}
 
 MINIMUM_SCENARIOS = {Split.TRAIN: 200, Split.VALIDATION: 100, Split.TEST: 100}
+DRAFTED_SPLITS = tuple(MINIMUM_SCENARIOS)
 MINIMUM_HIGH = 20
 MINIMUM_PER_ROUTE = 15
 MINIMUM_PER_REASON = 10
@@ -163,7 +164,7 @@ def read_source(path: Path, split: Split) -> list[CandidateRecord]:
 
 
 def read_all_sources(directory: Path) -> list[CandidateRecord]:
-    return [record for split in Split for record in read_source(directory / f"{split.value}.psv", split)]
+    return [record for split in DRAFTED_SPLITS for record in read_source(directory / f"{split.value}.psv", split)]
 
 
 def _requirements() -> Iterator[tuple[str, Callable[[CandidateRecord], bool], int]]:
@@ -262,7 +263,7 @@ def count_table(records: Sequence[CandidateRecord]) -> list[dict]:
 
 def _scenario_counts(records: Sequence[CandidateRecord], field: str) -> dict[str, dict[str, int]]:
     counts = {}
-    for split in Split:
+    for split in DRAFTED_SPLITS:
         scenarios = {(record.group_id, str(getattr(record, field))) for record in records if record.split is split}
         counts[split.value] = dict(sorted(Counter(value or "none" for _, value in scenarios).items()))
     return counts
@@ -274,7 +275,7 @@ def _construction_counts(records: Sequence[CandidateRecord]) -> dict[str, dict[s
             name: len({record.group_id for record in records if record.split is split and name in record.constructions})
             for name in (*CONSTRUCTIONS, *sorted(AUTHORED_TAGS))
         }
-        for split in Split
+        for split in DRAFTED_SPLITS
     }
 
 
@@ -285,11 +286,11 @@ def build_report(records: Sequence[CandidateRecord], duplicates: dict, output: P
         "candidates_file": output.as_posix(),
         "candidates_sha256": hashlib.sha256(output.read_bytes()).hexdigest(),
         "source_sha256": {
-            split.value: hashlib.sha256((source_dir / f"{split.value}.psv").read_bytes()).hexdigest() for split in Split
+            split.value: hashlib.sha256((source_dir / f"{split.value}.psv").read_bytes()).hexdigest() for split in DRAFTED_SPLITS
         },
         "reviewer_status": dict(Counter(record.reviewer_status.value for record in records)),
         "surface_forms": len(records),
-        "scenarios": {split.value: len({r.group_id for r in records if r.split is split}) for split in Split},
+        "scenarios": {split.value: len({r.group_id for r in records if r.split is split}) for split in DRAFTED_SPLITS},
         "by_split_route_urgency_script": count_table(records),
         "review_reasons": _scenario_counts(records, "review_reason"),
         "topics": _scenario_counts(records, "topic"),

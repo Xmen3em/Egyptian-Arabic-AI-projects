@@ -21,3 +21,5 @@ htmlcov/
 # Private test tickets: the combined candidate file also contains them.
 data/development-v2.source/test.psv
 data/development-v2.candidates.json
+# Messages from outside writers stay private until their one evaluation is done.
+data/external-*

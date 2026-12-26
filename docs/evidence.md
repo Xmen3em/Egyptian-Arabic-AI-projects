@@ -39,6 +39,17 @@ This plan was committed before any fold or validation score was computed. Grid f
 
 **Result:** the plan was followed without changes. The character family was chosen on train folds and passed the rule for both tasks on its single validation run. See [the results and their limits](baseline-results.md).
 
+### P1-06 external check of `clf-v1`: set up, not scored (2026-12-26)
+
+The validation scores of the character classifier are probably optimistic, because one model wrote most of the train and validation tickets. Outside writers will provide 50 to 100 new messages to check them.
+
+- **Frozen system:** tag `clf-v1`, commit `a6b9901dbf1cd6dec5412097a222067b71d170ff`. It fixes the code, the settings grid, the selected settings and the train data. In a clean `git archive` copy of the tag, the `select`, `score` and `classifier_gap` commands from [the results](baseline-results.md) reproduced the four published classifier artifacts exactly. The only file they opened under `data/` was `development-v3.json`, and the copy holds no test ticket.
+- **Writers:** they follow [the guide](external-writers-guide.md): their own words, no real data, and at least 8 urgent messages each.
+- **Privacy:** `data/external-*` is git-ignored. `evaluation.import_external` refuses phone numbers, email addresses, long card or ID numbers, repeated messages and copies of project tickets. It cannot detect names or addresses, so a person must read for those.
+- **Labels:** one reviewer labels on the blind sheet before any system answers. The sheet never shows the writer, and it refuses model proposals for this split.
+- **Locked:** gold loaders refuse external tickets, with no flag to unlock them.
+- **Not done:** no message has been collected, labelled or scored. The scoring command and its success rule do not exist yet. Both must be committed before the labels are compared with any answer.
+
 ## P2 — Autoregressive generation and KV cache
 
 | Item | Status | Output / next evidence |

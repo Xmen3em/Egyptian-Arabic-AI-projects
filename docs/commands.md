@@ -65,6 +65,13 @@ Write a faster approval page that shows the draft beside a second model's labels
 .venv\Scripts\python -m evaluation.labelling_sheet --split validation --agent-labels artifacts/private/agent-labels-validation-v2.json --output artifacts/private/approval-sheet-validation-v2.html
 ```
 
+Prepare tickets from outside writers. Send each writer [the guide](external-writers-guide.md) as text, not as a repository link, because the repository shows the project's tickets. Save each writer's messages in `data/external-v1.source/writer_a.txt`, `writer_b.txt` and so on, one message per line. Then import them and write the blind sheet. Both outputs must be new and stay out of Git:
+
+```powershell
+.venv\Scripts\python -m evaluation.import_external --output data/external-v1.json
+.venv\Scripts\python -m evaluation.labelling_sheet --split external --output artifacts/private/labelling-sheet-external-v1.html
+```
+
 Apply your own review decisions to the candidates. This changes the candidate file and never writes a gold manifest:
 
 ```powershell

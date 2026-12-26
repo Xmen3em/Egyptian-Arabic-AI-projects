@@ -9,6 +9,7 @@ from egy_ticket_serving.contracts.dataset import CandidateRecord, Script, Split
 from egy_ticket_serving.contracts.policy import ReviewReason, ReviewStatus, RoutingLabel, UrgencyLabel
 from egy_ticket_serving.datasets.manifest import load_records
 from evaluation.draft_scenarios import (
+    DRAFTED_SPLITS,
     SOURCE_DIR,
     detect_constructions,
     duplicate_report,
@@ -197,6 +198,6 @@ def test_authored_tickets_meet_every_quota_without_copying_known_text():
 
     assert quota_errors(records) == []
     assert report["exact"] == [] and report["normalized"] == []
-    for split in Split:
+    for split in DRAFTED_SPLITS:
         reasons = {record.review_reason for record in records if record.split is split}
         assert reasons == set(ReviewReason)

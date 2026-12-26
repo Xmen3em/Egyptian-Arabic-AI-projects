@@ -31,6 +31,7 @@ def load_records[Record: ScenarioRecord](
     path: Path, record_type: type[Record] = ScenarioRecord, *, final_test: bool = False
 ) -> list[Record]:
     """Load a dataset. Gold files that hold test tickets are refused unless final_test is set.
+    External tickets are always refused: no scoring of them has been agreed yet.
 
     Candidate files are exempt: a human has to review test drafts, and no scoring code can read
     that format as gold.
@@ -39,6 +40,8 @@ def load_records[Record: ScenarioRecord](
     if not isinstance(rows, list):
         raise ValueError("dataset source must be a JSON array")
     records = [record_type.model_validate(row) for row in rows]
+    if external := sum(record.split is Split.EXTERNAL for record in records):
+        raise ValueError(f"{path} holds {external} external ticket(s), which are locked until their one evaluation")
     locked = sum(record.split is Split.TEST for record in records)
     if locked and not final_test and record_type is ScenarioRecord:
         raise ValueError(f"{path} holds {locked} test ticket(s); pass --final-test only for the one final evaluation")
