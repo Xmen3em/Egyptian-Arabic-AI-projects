@@ -1,0 +1,261 @@
+{
+  "kind": "hugging_face_job_smoke_not_model_evaluation",
+  "job": {
+    "id": "6b2fda3eb24e6835cb6cb093",
+    "flavor": "t4-small",
+    "status": "COMPLETED",
+    "created_at": "2026-12-26T15:16:14.041000+00:00",
+    "started_at": "2026-12-26T15:16:18.372000+00:00",
+    "finished_at": "2026-12-26T15:18:00.754000+00:00",
+    "scheduling_seconds": 4,
+    "running_seconds": 102,
+    "timeout_minutes": 20
+  },
+  "cost": {
+    "usd_per_hour": 0.4,
+    "billed_minutes": 2,
+    "usd": 0.0133,
+    "note": "computed from the listed price and whole minutes, not read from an invoice"
+  },
+  "data_revision": "cb8441e4a1b3031071fe42bd52249687dd3f2156",
+  "model_revision": "9f41e7fda4ad15953e14e300e8e3c2b96abfdda5",
+  "checked_afterwards": {
+    "model_repo_private": true,
+    "dataset_repo_private": true,
+    "urgency_answers_repeated_after_reload_on_cpu": "47/47"
+  },
+  "full_run_estimate": {
+    "trainings": 370,
+    "fold_steps": 43200,
+    "minutes": [
+      107,
+      154
+    ],
+    "usd": [
+      0.72,
+      1.03
+    ],
+    "note": "low: median seconds per step of the smoke job; high: its slowest step, scaled to full batches and the longest tickets"
+  },
+  "report": {
+    "kind": "encoder_training_no_validation_score",
+    "plan": {
+      "version": "1.0.0",
+      "encoders": [
+        {
+          "name": "UBC-NLP/MARBERTv2",
+          "revision": "fe88db9db8ccdb0c4e1627495f405c44a5f89066",
+          "license": "unknown"
+        },
+        {
+          "name": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+          "revision": "231698eab9ebf0ae7b518a64277b81b2fe829f2d",
+          "license": "apache-2.0"
+        }
+      ],
+      "learning_rates": [
+        5e-05
+      ],
+      "epochs": [
+        10
+      ],
+      "batch_size": 16,
+      "weight_decay": 0.01,
+      "warmup_share": 0.1,
+      "max_tokens": 128,
+      "folds": 2,
+      "fold_seeds": [
+        1
+      ],
+      "final_seeds": [
+        11
+      ],
+      "use_every_nth_ticket": 5,
+      "label_split": "train"
+    },
+    "chosen": {
+      "encoder": "UBC-NLP/MARBERTv2",
+      "settings": {
+        "routing": {
+          "encoder": "UBC-NLP/MARBERTv2",
+          "learning_rate": 5e-05,
+          "epochs": 10,
+          "macro_f1": 0.15333333333333332,
+          "macro_f1_per_repeat": [
+            0.15333333333333332
+          ]
+        },
+        "urgency": {
+          "encoder": "UBC-NLP/MARBERTv2",
+          "learning_rate": 5e-05,
+          "epochs": 10,
+          "macro_f1": 0.30218253968253966,
+          "macro_f1_per_repeat": [
+            0.30218253968253966
+          ]
+        }
+      }
+    },
+    "grid": {
+      "routing": [
+        {
+          "encoder": "UBC-NLP/MARBERTv2",
+          "learning_rate": 5e-05,
+          "epochs": 10,
+          "macro_f1": 0.15333333333333332,
+          "macro_f1_per_repeat": [
+            0.15333333333333332
+          ]
+        },
+        {
+          "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+          "learning_rate": 5e-05,
+          "epochs": 10,
+          "macro_f1": 0.18423665223665225,
+          "macro_f1_per_repeat": [
+            0.18423665223665225
+          ]
+        }
+      ],
+      "urgency": [
+        {
+          "encoder": "UBC-NLP/MARBERTv2",
+          "learning_rate": 5e-05,
+          "epochs": 10,
+          "macro_f1": 0.30218253968253966,
+          "macro_f1_per_repeat": [
+            0.30218253968253966
+          ]
+        },
+        {
+          "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+          "learning_rate": 5e-05,
+          "epochs": 10,
+          "macro_f1": 0.27104377104377103,
+          "macro_f1_per_repeat": [
+            0.27104377104377103
+          ]
+        }
+      ]
+    },
+    "fits": [
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 20,
+        "last_loss": 0.9597973823547363,
+        "load_seconds": 9.385732899999766,
+        "train_seconds": 3.075330306000069
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 20,
+        "last_loss": 0.8644300699234009,
+        "load_seconds": 0.7387118240003474,
+        "train_seconds": 2.1790527629996177
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 20,
+        "last_loss": 0.5683073401451111,
+        "load_seconds": 1.906699321999895,
+        "train_seconds": 2.6010764200000267
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 20,
+        "last_loss": 0.5795220732688904,
+        "load_seconds": 0.38544804999992266,
+        "train_seconds": 1.9969927679999273
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 20,
+        "last_loss": 0.5264760255813599,
+        "load_seconds": 0.5963567220001096,
+        "train_seconds": 2.4606076869999924
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 20,
+        "last_loss": 0.3879571259021759,
+        "load_seconds": 0.5997947730002124,
+        "train_seconds": 2.197718248000001
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 20,
+        "last_loss": 0.3302711546421051,
+        "load_seconds": 0.4171652320001158,
+        "train_seconds": 2.5180028619997756
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 20,
+        "last_loss": 0.21624429523944855,
+        "load_seconds": 0.4480851610001082,
+        "train_seconds": 1.997628301000077
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 11,
+        "steps": 30,
+        "last_loss": 0.9655861854553223,
+        "load_seconds": 0.7876644519997171,
+        "train_seconds": 4.259581384000285
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 11,
+        "steps": 30,
+        "last_loss": 0.3171016275882721,
+        "load_seconds": 0.6158463879996816,
+        "train_seconds": 4.2710910100004185
+      }
+    ],
+    "n_train_tickets": 47,
+    "train_labels": {
+      "routing": {
+        "BILLING": 15,
+        "PRODUCT": 10,
+        "DELIVERY": 8,
+        "RETURNS": 7,
+        "OTHER": 7
+      },
+      "urgency": {
+        "HIGH": 11,
+        "LOW": 20,
+        "NORMAL": 16
+      }
+    },
+    "labelled_split": "train",
+    "n_labelled_tickets": 47,
+    "seconds": 45.07959510599994,
+    "sha256": {
+      "finetune_encoder.py": "7cf72f5f6c8b93d78ce75c146dafd69528b8902aa674ce9450f97655b7c53c31",
+      "train.jsonl": "11e7704db6683ac74407d1e5985a86c4b01e946a7447c6db9c013f9fbbd6057d"
+    },
+    "environment": {
+      "torch": "2.15.0+cu132",
+      "transformers": "5.24.1",
+      "device": "Tesla T4"
+    }
+  }
+}
