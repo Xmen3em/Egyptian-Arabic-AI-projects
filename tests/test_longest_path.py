@@ -58,7 +58,7 @@ def test_streaming_paths_runner_pins_one_row_in_both_passes(monkeypatch, tokeniz
             return self
 
     monkeypatch.setattr(app_module, "verify_pinned_files", lambda manifest, config: None)
-    monkeypatch.setattr(app_module.AutoModelForCausalLM, "from_pretrained", lambda *args, **kwargs: LoadableScriptedModel([]))
+    monkeypatch.setattr("transformers.AutoModelForCausalLM.from_pretrained", lambda *args, **kwargs: LoadableScriptedModel([]))
     built = []
 
     class RecordingClient(paths.TestClient):

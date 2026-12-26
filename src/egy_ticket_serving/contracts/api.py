@@ -8,6 +8,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from egy_ticket_serving.config import get_settings
 
 
+LabelModel = Literal["clf-v1", "prompt-v1"]
+
+
 def _serving(name: str):
     return lambda: getattr(get_settings().serving, name)
 
@@ -33,8 +36,10 @@ class TriageRequest(BaseModel):
 class RuntimeConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    runtime_version: Literal["1.0.0"]
+    runtime_version: Literal["1.0.0", "2.0.0"]
     policy_version: Literal["1.0.0"]
+    # What labels a ticket. runtime-v1.yaml predates this field and means the version 1 prompt.
+    label_model: LabelModel = "prompt-v1"
     max_input_characters: int = Field(default_factory=_serving("max_input_characters"), gt=0)
     max_output_tokens: int = Field(default_factory=_serving("max_output_tokens"), gt=0)
     queue_capacity: int = Field(default_factory=_serving("queue_capacity"), ge=1, le=32)
@@ -75,6 +80,13 @@ class AdmissionError(ValueError):
         return ADMISSION_HTTP_STATUS.get(self.code, 500)
 
 
+def check_request_limits(request: TriageRequest, max_input_characters: int, max_output_tokens: int) -> None:
+    if len(request.text) > max_input_characters:
+        raise AdmissionError("invalid_request", f"text exceeds {max_input_characters} characters")
+    if request.max_output_tokens > max_output_tokens:
+        raise AdmissionError("invalid_request", f"max_output_tokens exceeds {max_output_tokens}")
+
+
 class StreamEvent(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -99,6 +111,7 @@ class StreamEvent(BaseModel):
     prompt_sha256: str | None = None
     parser_version: str | None = None
     policy_version: str | None = None
+    label_model: LabelModel | None = None
 
 
 def encode_sse(event: StreamEvent) -> str:

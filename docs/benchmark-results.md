@@ -56,3 +56,38 @@ Across all 36 cells, latency p50 ranged from 2.593 to 21.442 seconds, p95 from 2
 The interrupted run remains preserved at `.superpowers/sdd/2026-12-01-pre-p3-hardening/paused-benchmark-memory-v1/`; it is not part of these results. The successful retry's per-cell files and logs are under `artifacts/public/.benchmark-work-v1/`. The top-level raw and aggregate artifacts are the complete result; per-cell files are redundant working evidence and are not committed.
 
 See `docs/evidence.md` for exact execution, validation, and test commands/results.
+
+## Server footprint: version 1 prompt against `clf-v1` — 2026-12-26
+
+The server's label model changed from the version 1 prompt on Qwen2.5-0.5B to the frozen `clf-v1` classifier. Both runs
+used `evaluation.measure_server` on the same machine: a real server process, the same 40 requests (20 validation tickets,
+two tasks each) per concurrency level, one unreported warm-up round, and the memory of the whole process tree. The first
+run used the unchanged server of `main` at `95c7317`.
+
+| Measure | Before: version 1 prompt | After: `clf-v1` |
+|---|---:|---:|
+| Start-up time | 16.35 s | 0.86 s |
+| Memory after start-up | 2,354 MB | 66 MB |
+| Peak memory | 2,391 MB | 69 MB |
+| Latency, one at a time, p50 / p95 | 3,961 / 4,164 ms | 2.0 / 2.5 ms |
+| Latency, 8 at a time, p50 / p95 | 18,102 / 32,354 ms | 10.8 / 15.7 ms |
+| Requests per second, one / 8 at a time | 0.26 / 0.41 | 474 / 677 |
+| Completed | 80 of 80 | 80 of 80 |
+
+- **The two decide human review differently.** The prompt predicts it with the label. With `clf-v1` it comes from
+  [review rule v1](baseline-results.md), which was added after this measurement. Measured again with the rule: 2.1 / 2.5 ms
+  one at a time, 12.3 / 19.2 ms at 8, 68 MB after start-up and 0.86 s to start.
+- **Labels:** over HTTP the server gives the published offline `clf-v1` label for all 298 validation cases
+  ([test](../tests/test_serve_classifier.py)). Their quality and its limits are in [baseline results](baseline-results.md).
+- **Limits:** one machine, one run per setting, 40 requests per level, client and server on the same computer. At this speed
+  much of the classifier's time is HTTP handling, not labelling.
+
+Reports: [before](../artifacts/public/server-footprint-before-v1.json), [after](../artifacts/public/server-footprint-after-v1.json),
+[after, with the review rule](../artifacts/public/server-footprint-after-v2.json).
+
+```powershell
+.venv\Scripts\python -m evaluation.measure_server --label "before: prompt v1 server on main 95c7317" --log .pytest_tmp/server-before.log --output artifacts/public/server-footprint-before-v1.json
+.venv\Scripts\python -m evaluation.measure_server --label "after: clf-v1 server" --log .pytest_tmp/server-after.log --output artifacts/public/server-footprint-after-v1.json
+```
+
+To repeat the first measurement now, add `-- --label-model prompt-v1` at the end and use a new output name.

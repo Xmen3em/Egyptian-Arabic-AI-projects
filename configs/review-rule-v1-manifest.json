@@ -1,0 +1,12 @@
+{
+  "name": "review-rule-v1",
+  "rule_file": "artifacts/public/review-rule-v1.json",
+  "rule_sha256": "2fd2b4059d91059970fe0a81e0f406bc66aa14c4abaea49e56e5a11201f0e4af",
+  "uses": "urgency scores of clf-v1",
+  "train_scenarios": 233,
+  "source_sha256": {
+    "data/development-v3.json": "d6846a87771a6fd6a57e64a7c598469ec68ed451bbefed474c94161a6644db5e",
+    "configs/classifier-v1.yaml": "c29ce8f4e6962db322b9767d1860c06313a460517b2b67b4854359cd7559a7c8",
+    "artifacts/public/classifier-selection-v1.json": "fcf598bfbc762a959707380e88a57485adda063a8faea8a7a18dbc449129a2f6"
+  }
+}

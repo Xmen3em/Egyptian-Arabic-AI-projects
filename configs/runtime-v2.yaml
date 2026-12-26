@@ -1,0 +1,21 @@
+# The server's runtime. runtime-v1.yaml stays as the version 1 prompt setup that the evaluation tools use.
+#
+# label_model chooses what labels a ticket:
+#   clf-v1     the frozen classifier pinned in clf-v1-manifest.json. No language model is loaded.
+#              needs_review comes from the frozen rule pinned in review-rule-v1-manifest.json.
+#              review_reason is null, because that rule does not detect the policy's reasons.
+#   prompt-v1  the version 1 prompt on the pinned language model, as before. It predicts human review.
+# There is no automatic fallback: if the chosen model cannot load, the server does not start.
+#
+# Numeric serving limits come from src/egy_ticket_serving/config.py. Do not repeat them here.
+runtime_version: 2.0.0
+policy_version: 1.0.0
+label_model: clf-v1
+active_slots: 1
+# The settings below apply to prompt-v1 only.
+prompt_candidate: zero_shot
+constrained_decoding: true
+attn_implementation: eager
+torch_num_threads: 1
+prompt_logging: false
+initial_runtime_only: true

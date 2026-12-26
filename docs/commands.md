@@ -145,4 +145,12 @@ Start a local service separately when needed:
 .venv\Scripts\python -m egy_ticket_serving.server.app
 ```
 
-It binds `127.0.0.1:8000`, loads the local pinned model, and runs one Uvicorn process with one model-owning worker thread. Synthetic tickets only; prompt logging is disabled. Do not supply real customer/order/payment data.
+It binds `127.0.0.1:8000`, loads the pinned `clf-v1` classifier file, and labels tickets without the language model. `needs_review` is true or false, from the pinned `review-rule-v1`. `review_triggers` lists why, and `review_reason` is `null`. If either file is missing or changed, the server does not start.
+
+To serve the version 1 prompt instead, set `label_model: prompt-v1` in `configs/runtime-v2.yaml`, or start it with:
+
+```powershell
+.venv\Scripts\python -m egy_ticket_serving.server.app --label-model prompt-v1
+```
+
+That loads the local pinned language model and runs one Uvicorn process with one model-owning worker thread. Synthetic tickets only; prompt logging is disabled. Do not supply real customer/order/payment data.

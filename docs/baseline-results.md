@@ -294,3 +294,38 @@ intervals not corrected for eight comparisons. The classifier does not predict h
 .venv\Scripts\python -m evaluation.run_classifier score --data data/development-v3.json --config configs/classifier-v1.yaml --selection artifacts/public/classifier-selection-v1.json --predictions artifacts/public/classifier-validation-v1.jsonl --output artifacts/public/classifier-comparison-v1.json
 .venv\Scripts\python -m evaluation.classifier_gap --data data/development-v3.json --config configs/classifier-v1.yaml --selection artifacts/public/classifier-selection-v1.json --predictions artifacts/public/classifier-validation-v1.jsonl --output artifacts/public/classifier-gap-v1.json
 ```
+
+## Human-review rule v1 — 2026-12-26
+
+With `clf-v1`, the server sets `needs_review` from a frozen rule. It is true when the urgency classifier predicts HIGH,
+when its top probability is below 0.56, when the gap to its second label is below 0.27, or when the keyword list predicts
+HIGH and the classifier does not. The rule and its target were committed as `11f5e9d` in [the evidence file](evidence.md)
+before any cut-off was chosen, and the frozen rule as `1f6ae90` before it was run on validation.
+
+**Target:** at least 90% of HIGH tickets predicted HIGH or flagged, with the fewest flags.
+
+| | HIGH tickets caught or flagged | All tickets flagged |
+|---|---:|---:|
+| Train folds, without the cut-offs | 118 / 240 = 49% | 22% |
+| Train folds, chosen cut-offs (48 HIGH tickets, 5 repeats) | 216 / 240 = 90% | 809 / 1165 = 69% |
+| **Validation, one run** | **32 / 34 = 94% [85%, 100%]** | **97 / 149 = 65% [57%, 72%]** |
+
+**The target is met on validation, at a high price: about two of every three tickets go to a person.**
+
+- The classifier finds 24 of the 34 HIGH tickets itself. The rule flags 8 of the 10 it misses, and to do that it also flags
+  62 of the other 112 tickets that were not predicted HIGH.
+- The interval reaches down to 85%, so a new set could fall below the target. Validation is also probably easier than
+  new tickets (see the classifier section above). The train folds are the more cautious guide.
+- **The rule does not find the policy's own review cases.** It flags 30 of the 47 tickets that need review under the policy
+  (64%), about the same as its rate for all tickets (65%). It should not be read as a check for requests outside the
+  policy, missing information or several requests at once.
+- Doubt about the route alone does not flag a ticket.
+
+**Artifacts:** [frozen rule](../artifacts/public/review-rule-v1.json), [manifest](../configs/review-rule-v1-manifest.json),
+[choice on train folds](../artifacts/public/review-rule-selection-v1.json), [validation report](../artifacts/public/review-rule-validation-v1.json),
+[flags per ticket](../artifacts/public/review-rule-validation-v1.jsonl). No test or external ticket was used.
+
+```powershell
+.venv\Scripts\python -m evaluation.review_rule choose --rule artifacts/public/review-rule-v1.json --manifest configs/review-rule-v1-manifest.json --output artifacts/public/review-rule-selection-v1.json
+.venv\Scripts\python -m evaluation.review_rule report --output artifacts/public/review-rule-validation-v1.json --flags artifacts/public/review-rule-validation-v1.jsonl
+```

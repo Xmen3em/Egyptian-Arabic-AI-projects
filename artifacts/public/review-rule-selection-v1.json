@@ -1,0 +1,59 @@
+{
+  "kind": "train_folds_only",
+  "target_high_covered": 0.9,
+  "step": 0.01,
+  "repeats": 5,
+  "chosen": {
+    "minimum_top_probability": 0.56,
+    "minimum_gap": 0.27,
+    "high_total": 240,
+    "high_covered": 216,
+    "tickets": 1165,
+    "flagged": 809
+  },
+  "without_cutoffs": {
+    "minimum_top_probability": 0.0,
+    "minimum_gap": 0.0,
+    "high_total": 240,
+    "high_covered": 118,
+    "tickets": 1165,
+    "flagged": 253
+  },
+  "per_repeat": [
+    {
+      "high_covered": 43,
+      "high_total": 48,
+      "flagged": 160,
+      "tickets": 233
+    },
+    {
+      "high_covered": 44,
+      "high_total": 48,
+      "flagged": 166,
+      "tickets": 233
+    },
+    {
+      "high_covered": 44,
+      "high_total": 48,
+      "flagged": 161,
+      "tickets": 233
+    },
+    {
+      "high_covered": 41,
+      "high_total": 48,
+      "flagged": 159,
+      "tickets": 233
+    },
+    {
+      "high_covered": 44,
+      "high_total": 48,
+      "flagged": 163,
+      "tickets": 233
+    }
+  ],
+  "sha256": {
+    "data/development-v3.json": "d6846a87771a6fd6a57e64a7c598469ec68ed451bbefed474c94161a6644db5e",
+    "configs/classifier-v1.yaml": "c29ce8f4e6962db322b9767d1860c06313a460517b2b67b4854359cd7559a7c8",
+    "artifacts/public/classifier-selection-v1.json": "fcf598bfbc762a959707380e88a57485adda063a8faea8a7a18dbc449129a2f6"
+  }
+}

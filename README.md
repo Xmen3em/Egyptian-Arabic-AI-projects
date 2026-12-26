@@ -33,13 +33,15 @@ The lock is generated for Python 3.12 and pins the model-serving candidate stack
 
 Six original development prompts matched full-context, KV-cached, and Transformers `generate` token sequences exactly under the pinned CPU FP32 configuration. The set includes a real left-padded case and a synthetic EOS probe; the padded case matched its isolated run and the EOS probe stopped on EOS. This is a small correctness comparison, not a quality or speed benchmark. [Generation results](docs/generation-results.md) include actual timings, numerical tolerance, and superseded timing evidence.
 
+**The server labels tickets with the frozen `clf-v1` classifier by default.** It loads one pinned model file, never retrains, and does not load the language model. `needs_review` is true or false, from a frozen rule that flags urgent or uncertain tickets; `review_triggers` lists why, and `review_reason` is `null`. On validation the rule covers 32 of 34 HIGH tickets and flags 97 of 149 tickets. It does not find the policy's other review cases ([results](docs/baseline-results.md)). Set `label_model: prompt-v1` in `configs/runtime-v2.yaml`, or pass `--label-model prompt-v1`, to serve the version 1 prompt instead. The rest of this section describes that prompt path. [Measured latency and memory](docs/benchmark-results.md).
+
 The local FastAPI service accepts one explicit task (`routing` or `urgency`) with `adapter_id=base`; other adapters are rejected before generation. `src/egy_ticket_serving/config.py` is the single source for the pinned model identity, EOS ids, and numeric limits (500-character input cap, 768-token rendered-prompt cap, 24-token output cap); `configs/runtime-v1.yaml` holds only deployment choices such as enabling constrained canonical JSON decoding. Its `prompt_candidate` selects zero-shot or the four reviewed train demonstrations for few-shot prompting. One worker owns model/cache state, with a bounded pending queue and cancellation between model forwards. Prompt logging is disabled. SSE completion identifies prompt/parser/policy configuration and distinguishes invalid model JSON from a model/transport error.
 
 ```powershell
 .venv\Scripts\python -m egy_ticket_serving.server.app
 ```
 
-The server binds `127.0.0.1:8000` with one Uvicorn worker and loads the pinned model from the local Hugging Face cache. Use synthetic tickets only; do not enter customer, order, or payment data. `POST /v1/triage:stream` accepts `request_id?`, `text`, `task`, `adapter_id`, `max_output_tokens`, and `policy_version`. `POST /v1/requests/{request_id}:cancel` requests cancellation. `/healthz`, `/readyz`, and `/v1/versions` expose service metadata.
+The server binds `127.0.0.1:8000` with one Uvicorn worker. With `prompt-v1` it loads the pinned model from the local Hugging Face cache. Use synthetic tickets only; do not enter customer, order, or payment data. `POST /v1/triage:stream` accepts `request_id?`, `text`, `task`, `adapter_id`, `max_output_tokens`, and `policy_version`. `POST /v1/requests/{request_id}:cancel` requests cancellation. `/healthz`, `/readyz`, and `/v1/versions` expose service metadata.
 
 ```powershell
 .venv\Scripts\python -m evaluation.check_generation_parity --config configs/generation-parity-v1.yaml --output artifacts/public/generation-parity-v5.json
