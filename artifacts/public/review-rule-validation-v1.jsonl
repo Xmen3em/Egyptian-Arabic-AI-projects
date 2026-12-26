@@ -1,0 +1,149 @@
+{"scenario_id": "dev_validation_001", "gold_urgency": "HIGH", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": false, "review_triggers": []}
+{"scenario_id": "dev_validation_002", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "dev_validation_003", "gold_urgency": "HIGH", "gold_needs_review": false, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high"]}
+{"scenario_id": "dev_validation_004", "gold_urgency": "HIGH", "gold_needs_review": true, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high"]}
+{"scenario_id": "dev_validation_005", "gold_urgency": "LOW", "gold_needs_review": true, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["keyword_high"]}
+{"scenario_id": "dev_validation_006", "gold_urgency": "HIGH", "gold_needs_review": true, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "dev_validation_007", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "dev_validation_008", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "dev_validation_009", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "dev_validation_010", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "dev_validation_011", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": false, "review_triggers": []}
+{"scenario_id": "dev_validation_012", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap", "keyword_high"]}
+{"scenario_id": "dev_validation_013", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "dev_validation_014", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "dev_validation_015", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": false, "review_triggers": []}
+{"scenario_id": "dev_validation_016", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": false, "review_triggers": []}
+{"scenario_id": "dev_validation_017", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "dev_validation_018", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "dev_validation_019", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": false, "review_triggers": []}
+{"scenario_id": "dev_validation_020", "gold_urgency": "LOW", "gold_needs_review": true, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_001", "gold_urgency": "HIGH", "gold_needs_review": false, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high"]}
+{"scenario_id": "v2_validation_002", "gold_urgency": "HIGH", "gold_needs_review": false, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high"]}
+{"scenario_id": "v2_validation_003", "gold_urgency": "HIGH", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap", "keyword_high"]}
+{"scenario_id": "v2_validation_004", "gold_urgency": "HIGH", "gold_needs_review": false, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high"]}
+{"scenario_id": "v2_validation_005", "gold_urgency": "HIGH", "gold_needs_review": false, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high"]}
+{"scenario_id": "v2_validation_006", "gold_urgency": "HIGH", "gold_needs_review": false, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high"]}
+{"scenario_id": "v2_validation_007", "gold_urgency": "HIGH", "gold_needs_review": false, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high", "low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_008", "gold_urgency": "HIGH", "gold_needs_review": false, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high"]}
+{"scenario_id": "v2_validation_009", "gold_urgency": "HIGH", "gold_needs_review": false, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high", "low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_010", "gold_urgency": "HIGH", "gold_needs_review": false, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high"]}
+{"scenario_id": "v2_validation_011", "gold_urgency": "HIGH", "gold_needs_review": false, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high", "low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_012", "gold_urgency": "HIGH", "gold_needs_review": false, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high"]}
+{"scenario_id": "v2_validation_013", "gold_urgency": "HIGH", "gold_needs_review": false, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high", "low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_014", "gold_urgency": "HIGH", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_015", "gold_urgency": "HIGH", "gold_needs_review": false, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high", "low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_016", "gold_urgency": "HIGH", "gold_needs_review": true, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high"]}
+{"scenario_id": "v2_validation_017", "gold_urgency": "HIGH", "gold_needs_review": true, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high", "low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_018", "gold_urgency": "HIGH", "gold_needs_review": true, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_019", "gold_urgency": "HIGH", "gold_needs_review": true, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_020", "gold_urgency": "HIGH", "gold_needs_review": true, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_021", "gold_urgency": "HIGH", "gold_needs_review": true, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high", "low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_022", "gold_urgency": "HIGH", "gold_needs_review": true, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high", "low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_023", "gold_urgency": "HIGH", "gold_needs_review": true, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high", "low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_024", "gold_urgency": "HIGH", "gold_needs_review": true, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_025", "gold_urgency": "HIGH", "gold_needs_review": true, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high"]}
+{"scenario_id": "v2_validation_026", "gold_urgency": "HIGH", "gold_needs_review": true, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap", "keyword_high"]}
+{"scenario_id": "v2_validation_027", "gold_urgency": "HIGH", "gold_needs_review": true, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high"]}
+{"scenario_id": "v2_validation_028", "gold_urgency": "HIGH", "gold_needs_review": true, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high"]}
+{"scenario_id": "v2_validation_029", "gold_urgency": "HIGH", "gold_needs_review": true, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_030", "gold_urgency": "HIGH", "gold_needs_review": true, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high", "low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_031", "gold_urgency": "NORMAL", "gold_needs_review": true, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_032", "gold_urgency": "NORMAL", "gold_needs_review": true, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_033", "gold_urgency": "NORMAL", "gold_needs_review": true, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_034", "gold_urgency": "NORMAL", "gold_needs_review": true, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_035", "gold_urgency": "NORMAL", "gold_needs_review": true, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_036", "gold_urgency": "NORMAL", "gold_needs_review": true, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_037", "gold_urgency": "LOW", "gold_needs_review": true, "predicted_urgency": "LOW", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_038", "gold_urgency": "LOW", "gold_needs_review": true, "predicted_urgency": "LOW", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_039", "gold_urgency": "LOW", "gold_needs_review": true, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_040", "gold_urgency": "LOW", "gold_needs_review": true, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_041", "gold_urgency": "LOW", "gold_needs_review": true, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_042", "gold_urgency": "LOW", "gold_needs_review": true, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["keyword_high"]}
+{"scenario_id": "v2_validation_043", "gold_urgency": "LOW", "gold_needs_review": true, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_044", "gold_urgency": "LOW", "gold_needs_review": true, "predicted_urgency": "LOW", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_045", "gold_urgency": "LOW", "gold_needs_review": true, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_046", "gold_urgency": "LOW", "gold_needs_review": true, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_047", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["keyword_high"]}
+{"scenario_id": "v2_validation_048", "gold_urgency": "LOW", "gold_needs_review": true, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_049", "gold_urgency": "LOW", "gold_needs_review": true, "predicted_urgency": "LOW", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_050", "gold_urgency": "LOW", "gold_needs_review": true, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_051", "gold_urgency": "LOW", "gold_needs_review": true, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_052", "gold_urgency": "LOW", "gold_needs_review": true, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_053", "gold_urgency": "LOW", "gold_needs_review": true, "predicted_urgency": "LOW", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_054", "gold_urgency": "LOW", "gold_needs_review": true, "predicted_urgency": "LOW", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_055", "gold_urgency": "LOW", "gold_needs_review": true, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_056", "gold_urgency": "LOW", "gold_needs_review": true, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_057", "gold_urgency": "LOW", "gold_needs_review": true, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_058", "gold_urgency": "LOW", "gold_needs_review": true, "predicted_urgency": "LOW", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_059", "gold_urgency": "LOW", "gold_needs_review": true, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_060", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_061", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_062", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_063", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_064", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["small_gap"]}
+{"scenario_id": "v2_validation_065", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_066", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_067", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_068", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high", "low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_069", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_070", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high", "low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_071", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["small_gap"]}
+{"scenario_id": "v2_validation_072", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_073", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_074", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_075", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_076", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_077", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_078", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_079", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_080", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_081", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_082", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_083", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_084", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_085", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_086", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_087", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_088", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_089", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_090", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["small_gap"]}
+{"scenario_id": "v2_validation_091", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_092", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_093", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_094", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_095", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_096", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_097", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["keyword_high"]}
+{"scenario_id": "v2_validation_098", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_099", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_100", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_101", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_102", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_103", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_104", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_105", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_106", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_107", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["small_gap"]}
+{"scenario_id": "v2_validation_108", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_109", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_110", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_111", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_112", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_113", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_114", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap", "keyword_high"]}
+{"scenario_id": "v2_validation_115", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_116", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_117", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_118", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_119", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "HIGH", "needs_review": true, "review_triggers": ["predicted_high", "low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_120", "gold_urgency": "NORMAL", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_121", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_122", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_123", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_124", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": false, "review_triggers": []}
+{"scenario_id": "v2_validation_125", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_126", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_127", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "LOW", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_128", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}
+{"scenario_id": "v2_validation_129", "gold_urgency": "LOW", "gold_needs_review": false, "predicted_urgency": "NORMAL", "needs_review": true, "review_triggers": ["low_probability", "small_gap"]}

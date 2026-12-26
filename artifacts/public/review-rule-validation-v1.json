@@ -1,0 +1,53 @@
+{
+  "kind": "validation_not_frozen_test",
+  "target_high_covered": 0.9,
+  "target_met": true,
+  "high_caught_or_flagged": {
+    "count": 32,
+    "of": 34,
+    "share": 0.9411764705882353,
+    "ci95": [
+      0.85,
+      1.0
+    ]
+  },
+  "all_tickets_flagged": {
+    "count": 97,
+    "of": 149,
+    "share": 0.6510067114093959,
+    "ci95": [
+      0.5704697986577181,
+      0.7248322147651006
+    ]
+  },
+  "high_predicted_high": 24,
+  "policy_review_tickets_flagged": {
+    "count": 30,
+    "of": 47,
+    "share": 0.6382978723404256,
+    "ci95": [
+      0.49055678875323716,
+      0.7750127551020407
+    ]
+  },
+  "tickets_per_trigger": {
+    "low_probability": 75,
+    "small_gap": 79,
+    "predicted_high": 27,
+    "keyword_high": 8
+  },
+  "cutoffs": {
+    "minimum_top_probability": 0.56,
+    "minimum_gap": 0.27
+  },
+  "frozen_sha256": {
+    "classifier": "50e368d301a4c057a9fec5e8adb4829adb3866af02849c3f521be5c928b90744",
+    "rule": "2fd2b4059d91059970fe0a81e0f406bc66aa14c4abaea49e56e5a11201f0e4af"
+  },
+  "bootstrap": {
+    "unit": "scenario_id",
+    "resamples": 10000,
+    "seed": 2026
+  },
+  "data_sha256": "d6846a87771a6fd6a57e64a7c598469ec68ed451bbefed474c94161a6644db5e"
+}

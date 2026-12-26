@@ -74,15 +74,16 @@ run used the unchanged server of `main` at `95c7317`.
 | Requests per second, one / 8 at a time | 0.26 / 0.41 | 474 / 677 |
 | Completed | 80 of 80 | 80 of 80 |
 
-- **The two do not do the same work.** The prompt also predicts human review. The classifier does not, and the server
-  returns `null` for it. On validation the prompt's review decision was weak: it flagged 27 of the 47 tickets that need
-  review in the routing task, with 27 of its 75 flags correct, and 2 of 47 in the urgency task.
+- **The two decide human review differently.** The prompt predicts it with the label. With `clf-v1` it comes from
+  [review rule v1](baseline-results.md), which was added after this measurement. Measured again with the rule: 2.1 / 2.5 ms
+  one at a time, 12.3 / 19.2 ms at 8, 68 MB after start-up and 0.86 s to start.
 - **Labels:** over HTTP the server gives the published offline `clf-v1` label for all 298 validation cases
   ([test](../tests/test_serve_classifier.py)). Their quality and its limits are in [baseline results](baseline-results.md).
 - **Limits:** one machine, one run per setting, 40 requests per level, client and server on the same computer. At this speed
   much of the classifier's time is HTTP handling, not labelling.
 
-Reports: [before](../artifacts/public/server-footprint-before-v1.json), [after](../artifacts/public/server-footprint-after-v1.json).
+Reports: [before](../artifacts/public/server-footprint-before-v1.json), [after](../artifacts/public/server-footprint-after-v1.json),
+[after, with the review rule](../artifacts/public/server-footprint-after-v2.json).
 
 ```powershell
 .venv\Scripts\python -m evaluation.measure_server --label "before: prompt v1 server on main 95c7317" --log .pytest_tmp/server-before.log --output artifacts/public/server-footprint-before-v1.json

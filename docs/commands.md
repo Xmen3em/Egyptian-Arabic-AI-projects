@@ -145,7 +145,7 @@ Start a local service separately when needed:
 .venv\Scripts\python -m egy_ticket_serving.server.app
 ```
 
-It binds `127.0.0.1:8000`, loads the pinned `clf-v1` classifier file, and labels tickets without the language model. `needs_review` and `review_reason` are `null`, because the classifier does not predict them. If the file is missing or changed, the server does not start.
+It binds `127.0.0.1:8000`, loads the pinned `clf-v1` classifier file, and labels tickets without the language model. `needs_review` is true or false, from the pinned `review-rule-v1`. `review_triggers` lists why, and `review_reason` is `null`. If either file is missing or changed, the server does not start.
 
 To serve the version 1 prompt instead, set `label_model: prompt-v1` in `configs/runtime-v2.yaml`, or start it with:
 

@@ -95,3 +95,17 @@ def test_target_and_grid_in_the_evidence_file_match_the_code():
     assert command.TARGET == 0.9
     assert "at least 90% of HIGH tickets" in evidence
     assert f"steps of {command.STEP:g}" in evidence
+
+
+def test_published_validation_report_recounts_from_the_per_ticket_flags():
+    public = ROOT / "artifacts/public"
+    report = json.loads((public / "review-rule-validation-v1.json").read_text(encoding="utf-8"))
+    rows = [json.loads(line) for line in (public / "review-rule-validation-v1.jsonl").read_text(encoding="utf-8").splitlines()]
+    gold = {record.scenario_id: record for record in load_records(ROOT / "data/development-v3.json") if record.split is Split.VALIDATION}
+    flagged = {row["scenario_id"] for row in rows if row["needs_review"]}
+    high = {key for key, record in gold.items() if record.urgency.value == "HIGH"}
+    policy = {key for key, record in gold.items() if record.needs_review}
+    for name, group in (("high_caught_or_flagged", high), ("all_tickets_flagged", set(gold)), ("policy_review_tickets_flagged", policy)):
+        assert (report[name]["count"], report[name]["of"]) == (len(flagged & group), len(group))
+    assert report["target_met"] == (len(flagged & high) / len(high) >= 0.9)
+    assert report["frozen_sha256"]["rule"] == json.loads((ROOT / "configs/review-rule-v1-manifest.json").read_text())["rule_sha256"]

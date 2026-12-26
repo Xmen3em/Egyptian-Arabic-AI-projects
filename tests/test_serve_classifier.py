@@ -72,6 +72,17 @@ def test_needs_review_is_always_true_or_false_and_the_same_for_both_tasks(client
     assert values == {True, False}
 
 
+def test_server_gives_the_published_review_decision_for_every_validation_ticket(client):
+    path = ROOT / "artifacts/public/review-rule-validation-v1.jsonl"
+    published = {row["scenario_id"]: row for row in map(json.loads, path.read_text(encoding="utf-8").splitlines())}
+    validation = eligible_records(load_records(ROOT / "data" / "development-v3.json"), Split.VALIDATION)
+    assert published.keys() == {record.scenario_id for record in validation}
+    for record in validation:
+        answer = ask(client, record.text, "routing")[-1]["data"]["parsed"]
+        assert answer["needs_review"] is published[record.scenario_id]["needs_review"]
+        assert answer["review_triggers"] == published[record.scenario_id]["review_triggers"]
+
+
 def test_versions_and_readiness_identify_the_frozen_model(client):
     versions, manifest = client.get("/v1/versions").json(), json.loads((ROOT / "configs/clf-v1-manifest.json").read_text())
     assert versions["label_model"] == "clf-v1"
