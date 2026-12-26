@@ -6,7 +6,7 @@
 
 1. **اكتب بكلامك إنت.** ماتبصش على رسايل المشروع ولا على رسايل حد تاني بيكتب معانا، وماتستخدمش ChatGPT أو أي برنامج ذكاء اصطناعي.
 2. **ماتكتبش أي بيانات حقيقية.** لا أسماء، ولا تليفونات، ولا عناوين، ولا أرقام طلبات أو كروت. كل التفاصيل تبقى من خيالك.
-3. **خلّي ٨ رسايل على الأقل عن مشكلة مستعجلة،** زي فلوس اتسحبت مرتين أو منتج خطر. الباقي عن أي حاجة ممكن تكتبها لمتجر: سؤال، أو شكوى، أو شكر، أو أي طلب.
+3. **خلّي ١٢ رسالة على الأقل عن مشكلة مستعجلة،** زي فلوس اتسحبت مرتين أو منتج خطر. الباقي عن أي حاجة ممكن تكتبها لمتجر: سؤال، أو شكوى، أو شكر، أو أي طلب.
 
 **وإنت بتكتب:**
 
@@ -30,7 +30,7 @@ Thank you for helping! Please write about 30 messages like the ones a customer s
 
 1. **Use your own words.** Do not look at the project's messages or at another writer's, and do not use ChatGPT or any other AI tool.
 2. **Do not use any real information.** No names, phone numbers, addresses, order numbers or card numbers. Make up every detail.
-3. **Make at least 8 messages about an urgent problem,** such as money taken twice or a dangerous product. The rest can be anything you might write to a shop: a question, a complaint, a thank-you or any request.
+3. **Make at least 12 messages about an urgent problem,** such as money taken twice or a dangerous product. The rest can be anything you might write to a shop: a question, a complaint, a thank-you or any request.
 
 **While you write:**
 

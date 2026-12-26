@@ -134,6 +134,12 @@ def test_guide_asks_in_both_languages_whether_messages_may_be_published():
     assert "publish your messages" in english and "☐ Yes" in english and "☐ No" in english
 
 
+def test_guide_asks_for_twelve_urgent_messages_in_both_languages():
+    arabic, english = (ROOT / "docs" / "external-writers-guide.md").read_text(encoding="utf-8").split("\n---\n")
+    assert "١٢ رسالة على الأقل عن مشكلة مستعجلة" in arabic
+    assert "at least 12 messages about an urgent problem" in english
+
+
 def test_a_consent_file_beside_the_messages_is_not_imported_as_tickets(tmp_path):
     directory = source(tmp_path)
     (directory / "consent.csv").write_text("writer,publish\nwriter_a,yes\nwriter_b,no\n", encoding="utf-8")

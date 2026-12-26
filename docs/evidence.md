@@ -44,7 +44,7 @@ This plan was committed before any fold or validation score was computed. Grid f
 The validation scores of the character classifier are probably optimistic, because one model wrote most of the train and validation tickets. Outside writers will provide 50 to 100 new messages to check them.
 
 - **Frozen system:** tag `clf-v1`, commit `a6b9901dbf1cd6dec5412097a222067b71d170ff`. It fixes the code, the settings grid, the selected settings and the train data. In a clean `git archive` copy of the tag, the `select`, `score` and `classifier_gap` commands from [the results](baseline-results.md) reproduced the four published classifier artifacts exactly. The only file they opened under `data/` was `development-v3.json`, and the copy holds no test ticket.
-- **Writers:** they follow [the guide](external-writers-guide.md): their own words, no real data, and at least 8 urgent messages each.
+- **Writers:** they follow [the guide](external-writers-guide.md): their own words, no real data, and at least 12 urgent messages each, out of about 30.
 - **Privacy:** `data/external-*` is git-ignored. `evaluation.import_external` refuses phone numbers, email addresses, long card or ID numbers, repeated messages and copies of project tickets. It cannot detect names or addresses, so a person must read for those.
 - **Labels:** one reviewer labels on the blind sheet before any system answers. The sheet never shows the writer, and it refuses model proposals for this split.
 - **Locked:** gold loaders refuse external tickets, with no flag to unlock them.
@@ -61,6 +61,12 @@ The validation scores of the character classifier are probably optimistic, becau
 - **Too few HIGH tickets:** with fewer than 20 HIGH tickets the result is **inconclusive**, whatever the interval says. It is not a win or a loss.
 - **Secondary, reported either way:** urgency macro-F1, routing macro-F1 and BILLING recall for both systems, with their paired differences and counts.
 - **Drop from validation, reported either way:** the external score minus the validation score of `clf-v1` for each secondary measure, and for HIGH recall. The validation values are urgency macro-F1 0.707, routing macro-F1 0.677, BILLING recall 0.875 and HIGH recall 0.706. These compare different tickets, so they are not paired differences.
+- **More HIGH than validation, by design:** writers are asked for at least 12 urgent messages in about 30, or 40%. On validation HIGH is 34 of 149, or 23%. The true external share is known only after blind labelling.
+  - Macro-F1 depends on this mix. With more HIGH tickets, HIGH precision tends to rise, even if the classifier is no better.
+  - Routing changes too: every HIGH validation ticket is BILLING or PRODUCT, so those routes will probably be more common.
+  - The drop from validation therefore mixes two things: harder tickets and a different mix. A small drop does not prove the scores hold, and a large one does not prove they fail.
+  - The primary measure is less affected, because it compares both systems on the same HIGH tickets. Label counts for both sets are reported beside every macro-F1 and every drop.
+  - The minimum stays at 20 HIGH tickets.
 - **Limit:** messages from one writer resemble each other, and resampling single messages does not account for that. The number of writers is reported with the result.
 
 ## P2 — Autoregressive generation and KV cache
