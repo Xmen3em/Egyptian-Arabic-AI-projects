@@ -21,6 +21,7 @@ from egy_ticket_serving.frozen_classifier import MANIFEST as CLASSIFIER_MANIFEST
 from egy_ticket_serving.prompts import (
     PARSER_VERSION, ROUTING_SYSTEM_SHA256, URGENCY_SYSTEM_SHA256,
 )
+from egy_ticket_serving.review_rule import MANIFEST as REVIEW_RULE_MANIFEST, load_review_rule
 from egy_ticket_serving.runtime import load_demonstrations, load_runtime_config, preflight_model, read_yaml, verify_pinned_files
 from egy_ticket_serving.server import identity
 from egy_ticket_serving.server.classifier_worker import ClassifierWorker
@@ -125,7 +126,7 @@ def create_app(
     version_identity = {
         "config_hash": identity.config_hash(runtime),
         "label_model": worker.label_model,
-        "human_review_predicted": serves_prompt,
+        "human_review": {"name": "prompt-v1"} if serves_prompt else worker.review_rule.manifest,
     }
     if serves_prompt:
         version_identity |= {
@@ -216,7 +217,7 @@ def load_runtime_worker(runtime_path: Path, prompts_path: Path | None = None, *,
     read_yaml(prompts_path)
     runtime = runtime_config(runtime_path, runtime_overrides)
     if runtime.label_model == "clf-v1":
-        return ClassifierWorker(load_frozen_classifier(CLASSIFIER_MANIFEST), runtime)
+        return ClassifierWorker(load_frozen_classifier(CLASSIFIER_MANIFEST), load_review_rule(REVIEW_RULE_MANIFEST), runtime)
     return _load_prompt_worker(runtime, runtime_path)
 
 

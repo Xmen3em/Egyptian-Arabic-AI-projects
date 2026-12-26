@@ -47,15 +47,29 @@ def test_server_returns_the_offline_clf_v1_label_for_every_validation_ticket(cli
     assert served == offline
 
 
-def test_answer_says_which_model_labelled_it_and_that_review_was_not_predicted(client):
+def test_answer_says_which_model_labelled_it_and_whether_a_person_should_check(client):
     events = ask(client, "synthetic ticket", "routing", request_id="one")
     assert [event["event"] for event in events] == ["accepted", "completed"]
     answer = events[-1]["data"]
     assert answer["label_model"] == "clf-v1"
-    assert answer["parsed"].keys() == {"route", "needs_review", "review_reason"}
-    assert answer["parsed"]["needs_review"] is None and answer["parsed"]["review_reason"] is None
+    assert answer["parsed"].keys() == {"route", "needs_review", "review_reason", "review_triggers"}
+    assert isinstance(answer["parsed"]["needs_review"], bool)
+    assert answer["parsed"]["review_reason"] is None
     assert json.loads(answer["raw_text"]) == answer["parsed"]
     assert "prompt_sha256" not in answer and "token_id" not in answer
+
+
+def test_needs_review_is_always_true_or_false_and_the_same_for_both_tasks(client):
+    values = set()
+    for record in eligible_records(load_records(ROOT / "data" / "development-v3.json"), Split.TRAIN):
+        routing, urgency = (ask(client, record.text, task)[-1]["data"]["parsed"] for task in ("routing", "urgency"))
+        assert type(routing["needs_review"]) is bool
+        assert routing["needs_review"] == bool(routing["review_triggers"])
+        assert (routing["needs_review"], routing["review_triggers"]) == (urgency["needs_review"], urgency["review_triggers"])
+        if urgency["urgency"] == "HIGH":
+            assert "predicted_high" in urgency["review_triggers"]
+        values.add(routing["needs_review"])
+    assert values == {True, False}
 
 
 def test_versions_and_readiness_identify_the_frozen_model(client):
@@ -63,7 +77,9 @@ def test_versions_and_readiness_identify_the_frozen_model(client):
     assert versions["label_model"] == "clf-v1"
     assert versions["classifier"]["model_sha256"] == manifest["model_sha256"]
     assert versions["classifier"]["source"] == {"tag": "clf-v1", "commit": "a6b9901dbf1cd6dec5412097a222067b71d170ff"}
-    assert versions["human_review_predicted"] is False
+    rule = json.loads((ROOT / "configs/review-rule-v1-manifest.json").read_text())
+    assert versions["human_review"]["name"] == "review-rule-v1"
+    assert versions["human_review"]["rule_sha256"] == rule["rule_sha256"]
     assert client.get("/readyz").json()["ready"] is True
 
 
@@ -127,6 +143,23 @@ def test_startup_stops_with_a_clear_message_when_the_model_file_is_missing_or_ch
     (tmp_path / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     damage(model)
     monkeypatch.setattr(app_module, "CLASSIFIER_MANIFEST", tmp_path / "manifest.json")
+    monkeypatch.setattr("uvicorn.run", lambda *args, **kwargs: pytest.fail("the server must not start"))
+    with pytest.raises(SystemExit) as stopped:
+        main(["--port", "0"])
+    assert message in str(stopped.value)
+
+
+@pytest.mark.parametrize("damage, message", [
+    (lambda path: path.unlink(), "review rule file not found"),
+    (lambda path: path.write_text("{}", encoding="utf-8"), "review rule file does not match its pinned SHA-256"),
+])
+def test_startup_stops_when_the_review_rule_is_missing_or_changed(tmp_path, monkeypatch, damage, message):
+    rule = tmp_path / "rule.json"
+    rule.write_bytes((ROOT / "artifacts/public/review-rule-v1.json").read_bytes())
+    manifest = json.loads((ROOT / "configs/review-rule-v1-manifest.json").read_text()) | {"rule_file": str(rule)}
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    damage(rule)
+    monkeypatch.setattr(app_module, "REVIEW_RULE_MANIFEST", tmp_path / "manifest.json")
     monkeypatch.setattr("uvicorn.run", lambda *args, **kwargs: pytest.fail("the server must not start"))
     with pytest.raises(SystemExit) as stopped:
         main(["--port", "0"])

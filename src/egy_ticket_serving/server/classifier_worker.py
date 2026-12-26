@@ -13,6 +13,7 @@ from uuid import uuid4
 
 from egy_ticket_serving.contracts.api import AdmissionError, RuntimeConfig, StreamEvent, TriageRequest, check_request_limits
 from egy_ticket_serving.frozen_classifier import FrozenClassifier
+from egy_ticket_serving.review_rule import ReviewRule
 
 
 logger = logging.getLogger(__name__)
@@ -26,8 +27,9 @@ class ClassifierWorker:
     active_request_count = 0
     queue_depth = 0
 
-    def __init__(self, classifier: FrozenClassifier, runtime: RuntimeConfig):
+    def __init__(self, classifier: FrozenClassifier, review_rule: ReviewRule, runtime: RuntimeConfig):
         self.classifier = classifier
+        self.review_rule = review_rule
         self.runtime = runtime
         self.queue_capacity = runtime.queue_capacity
         self._answers: dict[str, list[StreamEvent]] = {}
@@ -62,12 +64,15 @@ class ClassifierWorker:
         shared = {"request_id": request_id, "label_model": self.label_model, "policy_version": request.policy_version}
         try:
             label = self.classifier.predict(request.text, request.task)
+            # Always from the urgency scores, so both tasks give a ticket the same review decision.
+            triggers = self.review_rule.triggers(request.text, self.classifier.scores(request.text, "urgency"))
         except Exception as error:
             answer = StreamEvent(event="error", error_code="model_error", message=f"{type(error).__name__}: {error}",
                                  total_seconds=time.perf_counter() - started, **shared)
         else:
-            # The classifier does not predict human review. Null says so; false would claim no review is needed.
-            parsed = {ANSWER_KEY[request.task]: label, "needs_review": None, "review_reason": None}
+            # The rule does not detect the policy's review reasons, so review_reason stays null.
+            parsed = {ANSWER_KEY[request.task]: label, "needs_review": bool(triggers), "review_reason": None,
+                      "review_triggers": triggers}
             answer = StreamEvent(event="completed", parsed=parsed, raw_text=json.dumps(parsed, separators=(",", ":")),
                                  valid_json=True, generated_tokens=0, total_seconds=time.perf_counter() - started, **shared)
         logger.info("request_terminal", extra={"request_fields": {

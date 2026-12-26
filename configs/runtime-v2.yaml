@@ -2,7 +2,8 @@
 #
 # label_model chooses what labels a ticket:
 #   clf-v1     the frozen classifier pinned in clf-v1-manifest.json. No language model is loaded.
-#              It does not predict human review: needs_review and review_reason are null.
+#              needs_review comes from the frozen rule pinned in review-rule-v1-manifest.json.
+#              review_reason is null, because that rule does not detect the policy's reasons.
 #   prompt-v1  the version 1 prompt on the pinned language model, as before. It predicts human review.
 # There is no automatic fallback: if the chosen model cannot load, the server does not start.
 #
