@@ -1,0 +1,37 @@
+{
+  "kind": "deployment_check_not_model_evaluation",
+  "checked_from": "Windows AMD64",
+  "tickets": "149 reviewed validation tickets, both tasks",
+  "image": {
+    "name": "egy-ticket-serving:clf-v1-arm64",
+    "id": "sha256:7da4d5869f7576249c5b9d1abd8096a20ed4026816e56d760a4bee6b9b395324",
+    "platform": "linux/arm64",
+    "docker_inspect_size_mb": 50.6,
+    "user": "10001:10001"
+  },
+  "container": {
+    "options": [
+      "--read-only",
+      "--cap-drop=ALL",
+      "--security-opt=no-new-privileges",
+      "--memory=512m",
+      "--log-opt=max-size=10m",
+      "--log-opt=max-file=3"
+    ],
+    "docker_health": "healthy",
+    "memory": "93.57MiB / 512MiB",
+    "exit_code_after_stop": 0,
+    "emulated_processor": true,
+    "seconds_from_run_to_ready": 19.53,
+    "seconds_to_stop": 1.1
+  },
+  "answers": {
+    "requests": 298,
+    "matching": 298,
+    "mismatches": [],
+    "label_model": "clf-v1",
+    "config_hash": "8574ba70a83f0acb0cc8d536951d83b01036f4c1ab61293475f2a491d0f1cc41",
+    "model_sha256_matches": true,
+    "rule_sha256_matches": true
+  }
+}

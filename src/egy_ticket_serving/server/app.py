@@ -259,7 +259,8 @@ def main(argv=None):
     import argparse
     import uvicorn
     from egy_ticket_serving.config import replace_settings
-    parser = argparse.ArgumentParser(description="Serve the triage API on 127.0.0.1.")
+    parser = argparse.ArgumentParser(description="Serve the triage API, by default to this computer only.")
+    parser.add_argument("--host", default="127.0.0.1", help="address to listen on; the API has no login, so 0.0.0.0 is for use inside a container")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--label-model", choices=["clf-v1", "prompt-v1"], help="override label_model in configs/runtime-v2.yaml")
     parser.add_argument("--max-batch-size", type=int, help="override config.ServingSettings.max_batch_size")
@@ -279,7 +280,7 @@ def main(argv=None):
     worker.start()
     app = create_app(worker, SERVER_RUNTIME, runtime_overrides=overrides)
     try:
-        uvicorn.run(app, host="127.0.0.1", port=args.port, workers=1)
+        uvicorn.run(app, host=args.host, port=args.port, workers=1)
     finally:
         worker.close()
 

@@ -1,0 +1,9 @@
+# Only these files can reach a build. Everything else stays out: private tickets, keys, data, tests.
+*
+!requirements-server.lock
+!src
+!configs
+!artifacts/public/clf-v1-model.json
+!artifacts/public/review-rule-v1.json
+**/__pycache__
+**/*.egg-info

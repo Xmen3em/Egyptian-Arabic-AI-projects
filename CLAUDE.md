@@ -25,6 +25,7 @@ from a frozen rule that flags urgent or uncertain tickets. There is no external 
 | `src/egy_ticket_serving/engine/constraints.py` | Token trie that limits output to canonical decision JSON |
 | `evaluation/` | Command-line runners and validators, run as `python -m evaluation.<name>` |
 | `src/egy_ticket_serving/evaluation/` | Metric and baseline code those runners import; not the same as `evaluation/` |
+| `Dockerfile`, `.dockerignore` | The `clf-v1` container. The ignore file is an allow list; a new runtime file must be added to both |
 | `configs/` | Runtime choices, prompts, evaluation contract, workloads, model manifest |
 | `artifacts/public/` | Published, versioned evidence; append-only |
 
@@ -95,7 +96,7 @@ python3.12 -m venv .venv
 .venv/bin/python -m egy_ticket_serving.server.app
 ```
 
-The server binds to localhost. By default it loads only the pinned `clf-v1` file. With
+The server binds to localhost unless `--host` says otherwise. By default it loads only the pinned `clf-v1` file. With
 `--label-model prompt-v1` it loads the language model from the local Hugging Face cache.
 Other runner commands are in `docs/commands.md`.
 

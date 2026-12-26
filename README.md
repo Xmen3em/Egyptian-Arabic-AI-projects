@@ -50,6 +50,10 @@ The server binds `127.0.0.1:8000` with one Uvicorn worker. With `prompt-v1` it l
 
 P3 static batching ships on: up to 8 requests decode together (`max_batch_size = 8` in `config.py`; `--max-batch-size 1` restores one request at a time), see [P3 batching results](docs/p3-batching-results.md). Continuous batching, cache merging, fairness, quantization, and Multi-LoRA remain P3–P6 work.
 
+### Run it in a container
+
+The [Dockerfile](Dockerfile) builds the `clf-v1` server for Arm and Intel processors. The [Oracle guide](docs/deploy-oracle.md) explains, step by step, how to run it on an Oracle Always Free Arm VM. The container was checked on one Windows computer, with the Arm build emulated. **Nothing is deployed yet**, and the API has no login, rate limit, or HTTPS, so it must stay private.
+
 ### Pre-P3 KV-cache mechanics
 
 A separate local experiment measures five alternating full/cached pairs at exact 20- and 200-token synthetic tensor lengths after one warmup per path. The median full/cached wall-time ratio is **1.386x** at 20 tokens and **3.246x** at 200 tokens on the pinned FP32 CPU model. All ten pairs matched token IDs, stop reasons, and logits within tolerance; tracing overhead is included. These are single-request local measurements, not task-quality, throughput, or production-performance results. [Shapes, mutation failure, raw evidence, and limitations](docs/cache-mechanics.md) are documented.
@@ -61,6 +65,7 @@ A separate local experiment measures five alternating full/cached pairs at exact
 - [Research notes](docs/research.md)
 - [Commands](docs/commands.md)
 - [Project evidence tracker](docs/evidence.md)
+- [Run the server on an Oracle Always Free Arm VM](docs/deploy-oracle.md)
 - [P2 implementation plan](docs/superpowers/plans/2026-11-30-p2-generation-and-streaming.md)
 - [Generation and KV-cache results](docs/generation-results.md)
 - [Development baselines and limitations](docs/baseline-results.md)
