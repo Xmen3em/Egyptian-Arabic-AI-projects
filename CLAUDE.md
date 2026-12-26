@@ -27,7 +27,8 @@ from a frozen rule that flags urgent or uncertain tickets. There is no external 
 | `evaluation/` | Command-line runners and validators, run as `python -m evaluation.<name>` |
 | `src/egy_ticket_serving/evaluation/` | Metric and baseline code those runners import; not the same as `evaluation/` |
 | `Dockerfile`, `.dockerignore` | The `clf-v1` container. The ignore file is an allow list; a new runtime file must be added to both |
-| `deploy/oracle/` | Compose file and Caddy settings for the VM; the app must never get a `ports` entry |
+| `render.yaml` | Render blueprint, the current deploy plan: `plan` stays `free`, and the key stays `sync: false`, never a value |
+| `deploy/oracle/` | Compose file and Caddy settings for the Oracle VM, which needs a card; the app must never get a `ports` entry |
 | `configs/` | Runtime choices, prompts, evaluation contract, workloads, model manifest |
 | `artifacts/public/` | Published, versioned evidence; append-only |
 

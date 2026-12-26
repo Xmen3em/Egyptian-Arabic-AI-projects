@@ -1,0 +1,53 @@
+{
+  "kind": "deployment_check_not_model_evaluation",
+  "checked_from": "Windows AMD64",
+  "tickets": "149 reviewed validation tickets, both tasks",
+  "image": {
+    "name": "egy-ticket-serving:render-arm64",
+    "id": "sha256:56433f1b336aab88b76878cd1dc5a79e6fb41682a0327b8f2cd21ba6936d9740",
+    "platform": "linux/arm64",
+    "docker_inspect_size_mb": 50.6,
+    "user": "10001:10001"
+  },
+  "container": {
+    "like_host": "oracle",
+    "options": [
+      "--read-only",
+      "--cap-drop=ALL",
+      "--security-opt=no-new-privileges",
+      "--memory=512m",
+      "--log-opt=max-size=10m",
+      "--log-opt=max-file=3"
+    ],
+    "docker_health": "healthy",
+    "memory": "96.61MiB / 512MiB",
+    "exit_code_after_stop": 0,
+    "emulated_processor": true,
+    "seconds_from_run_to_ready": 24.36,
+    "seconds_to_stop": 1.16
+  },
+  "access": {
+    "without_key": {
+      "POST /v1/triage:stream": 401,
+      "POST /v1/requests/none:cancel": 401,
+      "GET /v1/versions": 401,
+      "GET /openapi.json": 401
+    },
+    "wrong_key": {
+      "POST /v1/triage:stream": 401,
+      "POST /v1/requests/none:cancel": 401,
+      "GET /v1/versions": 401,
+      "GET /openapi.json": 401
+    },
+    "refused": true
+  },
+  "answers": {
+    "requests": 298,
+    "matching": 298,
+    "mismatches": [],
+    "label_model": "clf-v1",
+    "config_hash": "0daeadb3f620d6f682758f10f6eac9fb64cf78f8f0dbb294b17baf8d2c987aeb",
+    "model_sha256_matches": true,
+    "rule_sha256_matches": true
+  }
+}
