@@ -14,6 +14,12 @@
 - اكتب زي ما بتكتب في العادي: مصري، أو فصحى، أو عربي بحروف إنجليزي، أو عربي وإنجليزي مع بعض.
 - ابعت الرسايل بس. ماتكتبش جنبها نوعها ولا إنها مستعجلة.
 
+**سؤال أخير: ممكن ننشر رسايلك بعدين في صفحة المشروع العامة على الإنترنت، من غير اسمك؟**
+
+☐ أيوه   ☐ لأ
+
+ابعت إجابتك لوحدها، مش وسط الرسايل. الإجابتين تمام، ولو ماجاوبتش هنعتبرها لأ.
+
 ---
 
 # Practice messages for an online shop's support team
@@ -31,3 +37,9 @@ Thank you for helping! Please write about 30 messages like the ones a customer s
 - Put each message on its own line.
 - Write the way you normally do: Egyptian Arabic, formal Arabic, Arabic in English letters, or Arabic mixed with English.
 - Send only the messages. Do not write what type they are or whether they are urgent.
+
+**Last question: may we publish your messages later in the project's public online repository, without your name?**
+
+☐ Yes   ☐ No
+
+Send your answer separately, not among the messages. Either answer is fine. If you do not answer, we will treat it as no.

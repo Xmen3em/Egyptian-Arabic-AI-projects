@@ -126,3 +126,17 @@ def test_external_files_are_ignored_by_git_and_the_guide_shows_no_project_ticket
     assert "data/external-*" in (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
     guide = (ROOT / "docs" / "external-writers-guide.md").read_text(encoding="utf-8")
     assert not [record.scenario_id for record in load_records(V3) if record.text in guide]
+
+
+def test_guide_asks_in_both_languages_whether_messages_may_be_published():
+    arabic, english = (ROOT / "docs" / "external-writers-guide.md").read_text(encoding="utf-8").split("\n---\n")
+    assert "ننشر رسايلك" in arabic and "☐ أيوه" in arabic and "☐ لأ" in arabic
+    assert "publish your messages" in english and "☐ Yes" in english and "☐ No" in english
+
+
+def test_a_consent_file_beside_the_messages_is_not_imported_as_tickets(tmp_path):
+    directory = source(tmp_path)
+    (directory / "consent.csv").write_text("writer,publish\nwriter_a,yes\nwriter_b,no\n", encoding="utf-8")
+    output = tmp_path / "external.json"
+    main(["--source-dir", str(directory), "--output", str(output)])
+    assert len(load_external(output)) == 3

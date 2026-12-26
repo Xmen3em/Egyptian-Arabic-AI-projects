@@ -48,7 +48,20 @@ The validation scores of the character classifier are probably optimistic, becau
 - **Privacy:** `data/external-*` is git-ignored. `evaluation.import_external` refuses phone numbers, email addresses, long card or ID numbers, repeated messages and copies of project tickets. It cannot detect names or addresses, so a person must read for those.
 - **Labels:** one reviewer labels on the blind sheet before any system answers. The sheet never shows the writer, and it refuses model proposals for this split.
 - **Locked:** gold loaders refuse external tickets, with no flag to unlock them.
-- **Not done:** no message has been collected, labelled or scored. The scoring command and its success rule do not exist yet. Both must be committed before the labels are compared with any answer.
+- **Publishing:** the guide asks each writer whether their messages may be published later. No answer means no. A writer's messages stay out of Git unless they said yes.
+- **Not done:** no message has been collected, labelled or scored. The scoring command does not exist yet. It must follow the rule below and be committed before the labels are compared with any answer.
+
+**Success rule, fixed before any external message exists:**
+
+- **Systems:** `clf-v1` as frozen by the tag, and the keyword list trained on the same 233 train tickets (dataset 3.0.0). Neither is retrained, retuned or replaced after a message arrives. Each is scored once.
+- **Primary:** HIGH recall of `clf-v1` minus HIGH recall of the keyword list, with a paired bootstrap over whole scenarios (10,000 resamples, seed 2026). Each external message is its own scenario. HIGH means the reviewer's blind label, not what the writer intended.
+  - Whole 95% interval above zero: win.
+  - Whole 95% interval below zero: loss.
+  - Interval includes zero: no clear difference, which is not a win.
+- **Too few HIGH tickets:** with fewer than 20 HIGH tickets the result is **inconclusive**, whatever the interval says. It is not a win or a loss.
+- **Secondary, reported either way:** urgency macro-F1, routing macro-F1 and BILLING recall for both systems, with their paired differences and counts.
+- **Drop from validation, reported either way:** the external score minus the validation score of `clf-v1` for each secondary measure, and for HIGH recall. The validation values are urgency macro-F1 0.707, routing macro-F1 0.677, BILLING recall 0.875 and HIGH recall 0.706. These compare different tickets, so they are not paired differences.
+- **Limit:** messages from one writer resemble each other, and resampling single messages does not account for that. The number of writers is reported with the result.
 
 ## P2 — Autoregressive generation and KV cache
 
