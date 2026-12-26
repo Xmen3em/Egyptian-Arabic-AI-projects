@@ -9,7 +9,7 @@ from uuid import uuid4
 
 from egy_ticket_serving.config import get_settings
 from egy_ticket_serving.prompts import PARSER_VERSION, parse_routing, parse_urgency, render_prompt, system_sha256
-from egy_ticket_serving.contracts.api import AdmissionError, StreamEvent, TriageRequest
+from egy_ticket_serving.contracts.api import AdmissionError, StreamEvent, TriageRequest, check_request_limits
 from egy_ticket_serving.engine.batch import BatchState
 from egy_ticket_serving.engine.constraints import PrefixConstraintProcessor
 from egy_ticket_serving.engine.generation import TokenStep
@@ -112,6 +112,7 @@ def tokenize_request(tokenizer, request: TriageRequest, max_prompt_tokens: int):
 
 
 class GenerationWorker:
+    label_model = "prompt-v1"
     _SETTING_NAMES = (
         "queue_capacity", "max_prompt_tokens", "max_input_characters", "max_output_tokens",
         "prompt_candidate", "event_queue_capacity", "event_queue_timeout_seconds",
@@ -223,10 +224,7 @@ class GenerationWorker:
         }
 
     def _validate_request_limits(self, request: TriageRequest):
-        if len(request.text) > self.max_input_characters:
-            raise AdmissionError("invalid_request", f"text exceeds {self.max_input_characters} characters")
-        if request.max_output_tokens > self.max_output_tokens:
-            raise AdmissionError("invalid_request", f"max_output_tokens exceeds {self.max_output_tokens}")
+        check_request_limits(request, self.max_input_characters, self.max_output_tokens)
         if self.minimum_constrained_tokens and request.max_output_tokens < self.minimum_constrained_tokens:
             raise AdmissionError("invalid_request", f"constrained decoding requires at least {self.minimum_constrained_tokens} output tokens")
 
@@ -597,6 +595,7 @@ class GenerationWorker:
             prefill_seconds=trace.prefill_seconds,
             ttft_seconds=(state.first_token_at - state.accepted_at) if state.first_token_at is not None else None,
             total_seconds=time.perf_counter() - state.accepted_at,
+            label_model=self.label_model,
             prompt_candidate=self.prompt_candidate, prompt_sha256=system_sha256(state.request.task),
             parser_version=PARSER_VERSION, policy_version=state.request.policy_version,
         )

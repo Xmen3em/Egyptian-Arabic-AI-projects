@@ -44,7 +44,8 @@ def workload(data_path: Path) -> list[dict]:
 
 def server_command(port: int, max_batch_size: int, batch_wait_ms: float, max_batch_tokens: int | None = None) -> list[str]:
     command = [
-        sys.executable, "-m", "egy_ticket_serving.server.app", "--port", str(port),
+        # This benchmark measures the generation engine, which the server no longer uses by default.
+        sys.executable, "-m", "egy_ticket_serving.server.app", "--port", str(port), "--label-model", "prompt-v1",
         "--max-batch-size", str(max_batch_size), "--batch-wait-ms", str(batch_wait_ms),
     ]
     if max_batch_tokens is not None:  # None: the server uses config.py's max_batch_tokens

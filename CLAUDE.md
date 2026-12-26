@@ -3,17 +3,20 @@
 ## What this project is
 
 Egyptian Arabic e-commerce ticket triage. Each request runs one task, routing or urgency, and
-returns a label plus a human-review decision. Our own FastAPI/SSE inference server produces the
-output with `Qwen/Qwen2.5-0.5B-Instruct` at a pinned revision, FP32 on CPU. There is no external
-serving engine. Label meanings are in `docs/support-policy.md`; task adequacy is not established.
+returns a label. Our own FastAPI/SSE server labels with the frozen `clf-v1` classifier by default.
+`label_model: prompt-v1` in `configs/runtime-v2.yaml` switches to the version 1 prompt on
+`Qwen/Qwen2.5-0.5B-Instruct` at a pinned revision, FP32 on CPU. Only the prompt predicts human
+review. There is no external serving engine. Label meanings are in `docs/support-policy.md`; task adequacy is not established.
 
 ## Module map
 
 | Path | Role |
 |---|---|
 | `src/egy_ticket_serving/config.py` | Pinned model identity and every numeric limit |
-| `src/egy_ticket_serving/server/app.py` | FastAPI routes, SSE responses, body-size guard, CLI entry point |
-| `src/egy_ticket_serving/server/worker.py` | The one thread that owns the model: admission, batching, deadlines, cancellation, events |
+| `src/egy_ticket_serving/server/app.py` | FastAPI routes, SSE responses, body-size guard, CLI entry point, choice of label model |
+| `src/egy_ticket_serving/server/classifier_worker.py` | Serves `clf-v1` behind the worker interface; imports no torch |
+| `src/egy_ticket_serving/frozen_classifier.py` | Loads the pinned `clf-v1` file and labels text in plain Python; cannot train |
+| `src/egy_ticket_serving/server/worker.py` | `prompt-v1` only: the one thread that owns the language model: admission, batching, deadlines, cancellation, events |
 | `src/egy_ticket_serving/engine/generation.py` | Full-context greedy decode (the correctness oracle) and the shared decode types |
 | `src/egy_ticket_serving/engine/cached.py` | KV-cache prefill and one-token forwards; `decode_cached` is the parity reference |
 | `src/egy_ticket_serving/engine/batch.py` | Single-row scheduler (`BatchState`), used when one request decodes alone |
@@ -91,7 +94,8 @@ python3.12 -m venv .venv
 .venv/bin/python -m egy_ticket_serving.server.app
 ```
 
-The server binds to localhost and loads the pinned model from the local Hugging Face cache.
+The server binds to localhost. By default it loads only the pinned `clf-v1` file. With
+`--label-model prompt-v1` it loads the language model from the local Hugging Face cache.
 Other runner commands are in `docs/commands.md`.
 
 ## Definition of done

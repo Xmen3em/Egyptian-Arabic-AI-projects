@@ -183,8 +183,8 @@ def test_streaming_smoke_pinned_worker_passes_create_app_runtime_equality_guard(
             return self
 
     monkeypatch.setattr(app_module, "verify_pinned_files", lambda manifest, config: None)
-    monkeypatch.setattr(app_module.AutoTokenizer, "from_pretrained", lambda *args, **kwargs: WorkerTokenizer())
-    monkeypatch.setattr(app_module.AutoModelForCausalLM, "from_pretrained", lambda *args, **kwargs: LoadableWorkerModel())
+    monkeypatch.setattr("transformers.AutoTokenizer.from_pretrained", lambda *args, **kwargs: WorkerTokenizer())
+    monkeypatch.setattr("transformers.AutoModelForCausalLM.from_pretrained", lambda *args, **kwargs: LoadableWorkerModel())
     built = []
 
     class RecordingClient(streaming.TestClient):
@@ -220,8 +220,8 @@ def test_benchmark_child_raised_output_budget_passes_create_app_runtime_equality
             return self
 
     monkeypatch.setattr(app_module, "verify_pinned_files", lambda manifest, config: None)
-    monkeypatch.setattr(app_module.AutoTokenizer, "from_pretrained", lambda *args, **kwargs: WorkerTokenizer())
-    monkeypatch.setattr(app_module.AutoModelForCausalLM, "from_pretrained", lambda *args, **kwargs: LoadableWorkerModel())
+    monkeypatch.setattr("transformers.AutoTokenizer.from_pretrained", lambda *args, **kwargs: WorkerTokenizer())
+    monkeypatch.setattr("transformers.AutoModelForCausalLM.from_pretrained", lambda *args, **kwargs: LoadableWorkerModel())
     measured = []
     monkeypatch.setattr(benchmark, "measure_repetition", lambda client, args, worker, output: measured.append((client.app, worker)))
 

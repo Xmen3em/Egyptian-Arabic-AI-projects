@@ -1,0 +1,68 @@
+{
+  "kind": "single_machine_single_run_not_general_claim",
+  "label": "before: prompt v1 server on main 95c7317",
+  "server_args": [],
+  "label_model": "prompt-v1",
+  "config_hash": "f5ebcd569fc5f2745af7f07b65b2cefc440c208ce75b7edda0b125033f583d5b",
+  "workload": {
+    "data": "data/development-v3.json",
+    "split": "validation",
+    "requests_per_level": 40
+  },
+  "latency_definition": "client time from sending the request to its last event, on a reused connection",
+  "startup_seconds": 16.35,
+  "memory_after_startup": {
+    "processes": 2,
+    "rss_mb": 2354.2,
+    "peak_rss_mb": 2375.6
+  },
+  "memory_after_requests": {
+    "processes": 2,
+    "rss_mb": 2067.0,
+    "peak_rss_mb": 2391.3
+  },
+  "levels": [
+    {
+      "concurrency": 1,
+      "requests": 40,
+      "completed": 40,
+      "errors": 0,
+      "requests_per_second": 0.255,
+      "latency_ms": {
+        "p50": 3961.45,
+        "p95": 4163.64,
+        "max": 4184.0
+      }
+    },
+    {
+      "concurrency": 8,
+      "requests": 40,
+      "completed": 40,
+      "errors": 0,
+      "requests_per_second": 0.407,
+      "latency_ms": {
+        "p50": 18101.82,
+        "p95": 32353.56,
+        "max": 32354.77
+      }
+    }
+  ],
+  "environment": {
+    "python": "3.12.6",
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 165 Stepping 2, GenuineIntel",
+    "architecture": "AMD64",
+    "ram_gb": 15.78,
+    "packages": {
+      "torch": "2.15.0",
+      "transformers": "5.24.1",
+      "huggingface_hub": "2.5.0",
+      "safetensors": "0.8.0",
+      "accelerate": "1.16.0"
+    },
+    "device": "cpu",
+    "dtype": "float32",
+    "cuda_available": false,
+    "gpu_name": null
+  }
+}

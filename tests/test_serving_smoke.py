@@ -71,8 +71,8 @@ def stub_model_files(monkeypatch):
     import egy_ticket_serving.server.app as app_module
 
     monkeypatch.setattr(app_module, "verify_pinned_files", lambda manifest, config: None)
-    monkeypatch.setattr(app_module.AutoTokenizer, "from_pretrained", lambda *args, **kwargs: WorkerTokenizer())
-    monkeypatch.setattr(app_module.AutoModelForCausalLM, "from_pretrained", lambda *args, **kwargs: LoadableWorkerModel())
+    monkeypatch.setattr("transformers.AutoTokenizer.from_pretrained", lambda *args, **kwargs: WorkerTokenizer())
+    monkeypatch.setattr("transformers.AutoModelForCausalLM.from_pretrained", lambda *args, **kwargs: LoadableWorkerModel())
 
 
 def test_run_records_every_prompt_with_the_identity_the_service_reports(stub_model_files, tmp_path):

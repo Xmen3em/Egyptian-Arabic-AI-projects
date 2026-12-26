@@ -1,26 +1,35 @@
-"""FastAPI adapter for the single-worker cached generation engine."""
+"""FastAPI adapter for the configured label model: the frozen classifier or the generation engine.
+
+torch and transformers are imported only when the prompt is served, because importing them costs
+time and memory that the classifier does not need.
+"""
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 import json
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 import anyio
-import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer, __version__ as transformers_version
 
 from egy_ticket_serving.config import get_settings
 from egy_ticket_serving.contracts.api import AdmissionError, TriageRequest, encode_sse
-from egy_ticket_serving.engine.constraints import CanonicalOutputTrie
+from egy_ticket_serving.frozen_classifier import MANIFEST as CLASSIFIER_MANIFEST, load_frozen_classifier
 from egy_ticket_serving.prompts import (
     PARSER_VERSION, ROUTING_SYSTEM_SHA256, URGENCY_SYSTEM_SHA256,
 )
 from egy_ticket_serving.runtime import load_demonstrations, load_runtime_config, preflight_model, read_yaml, verify_pinned_files
 from egy_ticket_serving.server import identity
-from egy_ticket_serving.server.worker import GenerationWorker
+from egy_ticket_serving.server.classifier_worker import ClassifierWorker
+
+if TYPE_CHECKING:
+    from egy_ticket_serving.server.worker import GenerationWorker
+
+CONFIGS = Path(__file__).resolve().parents[3] / "configs"
+SERVER_RUNTIME = CONFIGS / "runtime-v2.yaml"
 
 
 class BoundedRequestBody:
@@ -73,14 +82,33 @@ class BoundedRequestBody:
         await send({"type": "http.response.body", "body": body})
 
 
-def create_app(worker: GenerationWorker, runtime_path: Path, prompts_path: Path | None = None) -> FastAPI:
+def _prompt_versions(worker: "GenerationWorker", runtime) -> dict:
+    import torch
+    from transformers import __version__ as transformers_version
+    model_settings = get_settings().model
+    return {
+        "model_id": model_settings.model_id, "model_revision": model_settings.revision,
+        "prompt_candidate": worker.prompt_candidate,
+        "routing_system_sha256": ROUTING_SYSTEM_SHA256, "urgency_system_sha256": URGENCY_SYSTEM_SHA256,
+        "prompt_sha256": {"routing": ROUTING_SYSTEM_SHA256, "urgency": URGENCY_SYSTEM_SHA256},
+        "parser_version": PARSER_VERSION, "max_prompt_tokens": runtime.max_prompt_tokens,
+        "attn_implementation": getattr(worker.model.config, "_attn_implementation", None) or "eager",
+        "torch_num_threads": torch.get_num_threads(), "torch_version": torch.__version__,
+        "transformers_version": transformers_version,
+    }
+
+
+def create_app(
+    worker: "GenerationWorker | ClassifierWorker", runtime_path: Path, prompts_path: Path | None = None,
+    *, runtime_overrides: dict | None = None,
+) -> FastAPI:
     if prompts_path is None:
         prompts_path = runtime_path.parent / "prompts-v1.yaml"
-    runtime = load_runtime_config(runtime_path)
+    runtime = runtime_config(runtime_path, runtime_overrides)
     if worker.runtime is not None and runtime != worker.runtime:
         raise ValueError("worker and app runtime configurations differ")
     read_yaml(prompts_path)
-    model = worker.model
+    serves_prompt = worker.label_model == "prompt-v1"
 
     @asynccontextmanager
     async def lifespan(app):
@@ -93,15 +121,21 @@ def create_app(worker: GenerationWorker, runtime_path: Path, prompts_path: Path 
     app = FastAPI(title="Egy Ticket Serving", version="0.1.0", lifespan=lifespan)
     app.add_middleware(BoundedRequestBody)
     app.state.worker = worker
-    app.state.model = model
     app.state.runtime = runtime
     version_identity = {
         "config_hash": identity.config_hash(runtime),
-        "constrained_decoding": bool(worker.constraints),
-        "few_shot_demonstrations_hash": identity.few_shot_demonstrations_hash(worker),
-        "trie_identity": identity.trie_identity(worker),
-        "tokenizer_identity": identity.tokenizer_identity(worker),
+        "label_model": worker.label_model,
+        "human_review_predicted": serves_prompt,
     }
+    if serves_prompt:
+        version_identity |= {
+            "constrained_decoding": bool(worker.constraints),
+            "few_shot_demonstrations_hash": identity.few_shot_demonstrations_hash(worker),
+            "trie_identity": identity.trie_identity(worker),
+            "tokenizer_identity": identity.tokenizer_identity(worker),
+        }
+    else:
+        version_identity["classifier"] = worker.classifier.manifest
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(request, exc):
@@ -134,19 +168,10 @@ def create_app(worker: GenerationWorker, runtime_path: Path, prompts_path: Path 
 
     @app.get("/v1/versions")
     async def versions():
-        model_settings = get_settings().model
         return {
             "runtime_version": runtime.runtime_version, "policy_version": runtime.policy_version,
-            "model_id": model_settings.model_id, "model_revision": model_settings.revision,
-            "adapter_id": "base", "prompt_logging": False,
-            "prompt_candidate": worker.prompt_candidate,
-            "routing_system_sha256": ROUTING_SYSTEM_SHA256, "urgency_system_sha256": URGENCY_SYSTEM_SHA256,
-            "prompt_sha256": {"routing": ROUTING_SYSTEM_SHA256, "urgency": URGENCY_SYSTEM_SHA256},
-            "parser_version": PARSER_VERSION,
-            "max_prompt_tokens": runtime.max_prompt_tokens, "max_output_tokens": runtime.max_output_tokens,
-            "attn_implementation": getattr(model.config, "_attn_implementation", None) or "eager",
-            "torch_num_threads": torch.get_num_threads(), "torch_version": torch.__version__,
-            "transformers_version": transformers_version,
+            "adapter_id": "base", "prompt_logging": False, "max_output_tokens": runtime.max_output_tokens,
+            **(_prompt_versions(worker, runtime) if serves_prompt else {}),
             **version_identity,
         }
 
@@ -184,13 +209,25 @@ def runtime_config(runtime_path: Path, overrides: dict | None = None):
 
 
 def load_runtime_worker(runtime_path: Path, prompts_path: Path | None = None, *,
-                        runtime_overrides: dict | None = None) -> GenerationWorker:
-    import time
-    load_started = time.perf_counter()
+                        runtime_overrides: dict | None = None) -> "GenerationWorker | ClassifierWorker":
+    """Load the configured label model. A model that cannot load is an error, never a silent switch."""
     if prompts_path is None:
         prompts_path = runtime_path.parent / "prompts-v1.yaml"
     read_yaml(prompts_path)
     runtime = runtime_config(runtime_path, runtime_overrides)
+    if runtime.label_model == "clf-v1":
+        return ClassifierWorker(load_frozen_classifier(CLASSIFIER_MANIFEST), runtime)
+    return _load_prompt_worker(runtime, runtime_path)
+
+
+def _load_prompt_worker(runtime, runtime_path: Path) -> "GenerationWorker":
+    import time
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+    from egy_ticket_serving.engine.constraints import CanonicalOutputTrie
+    from egy_ticket_serving.server.worker import GenerationWorker
+
+    load_started = time.perf_counter()
     torch.set_num_threads(runtime.torch_num_threads)
     root = runtime_path.parent
     pinned = get_settings().model
@@ -223,6 +260,7 @@ def main(argv=None):
     from egy_ticket_serving.config import replace_settings
     parser = argparse.ArgumentParser(description="Serve the triage API on 127.0.0.1.")
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--label-model", choices=["clf-v1", "prompt-v1"], help="override label_model in configs/runtime-v2.yaml")
     parser.add_argument("--max-batch-size", type=int, help="override config.ServingSettings.max_batch_size")
     parser.add_argument("--batch-wait-ms", type=float, help="override config.ServingSettings.batch_wait_ms")
     parser.add_argument("--max-batch-tokens", type=int, help="override config.ServingSettings.max_batch_tokens")
@@ -232,10 +270,13 @@ def main(argv=None):
     ) if value is not None}
     if batch:
         replace_settings(serving=batch)
-    root = Path(__file__).resolve().parents[3] / "configs"
-    worker = load_runtime_worker(root / "runtime-v1.yaml", root / "prompts-v1.yaml")
+    overrides = {"label_model": args.label_model} if args.label_model else None
+    try:
+        worker = load_runtime_worker(SERVER_RUNTIME, runtime_overrides=overrides)
+    except (FileNotFoundError, ValueError) as error:
+        raise SystemExit(f"server did not start: {error}") from error
     worker.start()
-    app = create_app(worker, root / "runtime-v1.yaml", root / "prompts-v1.yaml")
+    app = create_app(worker, SERVER_RUNTIME, runtime_overrides=overrides)
     try:
         uvicorn.run(app, host="127.0.0.1", port=args.port, workers=1)
     finally:
