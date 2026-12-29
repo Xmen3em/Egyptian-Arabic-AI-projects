@@ -36,8 +36,12 @@
         <dl>
           <div><dt>الإجمالي <small lang="en" dir="ltr">Total</small></dt><dd id="order-total"></dd></div>
           <div><dt>الدفع <small lang="en" dir="ltr">Payment</small></dt><dd id="order-payment"></dd></div>
+          <div><dt>الحالة <small lang="en" dir="ltr">Status</small></dt><dd id="order-state"></dd></div>
           <div><dt>اتطلب يوم <small lang="en" dir="ltr">Ordered</small></dt><dd id="order-ordered"></dd></div>
+          <div><dt>الميعاد المتفق عليه <small lang="en" dir="ltr">Agreed date</small></dt><dd id="order-agreed"></dd></div>
           <div><dt>وصل يوم <small lang="en" dir="ltr">Delivered</small></dt><dd id="order-delivered"></dd></div>
+          <div id="order-return"><dt>رجع للمتجر يوم <small lang="en" dir="ltr">Returned</small></dt><dd id="order-returned"></dd></div>
+          <div id="order-refund"><dt>المبلغ اترد يوم <small lang="en" dir="ltr">Refunded</small></dt><dd id="order-refunded"></dd></div>
         </dl>
       </section>
     </form>
@@ -67,6 +71,11 @@
         </div>
       </section>
 
+      <section id="passed" class="copy from-policy" aria-labelledby="passed-title" hidden>
+        <h2 id="passed-title">مدة خلصت <small lang="en" dir="ltr">Time limit passed</small></h2>
+        <ul id="passed-limits" class="passed"></ul>
+      </section>
+
       <section id="policy" class="copy from-policy" aria-labelledby="policy-title" hidden>
         <h2 id="policy-title">سياسة المتجر <bdi id="policy-id"></bdi> <small lang="en" dir="ltr">Store policy</small></h2>
         <p id="policy-text"></p>
@@ -78,7 +87,14 @@
 
       <section id="no-policy" class="copy" aria-labelledby="no-policy-title" hidden>
         <h2 id="no-policy-title">مفيش سياسة مناسبة <small lang="en" dir="ltr">No policy found</small></h2>
-        <p>الرد بيقول إن زميل هيراجع الرسالة، من غير أي وعد أو ميعاد.</p>
+        <p>الرد بيقول إن زميل هيراجع الرسالة، من غير أي وعد أو ميعاد. السياسات الممكنة للأوردر ده موجودة تحت.</p>
+      </section>
+
+      <section id="possible" class="copy from-policy" hidden>
+        <details>
+          <summary>السياسات الممكنة للأوردر ده <small lang="en" dir="ltr">Possible policies for this order</small></summary>
+          <ul id="possible-policies" class="possible"></ul>
+        </details>
       </section>
     </div>
   </main>

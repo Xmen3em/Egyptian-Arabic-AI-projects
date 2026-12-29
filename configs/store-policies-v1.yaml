@@ -2,14 +2,184 @@
 #
 # text is what the support agent reads. english is for readers of this project.
 # source says if the rule comes from the law, so the owner cannot make it worse for the customer,
-# or if it is the store's own choice. The law was read in two matching law-firm copies, not in the
-# official gazette. This is a demo and not legal advice.
-# days_after_delivery is checked by code: the day of delivery is day 0, and the last day counts in full.
+# or if it is the store's own choice. Articles 17, 21 and 40 were read in two matching law-firm copies,
+# articles 22, 23 and 41 in one, and none in the official gazette. This is a demo and not legal advice.
+#
+# conditions is what code checks on the order. A list that is left out means that it does not matter:
+#   states      preparing, on_the_way, delivered, returned or refunded
+#   payments    card or cash_on_delivery
+#   item_types  at least one item is of such a type
+#   inside      time limits that have not passed. One that has not started has not passed either.
+#   passed      time limits that have passed
+# What code cannot see in the order, such as a fault, is for the writer and the support agent to judge.
+
+# The day that starts a limit is day 0, and the last day counts in full.
+# Each limit needs a policy for each side, and the loader checks it. The texts below repeat the days,
+# so change both together.
+time_limits:
+  return: {name: الإرجاع من غير سبب, english: Return without a reason, days: 14, after: delivered}
+  fault: {name: التبديل أو الاسترداد بسبب عيب, english: Exchange or refund for a fault, days: 30, after: delivered}
+  # Two years. One of them can be a leap year, and the extra day goes to the customer.
+  warranty: {name: الضمان, english: Warranty, days: 731, after: delivered}
+  refund: {name: رد المبلغ, english: Refund, days: 7, after: returned}
+  # Only for an order without an agreed delivery date. An agreed date is itself the last day.
+  delivery: {name: التوصيل, english: Delivery, days: 30, after: ordered}
+  # The law counts from the delay or from delivery, whichever is later. For a late order that is always delivery.
+  late_cancel: {name: الإلغاء بسبب التأخير, english: Cancelling because of a late delivery, days: 14, after: delivered}
+
 policies:
+  # Returns and exchanges without a reason
   - id: RET-14
     text: من حق العميل تبديل المنتج أو إرجاعه واسترداد المبلغ خلال 14 يوم من الاستلام، من غير ذكر سبب ومن غير أي مصاريف.
     english: The customer can exchange or return an item and get the money back within 14 days of delivery, without a reason and at no cost.
     source:
       kind: law
       reference: Law 181/2018, articles 17 and 40. The store pays return shipping by its own choice.
-    days_after_delivery: 14
+    conditions: {states: [delivered], item_types: [clothing, appliance, phone_accessory], inside: [return]}
+  - id: RET-END
+    text: فات أكتر من 14 يوم على الاستلام، فمبقاش ينفع تبديل المنتج أو إرجاعه من غير سبب. ده مش بيسري على المنتج اللي فيه عيب.
+    english: More than 14 days have passed since delivery, so an item can no longer be exchanged or returned without a reason. This does not cover a faulty item.
+    source:
+      kind: store
+      reference: Store's choice. The law gives 14 days (articles 17 and 40), and the store adds none.
+    conditions: {states: [delivered], passed: [return]}
+  - id: RET-NO
+    text: مفيش تبديل أو إرجاع من غير سبب لمنتج اتعمل مخصوص بطلب العميل وطلع زي المطلوب، ولا لمنتج حالته اتغيرت بسبب العميل.
+    english: No exchange or return without a reason for an item that was made to the customer's order and matches it, or for an item whose condition changed because of the customer.
+    source:
+      kind: law
+      reference: Law 181/2018, article 17.
+    conditions: {states: [delivered]}
+  # After the time for a fault, no exchange or return can start. The warranty has its own free transport.
+  - id: EXCH
+    text: التبديل بيكون بمقاس أو لون تاني، أو بمنتج تاني. فرق السعر بيدفعه العميل أو بيرجع له. لو البديل مش متوفر، من حق العميل استرداد المبلغ.
+    english: An exchange can be for another size, another colour or another item. The customer pays or gets back the price difference. If the replacement is not available, the customer can have the money back.
+    source:
+      kind: store
+      reference: Store's choice.
+    conditions: {states: [delivered], inside: [fault]}
+  - id: SHIP-BACK
+    text: المتجر بيتحمل مصاريف شحن التبديل والإرجاع في كل الحالات، والمندوب بيستلم المنتج من العميل.
+    english: The store pays the shipping of every exchange and return, and the courier collects the item from the customer.
+    source:
+      kind: store
+      reference: Store's choice. Article 40 lets the contract decide who pays.
+    conditions: {states: [delivered], inside: [fault]}
+
+  # Faulty items and warranty
+  - id: DEF-30
+    text: لو المنتج فيه عيب أو مش مطابق للمواصفات، من حق العميل تبديله أو إرجاعه واسترداد المبلغ خلال 30 يوم من الاستلام، من غير أي مصاريف.
+    english: If an item is faulty or not as described, the customer can exchange it or return it and get the money back within 30 days of delivery, at no cost.
+    source:
+      kind: law
+      reference: Law 181/2018, article 21.
+    conditions: {states: [delivered], inside: [fault]}
+  - id: DEF-END
+    text: فات أكتر من 30 يوم على الاستلام، فمبقاش ينفع اختيار التبديل أو استرداد المبلغ بسبب عيب. الأجهزة المنزلية ليها ضمان لوحدها.
+    english: More than 30 days have passed since delivery, so the customer can no longer choose an exchange or a refund for a fault. Home appliances have their own warranty.
+    source:
+      kind: store
+      reference: Store's choice. The law gives 30 days (article 21), and the store adds none.
+    conditions: {states: [delivered], passed: [fault]}
+  - id: WAR-2Y
+    text: الأجهزة المنزلية عليها ضمان سنتين من الاستلام ضد عيوب الصناعة. الكشف والإصلاح وقطع الغيار والنقل من غير أي مصاريف. لو المنتج ما اتصلحش، بيتبدل بجديد أو المبلغ بيترد.
+    english: Home appliances have a two-year warranty from delivery against manufacturing faults. Inspection, repair, spare parts and transport are free. If the item is not repaired, it is replaced with a new one or refunded.
+    source:
+      kind: law
+      reference: Law 181/2018, articles 22 and 23, for durable goods. The store counts all its home appliances as durable.
+    conditions: {states: [delivered], item_types: [appliance], inside: [warranty]}
+  - id: WAR-END
+    text: فات أكتر من سنتين على الاستلام، فضمان الجهاز خلص، ومفيش إصلاح على حساب المتجر.
+    english: More than two years have passed since delivery, so the appliance's warranty is over and the store does not pay for repairs.
+    source:
+      kind: store
+      reference: Store's choice. The law asks for at least two years (article 22), and the store adds none.
+    conditions: {states: [delivered], item_types: [appliance], passed: [warranty]}
+
+  # Getting the money back
+  - id: REF-7
+    text: المبلغ المدفوع بالكارت بيرجع على نفس الكارت خلال 7 أيام من رجوع المنتج للمتجر.
+    english: Money paid by card goes back to the same card within 7 days of the item coming back to the store.
+    source:
+      kind: law
+      reference: Law 181/2018, article 40. The store gives the same 7 days for faulty items by its own choice.
+    conditions: {states: [delivered, returned], payments: [card], inside: [refund]}
+  - id: REF-COD
+    text: المبلغ المدفوع كاش عند الاستلام بيرجع كاش مع المندوب، أو على محفظة موبايل لو العميل يفضّل، خلال 7 أيام من رجوع المنتج للمتجر.
+    english: Money paid in cash on delivery comes back in cash with the courier, or to a mobile wallet if the customer prefers, within 7 days of the item coming back to the store.
+    source:
+      kind: store
+      reference: Store's choice. Article 40 gives the 7 days and allows another way of paying back if both sides agree.
+    conditions: {states: [delivered, returned], payments: [cash_on_delivery], inside: [refund]}
+  - id: REF-LATE
+    text: فات أكتر من 7 أيام على رجوع المنتج والمبلغ لسه ما رجعش. التأخير من المتجر، فالرد فيه اعتذار، وزميل بيراجع الاسترداد قبل تحديد أي ميعاد.
+    english: More than 7 days have passed since the item came back, and the money has not been refunded. The delay is the store's, so the reply apologises, and a colleague checks the refund before any date is given.
+    source:
+      kind: store
+      reference: Store's choice. The law allows at most 7 days (article 40).
+    conditions: {states: [returned], passed: [refund]}
+  - id: REF-SENT
+    text: المتجر رجّع المبلغ. لو المبلغ لسه ما وصلش للعميل، زميل بيراجع عملية الاسترداد.
+    english: The store has sent the money back. If it has not reached the customer, a colleague checks the refund.
+    source:
+      kind: store
+      reference: Store's choice.
+    conditions: {states: [refunded]}
+
+  # Delivery and cancelling
+  - id: TRACK
+    text: الأوردر لسه في ميعاده. آخر يوم للتوصيل هو الميعاد المتفق عليه، أو 30 يوم من يوم الطلب لو مفيش ميعاد. الرد بيقول حالة الأوردر وآخر يوم.
+    english: The order is still in time. The last day for delivery is the agreed date, or 30 days from the order if there is none. The reply gives the order's status and that day.
+    source:
+      kind: law
+      reference: Law 181/2018, article 40, for the last day. Giving the status is the store's choice.
+    conditions: {states: [preparing, on_the_way], inside: [delivery]}
+  - id: LATE
+    text: الأوردر اتأخر عن ميعاد التوصيل. من حق العميل الإلغاء من غير أي مصاريف لحد 14 يوم بعد الاستلام، والمبلغ المدفوع بيترد أول ما العميل يبلغ المتجر.
+    english: The delivery is late. The customer can cancel at no cost until 14 days after delivery, and the money is paid back as soon as the customer tells the store.
+    source:
+      kind: law
+      reference: Law 181/2018, article 40. The store gives this for custom-made items too, by its own choice.
+    conditions: {states: [preparing, on_the_way, delivered], inside: [late_cancel], passed: [delivery]}
+  - id: LATE-END
+    text: الأوردر وصل متأخر، لكن فات أكتر من 14 يوم على الاستلام، فمبقاش ينفع الإلغاء بسبب التأخير.
+    english: The order arrived late, but more than 14 days have passed since delivery, so it can no longer be cancelled because of the delay.
+    source:
+      kind: store
+      reference: Store's choice. The law gives 14 days (article 40), and the store adds none.
+    conditions: {states: [delivered], passed: [delivery, late_cancel]}
+  - id: CANCEL
+    text: الأوردر لسه ما اتشحنش، فمن حق العميل إلغاؤه من غير أي مصاريف. المبلغ المدفوع بالكارت بيرجع على نفس الكارت خلال 7 أيام من الإلغاء. ده مش بيسري على منتج اتعمل مخصوص.
+    english: The order has not been sent yet, so the customer can cancel it at no cost. Money paid by card goes back to the same card within 7 days of cancelling. Not for custom-made items.
+    source:
+      kind: store
+      reference: Store's choice.
+    conditions: {states: [preparing], item_types: [clothing, appliance, phone_accessory]}
+  - id: CANCEL-SHIPPED
+    text: الأوردر اتشحن، فمبقاش ينفع إيقافه. من حق العميل رفض الاستلام من غير أي مصاريف، أو إرجاع المنتج خلال 14 يوم من الاستلام. ده مش بيسري على منتج اتعمل مخصوص.
+    english: The order has been sent, so it can no longer be stopped. The customer can refuse it at the door at no cost, or return it within 14 days of delivery. Not for custom-made items.
+    source:
+      kind: store
+      reference: Store's choice. The 14 days are in the law (articles 17 and 40).
+    conditions: {states: [on_the_way], item_types: [clothing, appliance, phone_accessory], inside: [delivery]}
+
+  # Payment, the shop and danger
+  - id: PAY-2X
+    text: لو العميل بيقول إن المبلغ اتخصم مرتين، زميل بيراجع عمليات الدفع الأول. مفيش وعد برد أي مبلغ قبل المراجعة.
+    english: If the customer says that the money was taken twice, a colleague checks the payments first. No refund is promised before that.
+    source:
+      kind: store
+      reference: Store's choice.
+    conditions: {payments: [card]}
+  - id: SHOP-INFO
+    text: المتجر أونلاين بس، فمفيش فروع ولا تقسيط ولا توصيل بره مصر. الدفع بالكارت أو كاش عند الاستلام.
+    english: The store is online only. It has no branches, no instalments and no delivery outside Egypt. Payment is by card or in cash on delivery.
+    source:
+      kind: store
+      reference: Store's choice.
+  - id: SAFE
+    text: لو المنتج طلع منه دخان أو نار أو كهربا، لازم إيقاف الاستخدام فورًا وفصله من الكهربا لو ده آمن، وزميل بيتصل بالعميل فورًا.
+    english: If an item gives off smoke, fire or an electric shock, it must not be used and must be unplugged if that is safe, and a colleague calls the customer at once.
+    source:
+      kind: store
+      reference: Store's choice.

@@ -17,9 +17,9 @@ with_policy:
       - تبديل ولا استرداد المبلغ
       - ميعاد استلام المنتج
 
-# Used when no store policy fits. It must not hold a promise, a number or a deadline.
+# Used when no reply above fits the ticket and the order. It must not hold a promise, a number or a deadline.
 without_policy:
-  summary: مفيش سياسة مكتوبة بتغطي الرسالة دي، ومحتاجة زميل يراجعها.
+  summary: المسودة دي مش مبنية على سياسة من سياسات المتجر. الرسالة محتاجة زميل يراجعها.
   reply: >-
     أهلًا بحضرتك، وشكرًا لتواصل حضرتك معانا.
     رسالة حضرتك وصلت لفريق الدعم، وزميل هيراجعها ويرد على حضرتك.

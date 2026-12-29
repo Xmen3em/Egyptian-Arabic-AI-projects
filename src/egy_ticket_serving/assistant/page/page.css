@@ -26,11 +26,11 @@ h1 { font-size: 2.1rem; font-weight: 800; line-height: 1.2; }
 h1 small { font-size: 1rem; }
 header p { max-width: 34rem; }
 
-h2, label, dt { font-size: 0.95rem; font-weight: 700; }
+h2, label, dt, summary { font-size: 0.95rem; font-weight: 700; }
 small, .english { color: var(--quiet); font-size: 0.82rem; font-weight: 400; }
 /* These run left to right, so their end is the side next to the Arabic word. */
 small { display: inline-block; margin-inline-end: 0.3rem; }
-header p small, .hint small { display: block; margin: 0; text-align: right; }
+header p small, .hint small, .passed small { display: block; margin: 0; text-align: right; }
 .hint { color: var(--quiet); font-size: 0.9rem; }
 
 main { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(1.25rem, 3vw, 2.5rem); align-items: start; }
@@ -56,7 +56,7 @@ button:disabled { background: var(--quiet); cursor: progress; }
 .items { padding: 0; margin-block: 0.75rem; list-style: none; }
 .items li { display: flex; justify-content: space-between; gap: 1rem; }
 dl div { display: flex; justify-content: space-between; gap: 1rem; }
-dd { font-weight: 400; }
+dd { flex: none; font-weight: 400; }
 
 .empty { min-height: 15rem; display: grid; place-content: center; text-align: center; color: var(--quiet); }
 .sorting { display: flex; flex-wrap: wrap; gap: 0.25rem 2.5rem; margin-block-end: 1.25rem; }
@@ -71,6 +71,12 @@ dd { font-weight: 400; }
 .days li + li { border-inline-start: 1px solid var(--policy-used); }
 .days .used { background: var(--policy-used); }
 .days .today { color: var(--policy-copy); background: var(--ink); font-weight: 700; }
+
+.passed { padding: 0; list-style: none; color: var(--stop); font-weight: 700; }
+summary { cursor: pointer; }
+.possible { padding: 0; list-style: none; }
+.possible li { margin-block-start: 1rem; padding-block-start: 1rem; border-block-start: 1px solid var(--policy-used); }
+.possible .limit { font-weight: 700; }
 
 @media (max-width: 52rem) {
   main { grid-template-columns: minmax(0, 1fr); }

@@ -16,6 +16,11 @@ POLICIES = ROOT / "configs" / "store-policies-v1.yaml"
 REPLIES = ROOT / "configs" / "store-replies-v1.yaml"
 
 
+ItemType = Literal["clothing", "appliance", "phone_accessory", "custom_made"]
+Payment = Literal["card", "cash_on_delivery"]
+OrderState = Literal["preparing", "on_the_way", "delivered", "returned", "refunded"]
+
+
 class _Frozen(BaseModel):
     # A name, phone number or address in an order file is an unknown field, so it is refused.
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -24,15 +29,31 @@ class _Frozen(BaseModel):
 class OrderItem(_Frozen):
     name: str = Field(min_length=1)
     english: str = Field(min_length=1)
+    type: ItemType
     price_egp: int = Field(gt=0)
 
 
 class Order(_Frozen):
     number: str
     items: tuple[OrderItem, ...] = Field(min_length=1)
-    payment: Literal["card", "cash_on_delivery"]
+    payment: Payment
     ordered_on: date
+    agreed_on: date | None  # the delivery date that the store and the customer agreed on
+    shipped_on: date | None
     delivered_on: date | None
+    returned_on: date | None  # the day the item came back to the store
+    refunded_on: date | None
+
+    @computed_field
+    @property
+    def state(self) -> OrderState:
+        if self.refunded_on:
+            return "refunded"
+        if self.returned_on:
+            return "returned"
+        if self.delivered_on:
+            return "delivered"
+        return "on_the_way" if self.shipped_on else "preparing"
 
     @computed_field
     @property
@@ -45,21 +66,72 @@ class InventedOrder(_Frozen):
 
     number: str = Field(pattern=r"^\d{4}$")
     items: tuple[OrderItem, ...] = Field(min_length=1)
-    payment: Literal["card", "cash_on_delivery"]
+    payment: Payment
     ordered_days_ago: int = Field(ge=0)
-    delivered_days_ago: int | None = Field(ge=0)
+    agreed_days_after_order: int | None = Field(default=None, ge=0)
+    shipped_days_ago: int | None = Field(default=None, ge=0)
+    delivered_days_ago: int | None = Field(default=None, ge=0)
+    returned_days_ago: int | None = Field(default=None, ge=0)
+    refunded_days_ago: int | None = Field(default=None, ge=0)
 
     @model_validator(mode="after")
-    def validate_dates(self):
-        if self.delivered_days_ago is not None and self.delivered_days_ago > self.ordered_days_ago:
-            raise ValueError(f"order {self.number} is delivered before it is made")
+    def validate_steps(self):
+        steps = [self.ordered_days_ago, self.shipped_days_ago, self.delivered_days_ago, self.returned_days_ago]
+        happened = [days for days in steps if days is not None]
+        if steps[:len(happened)] != happened:
+            raise ValueError(f"order {self.number} skips a step")
+        # A refund can follow any step, because a cancelled order is refunded without a return.
+        if self.refunded_days_ago is not None:
+            happened.append(self.refunded_days_ago)
+        if happened != sorted(happened, reverse=True):
+            raise ValueError(f"order {self.number} has its steps in the wrong order")
         return self
 
     def on(self, today: date) -> Order:
-        delivered_on = None if self.delivered_days_ago is None else today - timedelta(days=self.delivered_days_ago)
+        def day(days_ago: int | None) -> date | None:
+            return None if days_ago is None else today - timedelta(days=days_ago)
+
+        ordered_on = today - timedelta(days=self.ordered_days_ago)
+        agreed = self.agreed_days_after_order
         return Order(
-            number=self.number, items=self.items, payment=self.payment,
-            ordered_on=today - timedelta(days=self.ordered_days_ago), delivered_on=delivered_on)
+            number=self.number, items=self.items, payment=self.payment, ordered_on=ordered_on,
+            agreed_on=None if agreed is None else ordered_on + timedelta(days=agreed),
+            shipped_on=day(self.shipped_days_ago), delivered_on=day(self.delivered_days_ago),
+            returned_on=day(self.returned_days_ago), refunded_on=day(self.refunded_days_ago))
+
+
+class MeasuredLimit(_Frozen):
+    """A time limit, counted for one order on one day."""
+
+    name: str
+    english: str
+    days: int
+    days_used: int
+    last_day: date
+    passed: bool
+
+
+class TimeLimit(_Frozen):
+    name: str = Field(min_length=1)
+    english: str = Field(min_length=1)
+    days: int = Field(gt=0)
+    after: Literal["ordered", "delivered", "returned"]
+
+    def measure(self, order: Order, today: date) -> MeasuredLimit | None:
+        """Count the days, or return None if the limit has not started.
+
+        The first day is day 0, and the last day counts in full.
+        """
+        start = {"ordered": order.ordered_on, "delivered": order.delivered_on, "returned": order.returned_on}[self.after]
+        if start is None:
+            return None
+        last_day, day = start + timedelta(days=self.days), today
+        if self.after == "ordered":
+            # This is the time for delivery: an agreed date comes first, and the counting stops when the order arrives.
+            last_day, day = order.agreed_on or last_day, order.delivered_on or today
+        return MeasuredLimit(
+            name=self.name, english=self.english, days=(last_day - start).days, days_used=(day - start).days,
+            last_day=last_day, passed=day > last_day)
 
 
 class PolicySource(_Frozen):
@@ -67,20 +139,75 @@ class PolicySource(_Frozen):
     reference: str = Field(min_length=1)
 
 
-class StorePolicy(_Frozen):
+class Conditions(_Frozen):
+    """What an order must be like for a policy to apply. An empty list means that it does not matter."""
+
+    states: tuple[OrderState, ...] = ()
+    payments: tuple[Payment, ...] = ()
+    item_types: tuple[ItemType, ...] = ()
+    inside: tuple[str, ...] = ()
+    passed: tuple[str, ...] = ()
+
+
+class _PolicyText(_Frozen):
     id: str = Field(pattern=r"^[A-Z]+(-[A-Z0-9]+)*$")
     text: str = Field(min_length=1)
     english: str = Field(min_length=1)
     source: PolicySource
-    days_after_delivery: int = Field(ge=0)
 
-    def last_day(self, order: Order) -> date | None:
-        """The day of delivery is day 0, and the last day counts in full."""
-        return order.delivered_on and order.delivered_on + timedelta(days=self.days_after_delivery)
 
-    def can_apply(self, order: Order, today: date) -> bool:
-        last_day = self.last_day(order)
-        return last_day is not None and today <= last_day
+class StorePolicy(_PolicyText):
+    conditions: Conditions = Conditions()
+
+
+class PossiblePolicy(_PolicyText):
+    """A store policy that can apply to one order, with its time limits that have started."""
+
+    time_limits: tuple[MeasuredLimit, ...]
+
+
+class StorePolicies(_Frozen):
+    time_limits: dict[str, TimeLimit]
+    policies: tuple[StorePolicy, ...]
+
+    @model_validator(mode="after")
+    def validate_policies(self):
+        ids = [policy.id for policy in self.policies]
+        repeated = sorted({policy_id for policy_id in ids if ids.count(policy_id) > 1})
+        if repeated:
+            raise ValueError(f"several store policies have the same ID: {repeated}")
+        inside = {name for policy in self.policies for name in policy.conditions.inside}
+        passed = {name for policy in self.policies for name in policy.conditions.passed}
+        # Without both sides, a reply could not explain that the time has passed.
+        wrong = sorted((inside ^ passed) | (inside ^ self.time_limits.keys()))
+        if wrong:
+            raise ValueError(f"these time limits are unknown or have no policy for one side: {wrong}")
+        return self
+
+    @property
+    def by_id(self) -> dict[str, StorePolicy]:
+        return {policy.id: policy for policy in self.policies}
+
+    def possible(self, order: Order, today: date) -> list[PossiblePolicy]:
+        """Keep the policies that can still apply, as far as the order can tell."""
+        measured = {name: limit.measure(order, today) for name, limit in self.time_limits.items()}
+        passed = {name for name, limit in measured.items() if limit and limit.passed}
+        types = {item.type for item in order.items}
+        possible = []
+        for policy in self.policies:
+            needs = policy.conditions
+            if (
+                (not needs.states or order.state in needs.states)
+                and (not needs.payments or order.payment in needs.payments)
+                and (not needs.item_types or types & set(needs.item_types))
+                and not passed & set(needs.inside)
+                and passed >= set(needs.passed)
+            ):
+                limits = [measured[name] for name in (*needs.inside, *needs.passed)]
+                possible.append(PossiblePolicy(
+                    id=policy.id, text=policy.text, english=policy.english, source=policy.source,
+                    time_limits=[limit for limit in limits if limit]))
+        return possible
 
 
 class TemplateText(_Frozen):
@@ -107,9 +234,8 @@ def load_invented_orders(path: Path = ORDERS) -> tuple[InventedOrder, ...]:
     return tuple(InventedOrder.model_validate(raw) for raw in _read(path)["orders"])
 
 
-def load_store_policies(path: Path = POLICIES) -> dict[str, StorePolicy]:
-    policies = [StorePolicy.model_validate(raw) for raw in _read(path)["policies"]]
-    return {policy.id: policy for policy in policies}
+def load_store_policies(path: Path = POLICIES) -> StorePolicies:
+    return StorePolicies.model_validate(_read(path))
 
 
 def load_store_replies(path: Path = REPLIES) -> StoreReplies:
