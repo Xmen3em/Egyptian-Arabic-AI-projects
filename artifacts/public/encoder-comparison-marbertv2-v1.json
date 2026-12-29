@@ -1,0 +1,153 @@
+{
+  "kind": "validation_not_frozen_test",
+  "success": false,
+  "encoder": {
+    "urgency_macro_f1": {
+      "point": 0.7999067727067136,
+      "ci95": [
+        0.74351518328879,
+        0.8509461633199135
+      ],
+      "resamples_with_defined_value": 10000
+    },
+    "high_recall": {
+      "point": 0.8058823529411765,
+      "ci95": [
+        0.7,
+        0.9028571428571428
+      ],
+      "resamples_with_defined_value": 10000
+    },
+    "routing_macro_f1": {
+      "point": 0.7841467710311469,
+      "ci95": [
+        0.7197848096159868,
+        0.8396645688604893
+      ],
+      "resamples_with_defined_value": 10000
+    },
+    "billing_recall": {
+      "point": 0.88,
+      "ci95": [
+        0.7767441860465116,
+        0.9675675675675676
+      ],
+      "resamples_with_defined_value": 10000
+    }
+  },
+  "clf_v1": {
+    "urgency_macro_f1": {
+      "point": 0.706771177490168,
+      "ci95": [
+        0.6293167701863354,
+        0.7764550264550265
+      ],
+      "resamples_with_defined_value": 10000
+    },
+    "high_recall": {
+      "point": 0.7058823529411765,
+      "ci95": [
+        0.5428571428571428,
+        0.8529411764705882
+      ],
+      "resamples_with_defined_value": 10000
+    },
+    "routing_macro_f1": {
+      "point": 0.6766480858020725,
+      "ci95": [
+        0.5945051089261615,
+        0.7475388103959533
+      ],
+      "resamples_with_defined_value": 10000
+    },
+    "billing_recall": {
+      "point": 0.875,
+      "ci95": [
+        0.7631578947368421,
+        0.9714285714285714
+      ],
+      "resamples_with_defined_value": 10000
+    }
+  },
+  "differences": {
+    "urgency_macro_f1": {
+      "point": 0.09313559521654557,
+      "ci95": [
+        0.010088792406117597,
+        0.17696620321618828
+      ],
+      "resamples_with_defined_value": 10000
+    },
+    "high_recall": {
+      "point": 0.09999999999999998,
+      "ci95": [
+        -0.05652173913043479,
+        0.2666666666666666
+      ],
+      "resamples_with_defined_value": 10000
+    },
+    "routing_macro_f1": {
+      "point": 0.10749868522907446,
+      "ci95": [
+        0.03437568874330699,
+        0.18540384154854261
+      ],
+      "resamples_with_defined_value": 10000
+    },
+    "billing_recall": {
+      "point": 0.0050000000000000044,
+      "ci95": [
+        -0.12444444444444447,
+        0.14117647058823535
+      ],
+      "resamples_with_defined_value": 10000
+    }
+  },
+  "high_precision": {
+    "encoder": 0.791907514450867,
+    "clf_v1": 0.8888888888888888
+  },
+  "per_seed": {
+    "11": {
+      "urgency_macro_f1": 0.7773149847094801,
+      "high_recall": 0.7058823529411765,
+      "routing_macro_f1": 0.7862592433469546,
+      "billing_recall": 0.875,
+      "high_precision": 0.8
+    },
+    "12": {
+      "urgency_macro_f1": 0.8101705498965773,
+      "high_recall": 0.9117647058823529,
+      "routing_macro_f1": 0.7842063095436409,
+      "billing_recall": 0.9,
+      "high_precision": 0.7948717948717948
+    },
+    "13": {
+      "urgency_macro_f1": 0.8229527902902628,
+      "high_recall": 0.8529411764705882,
+      "routing_macro_f1": 0.7852990171580876,
+      "billing_recall": 0.875,
+      "high_precision": 0.7837837837837838
+    },
+    "14": {
+      "urgency_macro_f1": 0.7782296885745161,
+      "high_recall": 0.7058823529411765,
+      "routing_macro_f1": 0.7722541678219155,
+      "billing_recall": 0.875,
+      "high_precision": 0.7741935483870968
+    },
+    "15": {
+      "urgency_macro_f1": 0.8075106465350368,
+      "high_recall": 0.8529411764705882,
+      "routing_macro_f1": 0.7936119601154208,
+      "billing_recall": 0.875,
+      "high_precision": 0.8055555555555556
+    }
+  },
+  "sha256": {
+    "artifacts/public/encoder-validation-marbertv2-v1.jsonl": "2c1f0f6bb3ddd7a904b6995c5b3332ffe0d72edb0bba474f536c8cb14d2b4412",
+    "data/development-v3.json": "d6846a87771a6fd6a57e64a7c598469ec68ed451bbefed474c94161a6644db5e",
+    "artifacts/public/classifier-validation-v1.jsonl": "fdbf72774d1fe9dfcedf4846591548c8738e1750654b24514b1d5b751c999a57",
+    "configs/evaluation-v1.yaml": "6abc65f2d271065103f3271479defe4542c46ade2faee8ab104b656dd4a5fe36"
+  }
+}

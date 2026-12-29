@@ -1,0 +1,3860 @@
+{
+  "kind": "hugging_face_job_encoder_selection_train_folds_only",
+  "job": {
+    "id": "6b2fdea4b24e6835cb6cb85e",
+    "flavor": "t4-small",
+    "status": "COMPLETED",
+    "created_at": "2026-12-26T15:35:00.678000+00:00",
+    "started_at": "2026-12-26T15:35:25.847000+00:00",
+    "finished_at": "2026-12-26T17:47:49.184000+00:00",
+    "scheduling_seconds": 25,
+    "running_seconds": 7943,
+    "timeout_minutes": 235
+  },
+  "limits_set_by_the_user": {
+    "hours": 4,
+    "usd": 1.6
+  },
+  "cost": {
+    "usd_per_hour": 0.4,
+    "billed_minutes": 133,
+    "usd": 0.8867,
+    "note": "computed from the listed price and whole minutes, not read from an invoice"
+  },
+  "data_revision": "cb8441e4a1b3031071fe42bd52249687dd3f2156",
+  "model_revisions": {
+    "marbertv2": "f5c8b30db893138f58815ce2a5a2d51f58c4576a",
+    "camelbert-da": "f751fa22b2e98eb662bc2e5179205f759b666495"
+  },
+  "checked_afterwards": {
+    "model_repos_private": true,
+    "model_repos_without_login": "401",
+    "training_script_equals_committed": true,
+    "every_validation_ticket_answered_once_per_seed_and_task": true
+  },
+  "report": {
+    "kind": "encoder_training_no_validation_score",
+    "plan": {
+      "version": "1.0.0",
+      "encoders": [
+        {
+          "name": "UBC-NLP/MARBERTv2",
+          "short_name": "marbertv2",
+          "revision": "fe88db9db8ccdb0c4e1627495f405c44a5f89066",
+          "license": "other",
+          "license_name": "research-only",
+          "license_link": "https://github.com/UBC-NLP/marbert#6-download-arbert-and-marbert-checkpoints",
+          "license_terms": "The MARBERT authors offer their checkpoints for research only, and ask anyone with a commercial use to contact them first. The model card of MARBERTv2 names no license, and their GitHub repo has no license file."
+        },
+        {
+          "name": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+          "short_name": "camelbert-da",
+          "revision": "231698eab9ebf0ae7b518a64277b81b2fe829f2d",
+          "license": "apache-2.0",
+          "license_terms": "Apache License 2.0, as stated on the model card of the base model."
+        }
+      ],
+      "learning_rates": [
+        2e-05,
+        5e-05
+      ],
+      "epochs": [
+        5,
+        10,
+        15
+      ],
+      "batch_size": 16,
+      "weight_decay": 0.01,
+      "warmup_share": 0.1,
+      "max_tokens": 128,
+      "folds": 5,
+      "fold_seeds": [
+        1,
+        2,
+        3
+      ],
+      "final_seeds": [
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "use_every_nth_ticket": 1,
+      "label_split": "validation"
+    },
+    "chosen": {
+      "encoder": "UBC-NLP/MARBERTv2",
+      "settings": {
+        "UBC-NLP/MARBERTv2": {
+          "routing": {
+            "encoder": "UBC-NLP/MARBERTv2",
+            "learning_rate": 5e-05,
+            "epochs": 15,
+            "macro_f1": 0.710181216763889,
+            "macro_f1_per_repeat": [
+              0.6953098770473208,
+              0.7277496957637433,
+              0.707484077480603
+            ]
+          },
+          "urgency": {
+            "encoder": "UBC-NLP/MARBERTv2",
+            "learning_rate": 5e-05,
+            "epochs": 10,
+            "macro_f1": 0.7361454381544018,
+            "macro_f1_per_repeat": [
+              0.7354358496383001,
+              0.7208835341365463,
+              0.7521169306883593
+            ]
+          }
+        },
+        "CAMeL-Lab/bert-base-arabic-camelbert-da": {
+          "routing": {
+            "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+            "learning_rate": 5e-05,
+            "epochs": 15,
+            "macro_f1": 0.5729499932660337,
+            "macro_f1_per_repeat": [
+              0.5672355648898557,
+              0.5913728928942907,
+              0.5602415220139544
+            ]
+          },
+          "urgency": {
+            "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+            "learning_rate": 5e-05,
+            "epochs": 10,
+            "macro_f1": 0.6307271045287594,
+            "macro_f1_per_repeat": [
+              0.6027706289433666,
+              0.6276614310645724,
+              0.661749253578339
+            ]
+          }
+        }
+      }
+    },
+    "grid": {
+      "routing": [
+        {
+          "encoder": "UBC-NLP/MARBERTv2",
+          "learning_rate": 2e-05,
+          "epochs": 5,
+          "macro_f1": 0.5116156032944382,
+          "macro_f1_per_repeat": [
+            0.49222612681436206,
+            0.5396912236182309,
+            0.5029294594507215
+          ]
+        },
+        {
+          "encoder": "UBC-NLP/MARBERTv2",
+          "learning_rate": 2e-05,
+          "epochs": 10,
+          "macro_f1": 0.6491232930461807,
+          "macro_f1_per_repeat": [
+            0.6235346577776664,
+            0.6723267994874903,
+            0.6515084218733853
+          ]
+        },
+        {
+          "encoder": "UBC-NLP/MARBERTv2",
+          "learning_rate": 2e-05,
+          "epochs": 15,
+          "macro_f1": 0.6824641891084903,
+          "macro_f1_per_repeat": [
+            0.6485242790798675,
+            0.7160166188422097,
+            0.6828516694033936
+          ]
+        },
+        {
+          "encoder": "UBC-NLP/MARBERTv2",
+          "learning_rate": 5e-05,
+          "epochs": 5,
+          "macro_f1": 0.6501362892260149,
+          "macro_f1_per_repeat": [
+            0.6362546060615543,
+            0.6417548325513702,
+            0.6723994290651198
+          ]
+        },
+        {
+          "encoder": "UBC-NLP/MARBERTv2",
+          "learning_rate": 5e-05,
+          "epochs": 10,
+          "macro_f1": 0.7071796817018726,
+          "macro_f1_per_repeat": [
+            0.6843219894364522,
+            0.7411330442129687,
+            0.696084011456197
+          ]
+        },
+        {
+          "encoder": "UBC-NLP/MARBERTv2",
+          "learning_rate": 5e-05,
+          "epochs": 15,
+          "macro_f1": 0.710181216763889,
+          "macro_f1_per_repeat": [
+            0.6953098770473208,
+            0.7277496957637433,
+            0.707484077480603
+          ]
+        },
+        {
+          "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+          "learning_rate": 2e-05,
+          "epochs": 5,
+          "macro_f1": 0.34261026742378475,
+          "macro_f1_per_repeat": [
+            0.34284573853490474,
+            0.2992189648102958,
+            0.38576609892615366
+          ]
+        },
+        {
+          "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+          "learning_rate": 2e-05,
+          "epochs": 10,
+          "macro_f1": 0.5035879732596148,
+          "macro_f1_per_repeat": [
+            0.48569985569985574,
+            0.4702266519357973,
+            0.5548374121431912
+          ]
+        },
+        {
+          "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+          "learning_rate": 2e-05,
+          "epochs": 15,
+          "macro_f1": 0.5418358124616082,
+          "macro_f1_per_repeat": [
+            0.5430324250458318,
+            0.5287441985398174,
+            0.5537308137991752
+          ]
+        },
+        {
+          "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+          "learning_rate": 5e-05,
+          "epochs": 5,
+          "macro_f1": 0.4746470682884079,
+          "macro_f1_per_repeat": [
+            0.4810126132485194,
+            0.43221227883853597,
+            0.5107163127781684
+          ]
+        },
+        {
+          "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+          "learning_rate": 5e-05,
+          "epochs": 10,
+          "macro_f1": 0.5619460837219862,
+          "macro_f1_per_repeat": [
+            0.5613213213213214,
+            0.5484808259045268,
+            0.5760361039401104
+          ]
+        },
+        {
+          "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+          "learning_rate": 5e-05,
+          "epochs": 15,
+          "macro_f1": 0.5729499932660337,
+          "macro_f1_per_repeat": [
+            0.5672355648898557,
+            0.5913728928942907,
+            0.5602415220139544
+          ]
+        }
+      ],
+      "urgency": [
+        {
+          "encoder": "UBC-NLP/MARBERTv2",
+          "learning_rate": 2e-05,
+          "epochs": 5,
+          "macro_f1": 0.6393713550483736,
+          "macro_f1_per_repeat": [
+            0.6390505344406053,
+            0.6368473467065017,
+            0.6422161839980138
+          ]
+        },
+        {
+          "encoder": "UBC-NLP/MARBERTv2",
+          "learning_rate": 2e-05,
+          "epochs": 10,
+          "macro_f1": 0.6907402249565372,
+          "macro_f1_per_repeat": [
+            0.679084756687077,
+            0.7062365591397849,
+            0.6868993590427497
+          ]
+        },
+        {
+          "encoder": "UBC-NLP/MARBERTv2",
+          "learning_rate": 2e-05,
+          "epochs": 15,
+          "macro_f1": 0.7150121608788172,
+          "macro_f1_per_repeat": [
+            0.7179300180804352,
+            0.7326555568564701,
+            0.6944509076995465
+          ]
+        },
+        {
+          "encoder": "UBC-NLP/MARBERTv2",
+          "learning_rate": 5e-05,
+          "epochs": 5,
+          "macro_f1": 0.7086806714179986,
+          "macro_f1_per_repeat": [
+            0.7141556281036188,
+            0.6840193169926169,
+            0.7278670691577602
+          ]
+        },
+        {
+          "encoder": "UBC-NLP/MARBERTv2",
+          "learning_rate": 5e-05,
+          "epochs": 10,
+          "macro_f1": 0.7361454381544018,
+          "macro_f1_per_repeat": [
+            0.7354358496383001,
+            0.7208835341365463,
+            0.7521169306883593
+          ]
+        },
+        {
+          "encoder": "UBC-NLP/MARBERTv2",
+          "learning_rate": 5e-05,
+          "epochs": 15,
+          "macro_f1": 0.7217237233524859,
+          "macro_f1_per_repeat": [
+            0.7377227155536982,
+            0.6921824883910191,
+            0.7352659661127404
+          ]
+        },
+        {
+          "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+          "learning_rate": 2e-05,
+          "epochs": 5,
+          "macro_f1": 0.5296775778331099,
+          "macro_f1_per_repeat": [
+            0.5255424871011102,
+            0.5469679267576256,
+            0.516522319640594
+          ]
+        },
+        {
+          "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+          "learning_rate": 2e-05,
+          "epochs": 10,
+          "macro_f1": 0.6122791846375298,
+          "macro_f1_per_repeat": [
+            0.6400979581245236,
+            0.5959303131038918,
+            0.6008092826841743
+          ]
+        },
+        {
+          "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+          "learning_rate": 2e-05,
+          "epochs": 15,
+          "macro_f1": 0.6155997591370762,
+          "macro_f1_per_repeat": [
+            0.6252540353157837,
+            0.6069074852163087,
+            0.6146377568791362
+          ]
+        },
+        {
+          "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+          "learning_rate": 5e-05,
+          "epochs": 5,
+          "macro_f1": 0.5841647196913139,
+          "macro_f1_per_repeat": [
+            0.5774377297913107,
+            0.6005214652860402,
+            0.5745349639965905
+          ]
+        },
+        {
+          "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+          "learning_rate": 5e-05,
+          "epochs": 10,
+          "macro_f1": 0.6307271045287594,
+          "macro_f1_per_repeat": [
+            0.6027706289433666,
+            0.6276614310645724,
+            0.661749253578339
+          ]
+        },
+        {
+          "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+          "learning_rate": 5e-05,
+          "epochs": 15,
+          "macro_f1": 0.6196762358645685,
+          "macro_f1_per_repeat": [
+            0.6076068589157594,
+            0.6211711711711713,
+            0.6302506775067752
+          ]
+        }
+      ]
+    },
+    "fits": [
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 1.362709879875183,
+        "load_seconds": 9.949256740000237,
+        "train_seconds": 9.798524339999858
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 1.2500487565994263,
+        "load_seconds": 0.7529535100002249,
+        "train_seconds": 9.138998667000124
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 1.399835228919983,
+        "load_seconds": 0.6293570749994615,
+        "train_seconds": 9.181056030000036
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 1.263658881187439,
+        "load_seconds": 0.6354168230000141,
+        "train_seconds": 8.49937623400001
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 1.2592315673828125,
+        "load_seconds": 0.607921403000546,
+        "train_seconds": 9.263085472000057
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 1.3443087339401245,
+        "load_seconds": 0.6115556650001963,
+        "train_seconds": 8.512491847999627
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 1.3852500915527344,
+        "load_seconds": 0.608188672000324,
+        "train_seconds": 9.284334160000071
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 1.4796870946884155,
+        "load_seconds": 0.6795014419994914,
+        "train_seconds": 9.30070549500033
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 1.2782529592514038,
+        "load_seconds": 0.6412900989998889,
+        "train_seconds": 9.326800757000456
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 1.3498508930206299,
+        "load_seconds": 0.6259255459999622,
+        "train_seconds": 9.45037462900018
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 1.3289109468460083,
+        "load_seconds": 0.6257957469997564,
+        "train_seconds": 9.30258412800049
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 1.2904757261276245,
+        "load_seconds": 0.6246276860001672,
+        "train_seconds": 8.579543699999704
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 1.363470435142517,
+        "load_seconds": 0.6021815680005602,
+        "train_seconds": 9.325491885999327
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 1.2209872007369995,
+        "load_seconds": 0.6156329929999629,
+        "train_seconds": 9.344151041999794
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 1.4117530584335327,
+        "load_seconds": 0.631524346000333,
+        "train_seconds": 9.355941004999295
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.8696368932723999,
+        "load_seconds": 0.6067918830003691,
+        "train_seconds": 18.657492993000233
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.6854464411735535,
+        "load_seconds": 0.625607854000009,
+        "train_seconds": 18.675843424999584
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.715787410736084,
+        "load_seconds": 0.6237124669996774,
+        "train_seconds": 18.704762475999814
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.5943654179573059,
+        "load_seconds": 0.6104485639998529,
+        "train_seconds": 17.243363880000288
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.6472728252410889,
+        "load_seconds": 0.6403084369994758,
+        "train_seconds": 18.676074349999908
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.6360012292861938,
+        "load_seconds": 0.6346750709999469,
+        "train_seconds": 17.14828231699994
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.6525409817695618,
+        "load_seconds": 0.6360777639993103,
+        "train_seconds": 18.673431234000418
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.6648863554000854,
+        "load_seconds": 0.6194068380000317,
+        "train_seconds": 18.659978687000148
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.8386125564575195,
+        "load_seconds": 0.6314063399995575,
+        "train_seconds": 18.70109238399982
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.6908910274505615,
+        "load_seconds": 0.6308112369997616,
+        "train_seconds": 18.688000363000356
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.8927807807922363,
+        "load_seconds": 0.6240501599995696,
+        "train_seconds": 18.641374861999793
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.7715904712677002,
+        "load_seconds": 0.6233685990000595,
+        "train_seconds": 17.12314787899959
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.8572324514389038,
+        "load_seconds": 0.8139801430006628,
+        "train_seconds": 18.666310462999718
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.7947022914886475,
+        "load_seconds": 0.624866326999836,
+        "train_seconds": 18.704816338000455
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.7529035806655884,
+        "load_seconds": 0.599390362000122,
+        "train_seconds": 18.69112905200018
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.22946074604988098,
+        "load_seconds": 0.6626320789991951,
+        "train_seconds": 27.987587196000277
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.2008209228515625,
+        "load_seconds": 0.6248559329997079,
+        "train_seconds": 27.970762181000282
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.22477443516254425,
+        "load_seconds": 0.6322739630004435,
+        "train_seconds": 27.96227542700035
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.23398123681545258,
+        "load_seconds": 0.6397025019996363,
+        "train_seconds": 25.84891439799958
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.1889844536781311,
+        "load_seconds": 0.6493701879999207,
+        "train_seconds": 28.005481877999955
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.20599323511123657,
+        "load_seconds": 0.641029159000027,
+        "train_seconds": 25.67949297999985
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.21246466040611267,
+        "load_seconds": 0.6701171579998118,
+        "train_seconds": 27.96748349600057
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.23297308385372162,
+        "load_seconds": 0.6227826430003915,
+        "train_seconds": 27.960177916999783
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.22925345599651337,
+        "load_seconds": 0.6493267310015653,
+        "train_seconds": 28.02635886600001
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.22708909213542938,
+        "load_seconds": 0.6677555500009476,
+        "train_seconds": 28.016102301999126
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.23933658003807068,
+        "load_seconds": 0.6301547789989854,
+        "train_seconds": 27.97234074300104
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.24856126308441162,
+        "load_seconds": 0.6416097719993559,
+        "train_seconds": 25.706499312000233
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.22620010375976562,
+        "load_seconds": 0.6485501949991885,
+        "train_seconds": 27.98164442200141
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.25576910376548767,
+        "load_seconds": 0.6677272230008384,
+        "train_seconds": 28.01537497299978
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.2433151751756668,
+        "load_seconds": 0.8920054099999106,
+        "train_seconds": 28.01129400100035
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.8180785179138184,
+        "load_seconds": 0.6393782030008879,
+        "train_seconds": 9.350778910998997
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.5857192873954773,
+        "load_seconds": 0.6448321300013049,
+        "train_seconds": 9.340793587000007
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.7136165499687195,
+        "load_seconds": 0.6705242850002833,
+        "train_seconds": 9.347429237999677
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.6075941324234009,
+        "load_seconds": 0.6637384360001306,
+        "train_seconds": 8.626927777000674
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.6819463968276978,
+        "load_seconds": 0.6462211219986784,
+        "train_seconds": 9.349092842001482
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.6904839277267456,
+        "load_seconds": 0.6472087610000017,
+        "train_seconds": 8.559591032000753
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.8597666025161743,
+        "load_seconds": 0.6189632340010576,
+        "train_seconds": 9.334025397000005
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.8798271417617798,
+        "load_seconds": 0.6255767680013378,
+        "train_seconds": 9.33785952299877
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.676756739616394,
+        "load_seconds": 0.6304644540014124,
+        "train_seconds": 9.354976898999666
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.8933215737342834,
+        "load_seconds": 0.6134757059990079,
+        "train_seconds": 9.357912659001158
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.7725001573562622,
+        "load_seconds": 0.6167591489993356,
+        "train_seconds": 9.328363978000198
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.704099714756012,
+        "load_seconds": 0.634562884000843,
+        "train_seconds": 8.569160562999969
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.8021718859672546,
+        "load_seconds": 0.6065870679994987,
+        "train_seconds": 9.330430821999471
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.6389167308807373,
+        "load_seconds": 0.6308312180008215,
+        "train_seconds": 9.358559786000114
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.8591991662979126,
+        "load_seconds": 0.6253774910001084,
+        "train_seconds": 9.339890267001465
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.07366443425416946,
+        "load_seconds": 0.654149284999221,
+        "train_seconds": 18.662706525999965
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.05284304916858673,
+        "load_seconds": 0.8505161260000023,
+        "train_seconds": 18.619314534000296
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.07260922342538834,
+        "load_seconds": 0.6610106110001652,
+        "train_seconds": 18.64930775799985
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.054789066314697266,
+        "load_seconds": 0.6508603759994003,
+        "train_seconds": 17.219340342000578
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.053960829973220825,
+        "load_seconds": 0.6454880309993314,
+        "train_seconds": 18.68025031199977
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.06999319046735764,
+        "load_seconds": 0.6565958440005488,
+        "train_seconds": 17.099806195999918
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.05603373795747757,
+        "load_seconds": 0.6538328330007062,
+        "train_seconds": 18.646505007000087
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.07196220755577087,
+        "load_seconds": 0.6459874259999197,
+        "train_seconds": 18.647648854999716
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.07928785681724548,
+        "load_seconds": 0.6509307339983934,
+        "train_seconds": 18.67206084100144
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.06703940033912659,
+        "load_seconds": 0.6483367639993958,
+        "train_seconds": 18.682825373000014
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.07535669952630997,
+        "load_seconds": 0.6545186530001956,
+        "train_seconds": 18.64756104600019
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.1074792742729187,
+        "load_seconds": 0.6670892219990492,
+        "train_seconds": 17.118676056001277
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.07487745583057404,
+        "load_seconds": 0.6183649340000557,
+        "train_seconds": 18.62456371799999
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.06076633930206299,
+        "load_seconds": 0.618506853999861,
+        "train_seconds": 18.68707905699921
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.07050171494483948,
+        "load_seconds": 0.6489709329998732,
+        "train_seconds": 18.685678199000904
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.018592583015561104,
+        "load_seconds": 0.6182838919994538,
+        "train_seconds": 27.938198621000993
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.01629537157714367,
+        "load_seconds": 0.6338285339988943,
+        "train_seconds": 27.966641207000066
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.016593020409345627,
+        "load_seconds": 0.8335067259995412,
+        "train_seconds": 27.971269031000702
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.017029494047164917,
+        "load_seconds": 0.6283616040000197,
+        "train_seconds": 25.8117040549987
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.014704710803925991,
+        "load_seconds": 0.6281695340003353,
+        "train_seconds": 28.023525898001026
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.01630134880542755,
+        "load_seconds": 0.6311379489998217,
+        "train_seconds": 25.667749582000397
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.01611674763262272,
+        "load_seconds": 0.6176640779995068,
+        "train_seconds": 27.981018694999875
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.015961335971951485,
+        "load_seconds": 0.620666248998532,
+        "train_seconds": 27.98931964700023
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.015865232795476913,
+        "load_seconds": 0.634327800000392,
+        "train_seconds": 28.002321044999917
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.015813440084457397,
+        "load_seconds": 0.6655291869992652,
+        "train_seconds": 28.027066267999544
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.014306381344795227,
+        "load_seconds": 0.6453241439994599,
+        "train_seconds": 27.965520702000504
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.013544229790568352,
+        "load_seconds": 0.6244838229995366,
+        "train_seconds": 25.692700363999393
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.014079377986490726,
+        "load_seconds": 0.6171654049994686,
+        "train_seconds": 27.957414944001357
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.014922725036740303,
+        "load_seconds": 0.6810582839989365,
+        "train_seconds": 28.020291240000006
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.014478090219199657,
+        "load_seconds": 0.6355798909989971,
+        "train_seconds": 28.021884836000027
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 1.3447809219360352,
+        "load_seconds": 1.9321106699990196,
+        "train_seconds": 10.420987535999302
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 1.2906330823898315,
+        "load_seconds": 0.4693775129999267,
+        "train_seconds": 10.374376162000772
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 1.2551448345184326,
+        "load_seconds": 0.49708149999969464,
+        "train_seconds": 10.382326704000661
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 1.2727210521697998,
+        "load_seconds": 0.44335502900139545,
+        "train_seconds": 9.551813842999763
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 1.4420419931411743,
+        "load_seconds": 0.4514758220011572,
+        "train_seconds": 10.442338617998757
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 1.4252090454101562,
+        "load_seconds": 0.4552848269995593,
+        "train_seconds": 9.744277453000905
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 1.314418077468872,
+        "load_seconds": 0.45250262999979896,
+        "train_seconds": 10.370220201000848
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 1.3392541408538818,
+        "load_seconds": 0.43942487800086383,
+        "train_seconds": 10.385687984999095
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 1.4442423582077026,
+        "load_seconds": 0.4456127760004165,
+        "train_seconds": 10.43253071899926
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 1.318357229232788,
+        "load_seconds": 0.47241845399912563,
+        "train_seconds": 10.433091933000469
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 1.2580831050872803,
+        "load_seconds": 0.46129526699951384,
+        "train_seconds": 10.382913505000033
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 1.2821674346923828,
+        "load_seconds": 0.41900481899938313,
+        "train_seconds": 9.557223912999689
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 1.3338276147842407,
+        "load_seconds": 0.43427991999851656,
+        "train_seconds": 10.379745332000311
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 1.298505425453186,
+        "load_seconds": 0.46391709799900127,
+        "train_seconds": 10.45098154399966
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 1.1201930046081543,
+        "load_seconds": 0.46123848499883024,
+        "train_seconds": 10.431966901000123
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.5915343165397644,
+        "load_seconds": 0.4309218449998298,
+        "train_seconds": 20.748526426999888
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.5325213074684143,
+        "load_seconds": 0.4397943169988139,
+        "train_seconds": 20.744230351001534
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.5602853894233704,
+        "load_seconds": 0.47098692799954733,
+        "train_seconds": 20.75023901699933
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.5513219833374023,
+        "load_seconds": 0.4480876640009228,
+        "train_seconds": 19.054166261999853
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.6352599263191223,
+        "load_seconds": 0.4823120509990986,
+        "train_seconds": 20.849087833999874
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.5747690200805664,
+        "load_seconds": 0.44686281899885216,
+        "train_seconds": 19.078260448999572
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.5949618220329285,
+        "load_seconds": 0.41895256099996914,
+        "train_seconds": 20.74822645600034
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.856753945350647,
+        "load_seconds": 0.45596424199902685,
+        "train_seconds": 20.762203656000565
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.5113106369972229,
+        "load_seconds": 0.6611766019996139,
+        "train_seconds": 20.85317779700017
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.8807770609855652,
+        "load_seconds": 0.41548249700099404,
+        "train_seconds": 20.854568939999808
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.47038617730140686,
+        "load_seconds": 0.4345472360000713,
+        "train_seconds": 20.76252311799908
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.5723832249641418,
+        "load_seconds": 0.44846614899870474,
+        "train_seconds": 19.098870292000356
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.6157166957855225,
+        "load_seconds": 0.42839124399870343,
+        "train_seconds": 20.766033244000937
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.4729147255420685,
+        "load_seconds": 0.44714738899892836,
+        "train_seconds": 20.87292885700117
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.667303740978241,
+        "load_seconds": 0.4353726769986679,
+        "train_seconds": 20.869494780001332
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.22701673209667206,
+        "load_seconds": 0.43514496100033284,
+        "train_seconds": 31.122737921999942
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.07773668318986893,
+        "load_seconds": 0.44398543600073026,
+        "train_seconds": 31.113494789999095
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.3593260645866394,
+        "load_seconds": 0.4125853219993587,
+        "train_seconds": 31.126490320000812
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.10952693223953247,
+        "load_seconds": 0.4640572799999063,
+        "train_seconds": 28.587087624999185
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.27574604749679565,
+        "load_seconds": 0.4706278129997372,
+        "train_seconds": 31.30053602299995
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.18397249281406403,
+        "load_seconds": 0.474188698000944,
+        "train_seconds": 28.567560067998784
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.19111600518226624,
+        "load_seconds": 0.466096166999705,
+        "train_seconds": 31.128991902000053
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.16418129205703735,
+        "load_seconds": 0.4469024330010143,
+        "train_seconds": 31.150868704999084
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.22408826649188995,
+        "load_seconds": 0.46307583099951444,
+        "train_seconds": 31.308874542999547
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.384414404630661,
+        "load_seconds": 0.44485649300077057,
+        "train_seconds": 31.313321208999696
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.20044155418872833,
+        "load_seconds": 0.4490532660001918,
+        "train_seconds": 31.14141575999929
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.14446257054805756,
+        "load_seconds": 0.43110229400008393,
+        "train_seconds": 28.578943283000626
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.11688322573900223,
+        "load_seconds": 0.6570692449986382,
+        "train_seconds": 31.123072218000743
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.25515592098236084,
+        "load_seconds": 0.4661843449994194,
+        "train_seconds": 31.326244687001235
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.13093076646327972,
+        "load_seconds": 0.4547750760011695,
+        "train_seconds": 31.314146967999477
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.7346608638763428,
+        "load_seconds": 0.4325427759995364,
+        "train_seconds": 10.397128519000034
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.7083404660224915,
+        "load_seconds": 0.4582860010013974,
+        "train_seconds": 10.392224243998498
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.5331031680107117,
+        "load_seconds": 0.45013695700072276,
+        "train_seconds": 10.401580847999867
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.5875922441482544,
+        "load_seconds": 0.43028035099996487,
+        "train_seconds": 9.54346106400044
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.8844873309135437,
+        "load_seconds": 0.4160156320012902,
+        "train_seconds": 10.450714684999184
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.9617878794670105,
+        "load_seconds": 0.42456563000087044,
+        "train_seconds": 9.541698553999595
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.8286661505699158,
+        "load_seconds": 0.4641070729994681,
+        "train_seconds": 10.391162238000106
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.8286176323890686,
+        "load_seconds": 0.4626483069987444,
+        "train_seconds": 10.395740982999996
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 1.012956142425537,
+        "load_seconds": 0.4738487089998671,
+        "train_seconds": 10.448434701998849
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.7104511260986328,
+        "load_seconds": 0.4776723350005341,
+        "train_seconds": 10.448809313998936
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.6918777227401733,
+        "load_seconds": 0.4363859389995923,
+        "train_seconds": 10.391765192000094
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.9058581590652466,
+        "load_seconds": 0.4578228339996713,
+        "train_seconds": 9.55153939199954
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.7432287931442261,
+        "load_seconds": 0.4939778260013554,
+        "train_seconds": 10.38280198099892
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 1.056713342666626,
+        "load_seconds": 0.4268614760003402,
+        "train_seconds": 10.454968784999437
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.7475374937057495,
+        "load_seconds": 0.5105899119989772,
+        "train_seconds": 10.454992443001174
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.12218067795038223,
+        "load_seconds": 0.6484295469999779,
+        "train_seconds": 20.764495067000098
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.03281669318675995,
+        "load_seconds": 0.45481078600096225,
+        "train_seconds": 20.764173016999848
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.12784333527088165,
+        "load_seconds": 0.48616920200038294,
+        "train_seconds": 20.76870540500022
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.047713134437799454,
+        "load_seconds": 0.458912574000351,
+        "train_seconds": 19.05190867500096
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.1295776516199112,
+        "load_seconds": 0.4842169509993255,
+        "train_seconds": 20.866284566000104
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.05247572064399719,
+        "load_seconds": 0.46646980799960147,
+        "train_seconds": 19.061784069999703
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.046758659183979034,
+        "load_seconds": 0.4539859090000391,
+        "train_seconds": 20.767956261999643
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.4870980381965637,
+        "load_seconds": 0.42709855799876095,
+        "train_seconds": 20.775943652000933
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.05786088854074478,
+        "load_seconds": 0.42038279499865894,
+        "train_seconds": 20.880674873000316
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.22001013159751892,
+        "load_seconds": 0.431409208000332,
+        "train_seconds": 20.897989580000285
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.06448899954557419,
+        "load_seconds": 0.42770499699872744,
+        "train_seconds": 20.778549262000524
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.034591492265462875,
+        "load_seconds": 0.4127531350004574,
+        "train_seconds": 19.098996622000413
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.0773426741361618,
+        "load_seconds": 0.4279784860009386,
+        "train_seconds": 20.766168372998436
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.05578930303454399,
+        "load_seconds": 0.4612977870001487,
+        "train_seconds": 20.877449141000398
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.08509482443332672,
+        "load_seconds": 0.4456824310000229,
+        "train_seconds": 20.89174638700024
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.01137180719524622,
+        "load_seconds": 0.4362352429998282,
+        "train_seconds": 31.152171580999493
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.005119497422128916,
+        "load_seconds": 0.450331752999773,
+        "train_seconds": 31.12347373800003
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.012916752137243748,
+        "load_seconds": 0.6888993530010339,
+        "train_seconds": 31.139010670998687
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.010694378986954689,
+        "load_seconds": 0.4414727280000079,
+        "train_seconds": 28.5819852679997
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.010414298623800278,
+        "load_seconds": 0.43392302699976426,
+        "train_seconds": 31.32223103599972
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.008695232681930065,
+        "load_seconds": 0.44938339599866595,
+        "train_seconds": 28.581430834999992
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.007111954037100077,
+        "load_seconds": 0.44052506899970467,
+        "train_seconds": 31.159795669000232
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.01282032672315836,
+        "load_seconds": 0.4477403750006488,
+        "train_seconds": 31.165525569000238
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.007986937649548054,
+        "load_seconds": 0.457598135999433,
+        "train_seconds": 31.305746424999597
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.01397464144974947,
+        "load_seconds": 0.4320225749997917,
+        "train_seconds": 31.32496983800047
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.00736295385286212,
+        "load_seconds": 0.4354314050015091,
+        "train_seconds": 31.15935352699853
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.008439457975327969,
+        "load_seconds": 0.45721485700050835,
+        "train_seconds": 28.568486412999846
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.0071432627737522125,
+        "load_seconds": 0.4303287859984266,
+        "train_seconds": 31.159008787000857
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.009041136130690575,
+        "load_seconds": 0.4335432860007131,
+        "train_seconds": 31.333604742998432
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.00896391924470663,
+        "load_seconds": 0.4013660639993759,
+        "train_seconds": 31.327734989999954
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.9189122319221497,
+        "load_seconds": 0.6146906740013947,
+        "train_seconds": 9.354216319999978
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.7321123480796814,
+        "load_seconds": 0.6519836440002109,
+        "train_seconds": 9.349813232000088
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.8198608160018921,
+        "load_seconds": 0.6464027219990385,
+        "train_seconds": 9.366605995999635
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.7518037557601929,
+        "load_seconds": 0.6380415210005594,
+        "train_seconds": 8.625624456999503
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.7214575409889221,
+        "load_seconds": 0.8399746510003752,
+        "train_seconds": 9.362730446000569
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.7482113242149353,
+        "load_seconds": 0.6342746210011683,
+        "train_seconds": 8.574994192000304
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.7790284156799316,
+        "load_seconds": 0.6183389260004333,
+        "train_seconds": 9.341831109999475
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.7869001030921936,
+        "load_seconds": 0.6222579419991234,
+        "train_seconds": 9.353330873000232
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.8074644804000854,
+        "load_seconds": 0.6311448520009435,
+        "train_seconds": 9.366740367000602
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.8314393162727356,
+        "load_seconds": 0.6316255199999432,
+        "train_seconds": 9.370033327000783
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.7304585576057434,
+        "load_seconds": 0.6612440450007853,
+        "train_seconds": 9.332062461999158
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.7073097229003906,
+        "load_seconds": 0.6432194200006052,
+        "train_seconds": 8.588398906000293
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.756617546081543,
+        "load_seconds": 0.6184431120000227,
+        "train_seconds": 9.344559451999885
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.6834051012992859,
+        "load_seconds": 0.6641943760005233,
+        "train_seconds": 9.365211599000759
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.7690954804420471,
+        "load_seconds": 0.6192389839998214,
+        "train_seconds": 9.375577517001147
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.2891552746295929,
+        "load_seconds": 0.6420602500002133,
+        "train_seconds": 18.679937318000157
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.30878061056137085,
+        "load_seconds": 0.6394760140010476,
+        "train_seconds": 18.67938376100028
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.292534738779068,
+        "load_seconds": 0.6212040089994844,
+        "train_seconds": 18.67133837000074
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.2527191638946533,
+        "load_seconds": 0.6225679269991815,
+        "train_seconds": 17.25107807800123
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.32012465596199036,
+        "load_seconds": 0.6335545069996442,
+        "train_seconds": 18.726576367000234
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.3502819836139679,
+        "load_seconds": 0.6466775190001499,
+        "train_seconds": 17.158651936999377
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.37527039647102356,
+        "load_seconds": 0.8320355889991333,
+        "train_seconds": 18.692847051999706
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.3133843243122101,
+        "load_seconds": 0.6146445159993164,
+        "train_seconds": 18.71214917299949
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.3589944541454315,
+        "load_seconds": 0.6276062969991472,
+        "train_seconds": 18.715725814001416
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.3011426329612732,
+        "load_seconds": 0.6553416490005475,
+        "train_seconds": 18.708711678998952
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.3931540548801422,
+        "load_seconds": 0.6355776140007947,
+        "train_seconds": 18.673677514998417
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.40246909856796265,
+        "load_seconds": 0.6235465869995096,
+        "train_seconds": 17.167580678000377
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.45544159412384033,
+        "load_seconds": 0.6204427810007473,
+        "train_seconds": 18.70039845899919
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.2771482467651367,
+        "load_seconds": 0.6191135030003352,
+        "train_seconds": 18.7378915090012
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.294016569852829,
+        "load_seconds": 0.6288161219999893,
+        "train_seconds": 18.726831863999905
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.044042956084012985,
+        "load_seconds": 0.6384726340002089,
+        "train_seconds": 28.01431145300012
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.04517355188727379,
+        "load_seconds": 0.6240839089987276,
+        "train_seconds": 28.01913822000097
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.03532944992184639,
+        "load_seconds": 0.6123876660003589,
+        "train_seconds": 28.04267874099969
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.0498371385037899,
+        "load_seconds": 0.6089385809991654,
+        "train_seconds": 25.860520316000475
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.031221749261021614,
+        "load_seconds": 0.6187462590005453,
+        "train_seconds": 28.09661823799979
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.07399816066026688,
+        "load_seconds": 0.6242786769998929,
+        "train_seconds": 25.738657252999474
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.05822300910949707,
+        "load_seconds": 0.6454381690000446,
+        "train_seconds": 28.043084887998702
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.0614364892244339,
+        "load_seconds": 0.6509669679999206,
+        "train_seconds": 28.069128249999267
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.06199255585670471,
+        "load_seconds": 0.6234891639996931,
+        "train_seconds": 28.079751110999496
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.054179597645998,
+        "load_seconds": 0.8358997279992764,
+        "train_seconds": 28.07543532499949
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.07268641889095306,
+        "load_seconds": 0.6212870039998961,
+        "train_seconds": 28.019536178000635
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.06843800097703934,
+        "load_seconds": 0.6283780869998736,
+        "train_seconds": 25.772127815000204
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.04276345670223236,
+        "load_seconds": 0.6314838600010262,
+        "train_seconds": 28.059462858000188
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.049340516328811646,
+        "load_seconds": 0.6189094109995494,
+        "train_seconds": 28.082749089000572
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.05868562310934067,
+        "load_seconds": 0.6261444540014054,
+        "train_seconds": 28.085996590998548
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.461251437664032,
+        "load_seconds": 0.6283747870002117,
+        "train_seconds": 9.350593956000012
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.23912940919399261,
+        "load_seconds": 0.6546899349996238,
+        "train_seconds": 9.346601643999747
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.358311265707016,
+        "load_seconds": 0.6244033359998866,
+        "train_seconds": 9.36453863799943
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.29316550493240356,
+        "load_seconds": 0.629938445001244,
+        "train_seconds": 8.643766555998809
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.22011953592300415,
+        "load_seconds": 0.6091297509992728,
+        "train_seconds": 9.38244580799983
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.31304648518562317,
+        "load_seconds": 0.6240951630006748,
+        "train_seconds": 8.600280136999572
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.3915462791919708,
+        "load_seconds": 0.6194385640010296,
+        "train_seconds": 9.359780060000048
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.4627764821052551,
+        "load_seconds": 0.6428399320011522,
+        "train_seconds": 9.35616830699837
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.3984276056289673,
+        "load_seconds": 0.6743525140009297,
+        "train_seconds": 9.37457390199961
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.37415751814842224,
+        "load_seconds": 0.6213950619985553,
+        "train_seconds": 9.378147348001221
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.3259335458278656,
+        "load_seconds": 0.6181417879997753,
+        "train_seconds": 9.353692026999852
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.31527048349380493,
+        "load_seconds": 0.6353532110006199,
+        "train_seconds": 8.596046182999999
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.44032493233680725,
+        "load_seconds": 0.8343037119993824,
+        "train_seconds": 9.358964097000353
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.2522478699684143,
+        "load_seconds": 0.6178513039994868,
+        "train_seconds": 9.369837836999068
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.40736913681030273,
+        "load_seconds": 0.6249585969999316,
+        "train_seconds": 9.375046908000513
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.017880503088235855,
+        "load_seconds": 0.6490567540004122,
+        "train_seconds": 18.69322061999992
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.012162631377577782,
+        "load_seconds": 0.6076180189993465,
+        "train_seconds": 18.6782674340011
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.01481665950268507,
+        "load_seconds": 0.6402776129998529,
+        "train_seconds": 18.710768848000953
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.01650290936231613,
+        "load_seconds": 0.8062403570002061,
+        "train_seconds": 17.248152574000414
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.01141176838427782,
+        "load_seconds": 0.6332074309993914,
+        "train_seconds": 18.74273032900055
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.016686206683516502,
+        "load_seconds": 0.6280610430003435,
+        "train_seconds": 17.173572599998806
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.0205772016197443,
+        "load_seconds": 0.6242429049998464,
+        "train_seconds": 18.708971814001416
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.019903095439076424,
+        "load_seconds": 0.6203705520001677,
+        "train_seconds": 18.698887915999876
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.018336376175284386,
+        "load_seconds": 0.6269113660000585,
+        "train_seconds": 18.75486367799931
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.028247425332665443,
+        "load_seconds": 0.6186509380004281,
+        "train_seconds": 18.75429488499867
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.017142655327916145,
+        "load_seconds": 0.6282151089999388,
+        "train_seconds": 18.70678554299957
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.011874228715896606,
+        "load_seconds": 0.6272280549983407,
+        "train_seconds": 17.201439705000666
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.01624170131981373,
+        "load_seconds": 0.629340454001067,
+        "train_seconds": 18.717977116999464
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.017561636865139008,
+        "load_seconds": 0.6521565980001469,
+        "train_seconds": 18.949812797998675
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.02149505354464054,
+        "load_seconds": 0.6396722449990193,
+        "train_seconds": 18.73769286100105
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.004545904230326414,
+        "load_seconds": 0.621401751999656,
+        "train_seconds": 28.08030570000119
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.003719908185303211,
+        "load_seconds": 0.6142667809999693,
+        "train_seconds": 28.032011625999075
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.003801972372457385,
+        "load_seconds": 0.655081352999332,
+        "train_seconds": 28.074142535999272
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.004447066690772772,
+        "load_seconds": 0.6202661300012551,
+        "train_seconds": 25.916381824999917
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.0034300272818654776,
+        "load_seconds": 0.6401688139994803,
+        "train_seconds": 28.1434345760008
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.005015414208173752,
+        "load_seconds": 0.6499117990006198,
+        "train_seconds": 25.816452637998736
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.004200039431452751,
+        "load_seconds": 0.6336768600012874,
+        "train_seconds": 28.0660400759989
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.004825458861887455,
+        "load_seconds": 0.6193484719988192,
+        "train_seconds": 28.07758658199964
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.004499489441514015,
+        "load_seconds": 0.6436288849999983,
+        "train_seconds": 28.140892261000772
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.004426060244441032,
+        "load_seconds": 0.6458526650003478,
+        "train_seconds": 28.11757080300049
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.003857034957036376,
+        "load_seconds": 0.6288239130008151,
+        "train_seconds": 28.067732445999354
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.0037326717283576727,
+        "load_seconds": 0.6254505199995037,
+        "train_seconds": 25.78767250999954
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.0036908804904669523,
+        "load_seconds": 0.6219720900007815,
+        "train_seconds": 28.096642236998377
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.0049791461788117886,
+        "load_seconds": 0.6410442469987174,
+        "train_seconds": 28.126368301000184
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.004436546470969915,
+        "load_seconds": 0.6446308779995888,
+        "train_seconds": 28.153837612000643
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.704780101776123,
+        "load_seconds": 0.45768142499946407,
+        "train_seconds": 10.435908265000762
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.7248386740684509,
+        "load_seconds": 0.6358114119993843,
+        "train_seconds": 10.427546233000612
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.6707653999328613,
+        "load_seconds": 0.43072629800008144,
+        "train_seconds": 10.416211593999833
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.9297143816947937,
+        "load_seconds": 0.440770335999332,
+        "train_seconds": 9.545514908000769
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.8165678381919861,
+        "load_seconds": 0.41850979199989524,
+        "train_seconds": 10.479627894999794
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.7380479574203491,
+        "load_seconds": 0.4971142409995082,
+        "train_seconds": 9.532225007000307
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.7606324553489685,
+        "load_seconds": 0.41268304200093553,
+        "train_seconds": 10.432168045999788
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.7645394206047058,
+        "load_seconds": 0.40973617600138823,
+        "train_seconds": 10.433976619999157
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.773948073387146,
+        "load_seconds": 0.42933556899879477,
+        "train_seconds": 10.474912595000205
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.7838899493217468,
+        "load_seconds": 0.4276811629988515,
+        "train_seconds": 10.469151719000365
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.837447464466095,
+        "load_seconds": 0.431373719999101,
+        "train_seconds": 10.41918282000006
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.8459145426750183,
+        "load_seconds": 0.4201165819995367,
+        "train_seconds": 9.53760549600156
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.7905080914497375,
+        "load_seconds": 0.43396204100099567,
+        "train_seconds": 10.427760016998946
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.8357996940612793,
+        "load_seconds": 0.43596206700021867,
+        "train_seconds": 10.490056154998456
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.8461180329322815,
+        "load_seconds": 0.4443993410004623,
+        "train_seconds": 10.480031909999525
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.1769314706325531,
+        "load_seconds": 0.42101871200065943,
+        "train_seconds": 20.848456936999355
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.19022111594676971,
+        "load_seconds": 0.411616307001168,
+        "train_seconds": 20.842451344999063
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.32625463604927063,
+        "load_seconds": 0.43537958300112223,
+        "train_seconds": 20.834691518999534
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.19287694990634918,
+        "load_seconds": 0.6192767649990856,
+        "train_seconds": 19.07709293300104
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.20700156688690186,
+        "load_seconds": 0.4213076390005881,
+        "train_seconds": 20.94885454500036
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.2765600085258484,
+        "load_seconds": 0.4240108780013543,
+        "train_seconds": 19.060899393
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.23458950221538544,
+        "load_seconds": 0.4288295680016745,
+        "train_seconds": 20.848299800998575
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.3627930283546448,
+        "load_seconds": 0.429643710000164,
+        "train_seconds": 20.889336997999635
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.20051628351211548,
+        "load_seconds": 0.4522636700003204,
+        "train_seconds": 20.971391891998792
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.2518808841705322,
+        "load_seconds": 0.431965482999658,
+        "train_seconds": 20.953298172998984
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.1565312296152115,
+        "load_seconds": 0.4390885930006334,
+        "train_seconds": 20.861414610999418
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.21191824972629547,
+        "load_seconds": 0.4216987390009308,
+        "train_seconds": 19.05785569299951
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.1672937572002411,
+        "load_seconds": 0.4311062490014592,
+        "train_seconds": 20.862737544999618
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.12778694927692413,
+        "load_seconds": 0.430683152999336,
+        "train_seconds": 20.984312616999887
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.22076299786567688,
+        "load_seconds": 0.4441499999993539,
+        "train_seconds": 20.976427532999878
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.12552876770496368,
+        "load_seconds": 0.4252393589995336,
+        "train_seconds": 31.273426280999047
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.020811129361391068,
+        "load_seconds": 0.4192555839999841,
+        "train_seconds": 31.283297121000942
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.27400752902030945,
+        "load_seconds": 0.4276691720006056,
+        "train_seconds": 31.284270486999958
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.021431731060147285,
+        "load_seconds": 0.41700579799908155,
+        "train_seconds": 28.576192674001504
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.08095522224903107,
+        "load_seconds": 0.42995173199960846,
+        "train_seconds": 31.43491812100001
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.02423601783812046,
+        "load_seconds": 0.4240453799993702,
+        "train_seconds": 28.603925690000324
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.05147574841976166,
+        "load_seconds": 0.6296424680003838,
+        "train_seconds": 31.27935480999986
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.02582019567489624,
+        "load_seconds": 0.4311212220000016,
+        "train_seconds": 31.28481144699981
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.019407058134675026,
+        "load_seconds": 0.4304169600000023,
+        "train_seconds": 31.428571598000417
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.03981420397758484,
+        "load_seconds": 0.43135459100085427,
+        "train_seconds": 31.421045641998717
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.02965003252029419,
+        "load_seconds": 0.43041862999962177,
+        "train_seconds": 31.272570543000256
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.01517927274107933,
+        "load_seconds": 0.42421332000049006,
+        "train_seconds": 28.613345035999373
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.01623196341097355,
+        "load_seconds": 0.4430955729985726,
+        "train_seconds": 31.27803080800004
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.015785397961735725,
+        "load_seconds": 0.42626896100045997,
+        "train_seconds": 31.45648884899856
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.01668902114033699,
+        "load_seconds": 0.4332907919997524,
+        "train_seconds": 31.472380238999904
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.285247802734375,
+        "load_seconds": 0.4133516250003595,
+        "train_seconds": 10.448071213999356
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.5772209763526917,
+        "load_seconds": 0.41495151199887914,
+        "train_seconds": 10.433107024000492
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.2422706037759781,
+        "load_seconds": 0.41775330400014354,
+        "train_seconds": 10.434894838001128
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.4755990207195282,
+        "load_seconds": 0.4378381520000403,
+        "train_seconds": 9.54103335400032
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 60,
+        "last_loss": 0.3608291447162628,
+        "load_seconds": 0.41735419600081514,
+        "train_seconds": 10.487298066998846
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.5295171141624451,
+        "load_seconds": 0.42014517600000545,
+        "train_seconds": 9.543462633000672
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.24558188021183014,
+        "load_seconds": 0.41701295299935737,
+        "train_seconds": 10.44712408399937
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.3196394145488739,
+        "load_seconds": 0.41604055800053175,
+        "train_seconds": 10.439743155999167
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.44642481207847595,
+        "load_seconds": 0.42250090099878435,
+        "train_seconds": 10.489285847999781
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 60,
+        "last_loss": 0.3773534893989563,
+        "load_seconds": 0.6599820780011214,
+        "train_seconds": 10.494803637999212
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.2493705004453659,
+        "load_seconds": 0.4316819240011682,
+        "train_seconds": 10.42430184299883
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.4943498373031616,
+        "load_seconds": 0.425612443999853,
+        "train_seconds": 9.531767036998644
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.41058671474456787,
+        "load_seconds": 0.4542269710000255,
+        "train_seconds": 10.4328434930012
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.28324660658836365,
+        "load_seconds": 0.41501719700136164,
+        "train_seconds": 10.492605281999204
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 60,
+        "last_loss": 0.2773042917251587,
+        "load_seconds": 0.4160386509993259,
+        "train_seconds": 10.47934276200067
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.013175029307603836,
+        "load_seconds": 0.4465438790011831,
+        "train_seconds": 20.856088893999186
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.006177228409796953,
+        "load_seconds": 0.4342055019988038,
+        "train_seconds": 20.842248774000836
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.008231468498706818,
+        "load_seconds": 0.4231913010007702,
+        "train_seconds": 20.854035450000083
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.016987694427371025,
+        "load_seconds": 0.4131817020006565,
+        "train_seconds": 19.073010276000787
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 120,
+        "last_loss": 0.008777459152042866,
+        "load_seconds": 0.4383646469996165,
+        "train_seconds": 20.949159438001516
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.016182489693164825,
+        "load_seconds": 0.4070886950012209,
+        "train_seconds": 19.058359787999507
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.024524135515093803,
+        "load_seconds": 0.43076579599983233,
+        "train_seconds": 20.852090324000528
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.1769404113292694,
+        "load_seconds": 0.46916010300083144,
+        "train_seconds": 20.87749753999924
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.05164165794849396,
+        "load_seconds": 0.5007230459996208,
+        "train_seconds": 20.96876948099998
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 120,
+        "last_loss": 0.10117100179195404,
+        "load_seconds": 0.4340453289987636,
+        "train_seconds": 20.981792222000877
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.004706522915512323,
+        "load_seconds": 0.4331588559998636,
+        "train_seconds": 20.85742158299945
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.008248655125498772,
+        "load_seconds": 0.614702082999429,
+        "train_seconds": 19.047264574999645
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.04517630115151405,
+        "load_seconds": 0.43763786800082016,
+        "train_seconds": 20.848572161999982
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.004768839571624994,
+        "load_seconds": 0.42566271599935135,
+        "train_seconds": 20.97837836800136
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 120,
+        "last_loss": 0.00900161825120449,
+        "load_seconds": 0.4468439730007958,
+        "train_seconds": 20.973488121999253
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.007700673770159483,
+        "load_seconds": 0.44519601999854785,
+        "train_seconds": 31.272797401999924
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.0011121481657028198,
+        "load_seconds": 0.4197542929996416,
+        "train_seconds": 31.27140800699999
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.001441168482415378,
+        "load_seconds": 0.42272286799925496,
+        "train_seconds": 31.255674718999217
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.002824824070557952,
+        "load_seconds": 0.42588760900071065,
+        "train_seconds": 28.561666275998505
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 1,
+        "steps": 180,
+        "last_loss": 0.0032636194955557585,
+        "load_seconds": 0.4561576790001709,
+        "train_seconds": 31.443181786999048
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.0019076591124758124,
+        "load_seconds": 0.4325239839999995,
+        "train_seconds": 28.575197883999863
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.003044812474399805,
+        "load_seconds": 0.43734065200078476,
+        "train_seconds": 31.28767643199899
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.0031717754900455475,
+        "load_seconds": 0.43101970400130085,
+        "train_seconds": 31.270795532998818
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.00268998253159225,
+        "load_seconds": 0.4176852219989087,
+        "train_seconds": 31.422569587999533
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 2,
+        "steps": 180,
+        "last_loss": 0.004012783989310265,
+        "load_seconds": 0.42771645200082276,
+        "train_seconds": 31.41399571399961
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.0018899409333243966,
+        "load_seconds": 0.4368980849994841,
+        "train_seconds": 31.250861907999933
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.002601061249151826,
+        "load_seconds": 0.4360109220015147,
+        "train_seconds": 28.607044141999722
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.0035655663814395666,
+        "load_seconds": 0.43602337800075475,
+        "train_seconds": 31.255264101999273
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.0018282000673934817,
+        "load_seconds": 0.6302014180000697,
+        "train_seconds": 31.390989988998626
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 3,
+        "steps": 180,
+        "last_loss": 0.0018650664715096354,
+        "load_seconds": 0.4274033010005951,
+        "train_seconds": 31.393114169999535
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 11,
+        "steps": 225,
+        "last_loss": 0.012226484715938568,
+        "load_seconds": 0.6160254549995443,
+        "train_seconds": 35.13681964200077
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 12,
+        "steps": 225,
+        "last_loss": 0.010888327844440937,
+        "load_seconds": 0.6089141119991837,
+        "train_seconds": 35.11471002300095
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 13,
+        "steps": 225,
+        "last_loss": 0.011032436974346638,
+        "load_seconds": 0.606679553999129,
+        "train_seconds": 35.10266972499994
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 14,
+        "steps": 225,
+        "last_loss": 0.010275967419147491,
+        "load_seconds": 0.6181498160003684,
+        "train_seconds": 35.14268209900001
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "routing",
+        "seed": 15,
+        "steps": 225,
+        "last_loss": 0.011839519254863262,
+        "load_seconds": 0.7043724390005082,
+        "train_seconds": 35.117952790000345
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 11,
+        "steps": 150,
+        "last_loss": 0.010626096278429031,
+        "load_seconds": 0.618964192999556,
+        "train_seconds": 23.407864725000763
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 12,
+        "steps": 150,
+        "last_loss": 0.010904453694820404,
+        "load_seconds": 0.6225995830009197,
+        "train_seconds": 23.388709169999856
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 13,
+        "steps": 150,
+        "last_loss": 0.015059500001370907,
+        "load_seconds": 0.6330123770003411,
+        "train_seconds": 23.410352433998924
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 14,
+        "steps": 150,
+        "last_loss": 0.013529275543987751,
+        "load_seconds": 0.6293696259999706,
+        "train_seconds": 23.40026156100066
+      },
+      {
+        "encoder": "UBC-NLP/MARBERTv2",
+        "task": "urgency",
+        "seed": 15,
+        "steps": 150,
+        "last_loss": 0.008129308931529522,
+        "load_seconds": 0.6386766710002121,
+        "train_seconds": 23.38472415400065
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 11,
+        "steps": 225,
+        "last_loss": 0.005997328087687492,
+        "load_seconds": 0.3774942319996626,
+        "train_seconds": 39.03166905800026
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 12,
+        "steps": 225,
+        "last_loss": 0.009927244856953621,
+        "load_seconds": 0.49722017100066296,
+        "train_seconds": 39.015215597999486
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 13,
+        "steps": 225,
+        "last_loss": 0.006970956455916166,
+        "load_seconds": 0.43538142399847857,
+        "train_seconds": 39.00408102500114
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 14,
+        "steps": 225,
+        "last_loss": 0.006448208354413509,
+        "load_seconds": 0.47621564700057206,
+        "train_seconds": 39.01242048599852
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "routing",
+        "seed": 15,
+        "steps": 225,
+        "last_loss": 0.0075648087076842785,
+        "load_seconds": 0.6275675800006866,
+        "train_seconds": 38.99412235199998
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 11,
+        "steps": 150,
+        "last_loss": 0.05232681706547737,
+        "load_seconds": 0.7167129980007303,
+        "train_seconds": 26.00352410099913
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 12,
+        "steps": 150,
+        "last_loss": 0.018881099298596382,
+        "load_seconds": 0.4062505760011845,
+        "train_seconds": 25.989979467000012
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 13,
+        "steps": 150,
+        "last_loss": 0.021986790001392365,
+        "load_seconds": 0.42386373199951777,
+        "train_seconds": 26.004496510000536
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 14,
+        "steps": 150,
+        "last_loss": 0.007767093367874622,
+        "load_seconds": 0.4214773290004814,
+        "train_seconds": 26.00384451500031
+      },
+      {
+        "encoder": "CAMeL-Lab/bert-base-arabic-camelbert-da",
+        "task": "urgency",
+        "seed": 15,
+        "steps": 150,
+        "last_loss": 0.006532278377562761,
+        "load_seconds": 0.4210603789997549,
+        "train_seconds": 25.991467133999322
+      }
+    ],
+    "n_train_tickets": 233,
+    "train_labels": {
+      "routing": {
+        "BILLING": 71,
+        "PRODUCT": 46,
+        "RETURNS": 34,
+        "OTHER": 43,
+        "DELIVERY": 39
+      },
+      "urgency": {
+        "HIGH": 48,
+        "LOW": 101,
+        "NORMAL": 84
+      }
+    },
+    "labelled_split": "validation",
+    "n_labelled_tickets": 149,
+    "seconds": 7883.211785914,
+    "sha256": {
+      "finetune_encoder.py": "8392cf54051e08513525537f7670649be3bcd680730d8e5f7341e87f6fca68bd",
+      "train.jsonl": "11e7704db6683ac74407d1e5985a86c4b01e946a7447c6db9c013f9fbbd6057d",
+      "validation.jsonl": "2acc26fbed4fea4edc875317536ff01582ed5dedf7da9100d97f1d4cbd808997"
+    },
+    "environment": {
+      "torch": "2.15.0+cu132",
+      "transformers": "5.24.1",
+      "device": "Tesla T4"
+    }
+  }
+}
