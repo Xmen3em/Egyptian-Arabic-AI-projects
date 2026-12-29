@@ -6,7 +6,7 @@ Egyptian Arabic e-commerce ticket triage. Each request runs one task, routing or
 returns a label. Our own FastAPI/SSE server labels with the frozen `clf-v1` classifier by default.
 `label_model: prompt-v1` in `configs/runtime-v2.yaml` switches to the version 1 prompt on
 `Qwen/Qwen2.5-0.5B-Instruct` at a pinned revision, FP32 on CPU. With `clf-v1`, `needs_review` comes
-from a frozen rule that flags urgent or uncertain tickets. There is no external serving engine. Label meanings are in `docs/support-policy.md`; task adequacy is not established.
+from a frozen rule that flags urgent or uncertain tickets. There is no external serving engine. A separate page, the store assistant (P9), drafts replies for an invented store; words are in `GLOSSARY.md` and work is in `.scratch/store-assistant/`. Label meanings are in `docs/support-policy.md`; task adequacy is not established.
 
 ## Module map
 
@@ -19,6 +19,9 @@ from a frozen rule that flags urgent or uncertain tickets. There is no external 
 | `src/egy_ticket_serving/frozen_classifier.py` | Loads the pinned `clf-v1` file and labels text in plain Python; cannot train |
 | `src/egy_ticket_serving/review_rule.py` | Frozen human-review rule used with `clf-v1`: two cut-offs and a keyword list |
 | `src/egy_ticket_serving/server/worker.py` | `prompt-v1` only: the one thread that owns the language model: admission, batching, deadlines, cancellation, events |
+| `src/egy_ticket_serving/assistant/assist.py` | Store assistant: from one ticket and one order to everything the support agent sees; code decides every fact |
+| `src/egy_ticket_serving/assistant/store.py` | Contracts and loaders for the invented orders, store policies and template replies |
+| `src/egy_ticket_serving/assistant/page_server.py`, `page/` | The support agent's page, for this computer only, without a key; separate from the triage server |
 | `src/egy_ticket_serving/engine/generation.py` | Full-context greedy decode (the correctness oracle) and the shared decode types |
 | `src/egy_ticket_serving/engine/cached.py` | KV-cache prefill and one-token forwards; `decode_cached` is the parity reference |
 | `src/egy_ticket_serving/engine/batch.py` | Single-row scheduler (`BatchState`), used when one request decodes alone |

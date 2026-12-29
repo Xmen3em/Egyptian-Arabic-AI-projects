@@ -1,0 +1,26 @@
+# The template replies of the invented store. Code fills in the parts in {braces}:
+#   {item}       the item's name, or only "the item" when the order has several
+#   {delivered}  how long ago the order arrived, such as امبارح
+#   {limit}      the days that the policy gives
+#   {last_day}   the last day of that time, such as 12 يناير
+#
+# Address the customer with حضرتك and with nouns, not verbs that change with gender: we often don't know it.
+with_policy:
+  - team: RETURNS
+    policy: RET-14
+    summary: العميل بيطلب تبديل أو إرجاع {item}. الأوردر وصل {delivered}، ولسه في مدة الـ {limit} يوم.
+    reply: >-
+      أهلًا بحضرتك، وشكرًا لتواصل حضرتك معانا.
+      من حق حضرتك تبديل أو إرجاع {item} خلال {limit} يوم من الاستلام، يعني لحد يوم {last_day}، من غير أي مصاريف.
+      المناسب لحضرتك التبديل ولا استرداد المبلغ؟ وإيه الميعاد المناسب عشان المندوب يستلم {item}؟
+    missing_information:
+      - تبديل ولا استرداد المبلغ
+      - ميعاد استلام المنتج
+
+# Used when no store policy fits. It must not hold a promise, a number or a deadline.
+without_policy:
+  summary: مفيش سياسة مكتوبة بتغطي الرسالة دي، ومحتاجة زميل يراجعها.
+  reply: >-
+    أهلًا بحضرتك، وشكرًا لتواصل حضرتك معانا.
+    رسالة حضرتك وصلت لفريق الدعم، وزميل هيراجعها ويرد على حضرتك.
+  missing_information: []

@@ -1,0 +1,79 @@
+/* An Egyptian carbon-copy invoice book: a white sheet with a coloured copy torn along the dashes.
+   Pink always means "from the order" and yellow always means "from a store policy". */
+:root {
+  --desk: #dbe2ea;
+  --paper: #ffffff;
+  --ink: #1c2a4a;
+  --quiet: #4d5a78;
+  --pen: #2340a8;
+  --order-copy: #fadbe3;
+  --policy-copy: #fdeea6;
+  --policy-used: #e3c23c;
+  --stop: #a8201a;
+  color: var(--ink);
+  background: var(--desk);
+  font-family: "IBM Plex Sans Arabic", "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  font-size: 106.25%;
+  line-height: 1.7;
+}
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { padding: 1.5rem clamp(1rem, 4vw, 3.5rem) 3rem; }
+
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.75rem 3rem; margin-block-end: 1.75rem; }
+h1 { font-size: 2.1rem; font-weight: 800; line-height: 1.2; }
+h1 small { font-size: 1rem; }
+header p { max-width: 34rem; }
+
+h2, label, dt { font-size: 0.95rem; font-weight: 700; }
+small, .english { color: var(--quiet); font-size: 0.82rem; font-weight: 400; }
+/* These run left to right, so their end is the side next to the Arabic word. */
+small { display: inline-block; margin-inline-end: 0.3rem; }
+header p small, .hint small { display: block; margin: 0; text-align: right; }
+.hint { color: var(--quiet); font-size: 0.9rem; }
+
+main { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(1.25rem, 3vw, 2.5rem); align-items: start; }
+
+.sheet, .copy { padding: 1.5rem clamp(1.1rem, 2.5vw, 2rem); background: var(--paper); }
+.copy { border-block-start: 3px dashed var(--desk); }
+.from-order { background: var(--order-copy); }
+.from-policy { background: var(--policy-copy); }
+
+label { display: block; margin-block-end: 0.35rem; }
+select, textarea, button { width: 100%; font: inherit; color: inherit; }
+select, textarea { padding: 0.6rem 0.8rem; background: var(--paper); border: 1.5px solid var(--quiet); border-radius: 3px; }
+select { margin-block-end: 1.25rem; }
+textarea { display: block; resize: vertical; }
+button { margin-block-start: 1rem; padding: 0.75rem 1rem; color: var(--paper); background: var(--pen); border: 0; border-radius: 3px; font-weight: 700; cursor: pointer; }
+button small { color: inherit; }
+button:hover { background: var(--ink); }
+button:disabled { background: var(--quiet); cursor: progress; }
+:focus-visible { outline: 3px solid var(--pen); outline-offset: 3px; }
+.error { color: var(--stop); font-weight: 700; }
+.error:not(:empty) { margin-block-start: 0.75rem; }
+
+.items { padding: 0; margin-block: 0.75rem; list-style: none; }
+.items li { display: flex; justify-content: space-between; gap: 1rem; }
+dl div { display: flex; justify-content: space-between; gap: 1rem; }
+dd { font-weight: 400; }
+
+.empty { min-height: 15rem; display: grid; place-content: center; text-align: center; color: var(--quiet); }
+.sorting { display: flex; flex-wrap: wrap; gap: 0.25rem 2.5rem; margin-block-end: 1.25rem; }
+.sorting div { gap: 0.6rem; }
+.sorting .high { color: var(--stop); font-weight: 700; }
+.sheet h2:not(:first-child), #missing { margin-block-start: 1.25rem; }
+.reply { margin-block: 0.25rem 0.75rem; font-size: 1.3rem; line-height: 1.9; white-space: pre-line; }
+
+.time-used { margin-block: 0.9rem 0.35rem; font-weight: 700; }
+.days { display: flex; padding: 0; margin-block-end: 0.9rem; list-style: none; border: 1.5px solid var(--ink); }
+.days li { flex: 1; padding-block: 0.3rem; text-align: center; font-size: 0.8rem; line-height: 1.3; }
+.days li + li { border-inline-start: 1px solid var(--policy-used); }
+.days .used { background: var(--policy-used); }
+.days .today { color: var(--policy-copy); background: var(--ink); font-weight: 700; }
+
+@media (max-width: 52rem) {
+  main { grid-template-columns: minmax(0, 1fr); }
+  .reply { font-size: 1.15rem; }
+  .days li { font-size: 0.68rem; }
+}

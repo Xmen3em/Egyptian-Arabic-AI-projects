@@ -1,0 +1,30 @@
+# Invented orders. No real customer, and no name, phone number or address: the loader refuses unknown fields.
+# Dates are counted in days before today, so the page never goes out of date.
+orders:
+  - number: "1042"
+    items: [{name: خلاط, english: Blender, price_egp: 1250}]
+    payment: card
+    ordered_days_ago: 5
+    delivered_days_ago: 1
+  - number: "1043"
+    items: [{name: تيشيرت قطن, english: Cotton T-shirt, price_egp: 320}]
+    payment: cash_on_delivery
+    ordered_days_ago: 2
+    delivered_days_ago: null
+  - number: "1044"
+    items: [{name: شاحن موبايل, english: Phone charger, price_egp: 280}]
+    payment: card
+    ordered_days_ago: 17
+    delivered_days_ago: 14
+  - number: "1045"
+    items: [{name: مكواة بخار, english: Steam iron, price_egp: 1490}]
+    payment: card
+    ordered_days_ago: 19
+    delivered_days_ago: 15
+  - number: "1046"
+    items:
+      - {name: بنطلون جينز, english: Jeans, price_egp: 750}
+      - {name: حزام جلد, english: Leather belt, price_egp: 260}
+    payment: cash_on_delivery
+    ordered_days_ago: 9
+    delivered_days_ago: 6

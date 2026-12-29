@@ -1,0 +1,15 @@
+# The store policies of the invented store, متجر تجربة (Tagreba Store).
+#
+# text is what the support agent reads. english is for readers of this project.
+# source says if the rule comes from the law, so the owner cannot make it worse for the customer,
+# or if it is the store's own choice. The law was read in two matching law-firm copies, not in the
+# official gazette. This is a demo and not legal advice.
+# days_after_delivery is checked by code: the day of delivery is day 0, and the last day counts in full.
+policies:
+  - id: RET-14
+    text: من حق العميل تبديل المنتج أو إرجاعه واسترداد المبلغ خلال 14 يوم من الاستلام، من غير ذكر سبب ومن غير أي مصاريف.
+    english: The customer can exchange or return an item and get the money back within 14 days of delivery, without a reason and at no cost.
+    source:
+      kind: law
+      reference: Law 181/2018, articles 17 and 40. The store pays return shipping by its own choice.
+    days_after_delivery: 14

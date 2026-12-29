@@ -219,3 +219,11 @@ The full run is the same command with `configs/encoder-v1.yaml`, another repo na
 ```powershell
 .venv\Scripts\python -m evaluation.score_encoder --answers PATH\predictions.jsonl --output artifacts/public/encoder-comparison-marbertv2-v2.json
 ```
+
+## Store assistant page
+
+```powershell
+.venv\Scripts\python -m egy_ticket_serving.assistant.page_server
+```
+
+Then open `http://127.0.0.1:8010`. The page needs no key, because it listens only on this computer. `--port` changes the port. It uses template replies and invented orders, and it loads no language model. The [plan](superpowers/specs/2026-12-26-store-assistant-design.md) says what comes next.

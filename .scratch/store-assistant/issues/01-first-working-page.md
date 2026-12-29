@@ -4,12 +4,12 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done (2026-12-30, evidence row P9-01)
 
-- [ ] The page opens without a key and answers only requests made to this computer.
-- [ ] A return within 14 days of delivery cites `RET-14` and gives the last day. Day 14 still counts, and day 15 does not.
-- [ ] A ticket that `RET-14` doesn't cover shows "No policy found" and a reply with no promise and no deadline.
-- [ ] Empty text, control characters, text over the limit and an unknown order are refused with a clear message.
-- [ ] The page is right to left, with Arabic labels and small English ones, and says that the store is invented and that real customer data doesn't belong here.
-- [ ] Text from a ticket is shown as plain text, never as HTML.
-- [ ] The triage server's endpoints, key and reported hash are unchanged.
+- [x] The page opens without a key and answers only requests made to this computer.
+- [x] A return within 14 days of delivery cites `RET-14` and gives the last day. Day 14 still counts, and day 15 does not.
+- [x] A ticket that `RET-14` doesn't cover shows "No policy found" and a reply with no promise and no deadline.
+- [x] Empty text, control characters, text over the limit and an unknown order are refused with a clear message.
+- [x] The page is right to left, with Arabic labels and small English ones, and says that the store is invented and that real customer data doesn't belong here.
+- [x] Text from a ticket is shown as plain text, never as HTML.
+- [x] The triage server's endpoints, key and reported hash are unchanged.

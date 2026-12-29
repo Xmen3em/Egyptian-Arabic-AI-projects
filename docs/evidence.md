@@ -1,6 +1,6 @@
 # Project evidence tracker
 
-**Last updated:** 2026-12-26. Every item requires its output link and verification command/result before it can be Verified. Status values are Planned, In progress, Needs evidence, Verified, and Blocked. Initial data review is single-reviewer; reviewer acceptance is not inferred from schema validation.
+**Last updated:** 2026-12-30. Every item requires its output link and verification command/result before it can be Verified. Status values are Planned, In progress, Needs evidence, Verified, and Blocked. Initial data review is single-reviewer; reviewer acceptance is not inferred from schema validation.
 
 ## P0 — Scope and reproducibility
 
@@ -224,8 +224,21 @@ This text was committed before any cut-off was chosen and before the rule was ru
 | P8-05 Optional vLLM | Planned | Only on separately approved compatible Linux/GPU resources. |
 | P8-06 Release/rollback rehearsal | Planned | Validation gates, synthetic shadow traffic, restoring known versions. |
 
+## P9 — Store assistant
+
+A page that helps a support agent answer one ticket of an invented store. [Plan](superpowers/specs/2026-12-26-store-assistant-design.md), [spec and tickets](../.scratch/store-assistant/spec.md), [glossary](../GLOSSARY.md), [documentation notes](store-assistant-research.md). A person approves every reply, and the app sends nothing.
+
+| Item | Status | Output / next evidence |
+|---|---|---|
+| P9-01 First working page | Verified — local, templates only | [Rules](../src/egy_ticket_serving/assistant/assist.py), [page server](../src/egy_ticket_serving/assistant/page_server.py), [store policy](../configs/store-policies-v1.yaml), [replies](../configs/store-replies-v1.yaml), [orders](../data/store-orders-v1.yaml). `.venv/Scripts/python -m pytest -q tests/test_store_assistant.py` → `25 passed` (exit 0) for [the tests](../tests/test_store_assistant.py). **Limits:** one store policy (`RET-14`) and 5 invented orders. No language model. No Arabic speaker has judged the replies yet. A danger ticket, such as smoke, still gets the general "a colleague will check" reply until the safety reply is built. The quality of the replies is not measured. |
+| P9-02 Full store | Planned | Tickets 02 to 06: about 20 store policies, 40 orders, safety reply, corrections and draft checks. |
+| P9-03 Comparison of writers | Planned | Tickets 07 to 09: templates, Qwen 0.5B, Qwen 4B and Nile-Chat on the same 100 validation tickets. |
+| P9-04 Fine-tuned Qwen | Planned | Tickets 10 to 15. The success rule is in the plan and is committed again before the final test. |
+| P9-05 Real complaints and demo | Planned | Tickets 16 to 19. |
+
 ## Verification record
 
+- P9-01 first working page (2026-12-30), branch `p9/store-assistant`: the 25 tests were written first and 24 of them failed before the code existed. The page was then checked by hand in a browser: a return on day 1, on day 14 and on day 15, an order on the way, an order with two items, a ticket with an `<img onerror>` tag (shown as text, no image was created), an Arabizi ticket, keyboard submit, a 375-pixel screen without sideways scrolling, and the message when the program is stopped. No console errors. Full suite: `605 passed` in four parallel groups (126 + 65 + 157 + 257), and the three validators exit 0. No file of the triage server changed.
 - P1-08 full run and scoring (2026-12-26), branch `p1/08-encoder-finetune`: before scoring, both private repos were checked to hold every validation ticket exactly once per seed and task, and to come from the committed script. The hashes of the two data files the job read match the uploaded ones. Two new tests in [test_encoder.py](../tests/test_encoder.py) recount the HIGH tickets found by each seed from the published answers; they were written after the result, as guards. Gate: the full suite, run as four parallel `.venv/Scripts/python -m pytest -q` groups covering all 50 test files → **580 passed** (126 + 65 + 157 + 232, each exit 0). `validate_policy`, `validate_dataset` for 1.0.0, and `validate_contract` exit 0. `clf-v1`, the review rule and all labels are unchanged; no test or external ticket was loaded or uploaded.
 - P1-08 encoder job (2026-12-26), branch `p1/08-encoder-finetune`: the plan was committed first (`1efef34`), then the code (`0fd5036`), then the smoke job ran. The 22 tests in [test_encoder.py](../tests/test_encoder.py) were run first and failed because the code did not exist, then passed; five deliberate faults were each caught. Gate: the full suite, run as four parallel `.venv/Scripts/python -m pytest -q` groups covering all 50 test files → **576 passed** (122 + 65 + 157 + 232, each exit 0). `validate_policy`, `validate_dataset` for 1.0.0, and `validate_contract` exit 0. `clf-v1`, the review rule and all labels are unchanged; no test or external ticket was loaded or uploaded.
 - P8-03 Render's free plan (2026-12-26), branch `deploy/render`: 10 new tests in [test_deployment.py](../tests/test_deployment.py). With the old code, 6 tests in that file failed for the missing port, blueprint, wait and guide, then passed; the others are guards that passed from the start. Gate: the full suite, run as four parallel `.venv/Scripts/python -m pytest -q` groups covering all 49 test files → **554 passed** (100 + 75 + 147 + 232, each exit 0). `validate_policy`, `validate_dataset` for 1.0.0, and `validate_contract` exit 0. The model, the review rule, all limits and all labels are unchanged; no test or external ticket was loaded.
