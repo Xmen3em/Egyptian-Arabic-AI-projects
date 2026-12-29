@@ -1,26 +1,313 @@
-# The template replies of the invented store. Code fills in the parts in {braces}:
-#   {item}       the item's name, or only "the item" when the order has several
-#   {delivered}  how long ago the order arrived, such as امبارح
-#   {limit}      the days that the policy gives
-#   {last_day}   the last day of that time, such as 12 يناير
+# The template replies of the invented store. Code picks one from the team, the urgency and the order alone,
+# never from single words in the ticket, because the sorting model is often wrong.
+#
+# with_policy is read from top to bottom, and the first entry that fits is used. An entry fits when:
+#   teams           the ticket is sorted to one of these teams
+#   policies        the order allows all of these store policies. The reply cites them.
+#   states          the order is in one of these states. Left out: any state.
+#   payments        the order is paid in one of these ways. Left out: any way.
+#   double_payment  the order shows two card payments, or the billing ticket is urgent
+# about_item: true  means that with several items the reply also asks which one. If a cited policy does not
+#                   cover every item, which_item is used instead, so no promise is made for the wrong item.
+#
+# Code fills in the parts in {braces}:
+#   {item}    المنتج with its name, or المنتج alone when the order has several items
+#   {state}   بيتجهز or في الطريق, before the order arrives
+#   {delivered.ago} and {delivered.day}   for example امبارح and 29 ديسمبر. The same for returned and refunded.
+#   {return.days}, {return.last_day} and {return.last_day_and_year}   the same for every time limit in the policy file:
+#             return, fault, warranty, refund, delivery and late_cancel. Before a limit starts it has only its days.
+# A number or a date may come only from a cited policy or from the order.
 #
 # Address the customer with حضرتك and with nouns, not verbs that change with gender: we often don't know it.
+
+greeting: أهلًا بحضرتك، وشكرًا لتواصل حضرتك معانا.
+
 with_policy:
-  - team: RETURNS
-    policy: RET-14
-    summary: العميل بيطلب تبديل أو إرجاع {item}. الأوردر وصل {delivered}، ولسه في مدة الـ {limit} يوم.
+  # Payment. This comes first, because it matters more than the state of the order.
+  - teams: [BILLING]
+    policies: [PAY-2X]
+    double_payment: true
+    summary: >-
+      ممكن يكون المبلغ اتخصم مرتين. زميل لازم يراجع عمليات الدفع قبل أي وعد للعميل.
     reply: >-
-      أهلًا بحضرتك، وشكرًا لتواصل حضرتك معانا.
-      من حق حضرتك تبديل أو إرجاع {item} خلال {limit} يوم من الاستلام، يعني لحد يوم {last_day}، من غير أي مصاريف.
-      المناسب لحضرتك التبديل ولا استرداد المبلغ؟ وإيه الميعاد المناسب عشان المندوب يستلم {item}؟
+      مقدّرين قلق حضرتك. زميل هيراجع عمليات الدفع الخاصة بالأوردر الأول، وبعد المراجعة هيرد على حضرتك بالنتيجة.
+    missing_information: []
+
+  # After the item came back
+  - teams: [BILLING, RETURNS]
+    policies: [REF-7]
+    states: [returned]
+    summary: >-
+      المرتجع وصل المتجر {returned.ago}. المبلغ بيرجع على نفس الكارت لحد يوم {refund.last_day}.
+    reply: >-
+      المرتجع وصل المتجر يوم {returned.day}. المبلغ المدفوع بيرجع على نفس الكارت خلال {refund.days} من رجوع المنتج للمتجر،
+      يعني لحد يوم {refund.last_day}.
+    missing_information: []
+  - teams: [BILLING, RETURNS]
+    policies: [REF-COD]
+    states: [returned]
+    summary: >-
+      المرتجع وصل المتجر {returned.ago}. المبلغ بيرجع كاش أو على محفظة موبايل لحد يوم {refund.last_day}.
+    reply: >-
+      المرتجع وصل المتجر يوم {returned.day}. المبلغ المدفوع بيرجع خلال {refund.days} من رجوع المنتج للمتجر،
+      يعني لحد يوم {refund.last_day}. المناسب لحضرتك استلام المبلغ كاش مع المندوب ولا على محفظة موبايل؟
+    missing_information:
+      - كاش مع المندوب ولا محفظة موبايل
+  - teams: [BILLING, RETURNS]
+    policies: [REF-LATE]
+    summary: >-
+      المرتجع وصل المتجر {returned.ago}، والمبلغ متأخر: كان لازم يرجع لحد يوم {refund.last_day}. زميل لازم يراجع الاسترداد.
+    reply: >-
+      بنعتذر جدًا لحضرتك عن التأخير. المرتجع وصل المتجر يوم {returned.day}، وكان لازم المبلغ يرجع لحد يوم {refund.last_day}،
+      والتأخير ده من عندنا. زميل هيراجع عملية الاسترداد ويرد على حضرتك.
+    missing_information: []
+  - teams: [BILLING, RETURNS]
+    policies: [REF-SENT]
+    summary: >-
+      المتجر رجّع المبلغ {refunded.ago}.
+    reply: >-
+      المتجر رجّع المبلغ يوم {refunded.day}. هل المبلغ وصل لحضرتك؟ لو لسه ما وصلش، زميل هيراجع عملية الاسترداد.
+    missing_information:
+      - هل المبلغ وصل للعميل
+
+  # Before the order arrives
+  - teams: [DELIVERY]
+    policies: [TRACK]
+    summary: >-
+      الرسالة عن التوصيل. الأوردر دلوقتي {state}، ولسه في ميعاده. آخر يوم للتوصيل {delivery.last_day}.
+    reply: >-
+      أوردر حضرتك لسه في ميعاده، ودلوقتي {state}. آخر يوم للتوصيل هو {delivery.last_day}.
+    missing_information: []
+  - teams: [DELIVERY, RETURNS]
+    policies: [LATE]
+    states: [preparing, on_the_way]
+    payments: [card]
+    summary: >-
+      الأوردر متأخر ودلوقتي {state}. آخر يوم للتوصيل كان {delivery.last_day}. من حق العميل الإلغاء واسترداد المبلغ.
+    reply: >-
+      بنعتذر لحضرتك عن التأخير. أوردر حضرتك دلوقتي {state}، وكان لازم يوصل لحد يوم {delivery.last_day}.
+      من حق حضرتك إلغاء الأوردر من غير أي مصاريف، والمبلغ المدفوع بيترد أول ما يوصلنا طلب الإلغاء.
+      المناسب لحضرتك انتظار الأوردر ولا إلغاؤه؟
+    missing_information:
+      - انتظار الأوردر ولا إلغاؤه
+  # Cash on delivery: nothing has been paid yet, so there is nothing to give back.
+  - teams: [DELIVERY, RETURNS]
+    policies: [LATE]
+    states: [preparing, on_the_way]
+    payments: [cash_on_delivery]
+    summary: >-
+      الأوردر متأخر ودلوقتي {state}. آخر يوم للتوصيل كان {delivery.last_day}. من حق العميل الإلغاء، ولسه ما دفعش.
+    reply: >-
+      بنعتذر لحضرتك عن التأخير. أوردر حضرتك دلوقتي {state}، وكان لازم يوصل لحد يوم {delivery.last_day}.
+      من حق حضرتك إلغاء الأوردر من غير أي مصاريف. المناسب لحضرتك انتظار الأوردر ولا إلغاؤه؟
+    missing_information:
+      - انتظار الأوردر ولا إلغاؤه
+  - teams: [RETURNS]
+    policies: [CANCEL]
+    payments: [card]
+    about_item: true
+    summary: >-
+      الأوردر لسه ما اتشحنش، فمن حق العميل إلغاؤه من غير مصاريف. المبلغ مدفوع بالكارت.
+    reply: >-
+      أوردر حضرتك لسه ما اتشحنش، فمن حق حضرتك إلغاؤه من غير أي مصاريف، والمبلغ المدفوع بيرجع على نفس الكارت
+      خلال {refund.days} من الإلغاء. محتاجين بس تأكيد من حضرتك على الإلغاء.
+    missing_information:
+      - تأكيد الإلغاء
+  - teams: [RETURNS]
+    policies: [CANCEL]
+    payments: [cash_on_delivery]
+    about_item: true
+    summary: >-
+      الأوردر لسه ما اتشحنش، فمن حق العميل إلغاؤه من غير مصاريف. الدفع كاش عند الاستلام، ولسه ما دفعش.
+    reply: >-
+      أوردر حضرتك لسه ما اتشحنش، فمن حق حضرتك إلغاؤه من غير أي مصاريف. محتاجين بس تأكيد من حضرتك على الإلغاء.
+    missing_information:
+      - تأكيد الإلغاء
+  - teams: [RETURNS]
+    policies: [CANCEL-SHIPPED]
+    about_item: true
+    summary: >-
+      الأوردر اتشحن وفي الطريق، فمبقاش ينفع إيقافه. من حق العميل رفض الاستلام أو الإرجاع بعد الاستلام.
+    reply: >-
+      أوردر حضرتك اتشحن وفي الطريق، فمبقاش ينفع إيقافه. من حق حضرتك رفض الاستلام من غير أي مصاريف،
+      أو إرجاع {item} خلال {return.days} من الاستلام. إيه المناسب لحضرتك؟
+    missing_information:
+      - رفض الاستلام ولا الإرجاع بعد الاستلام
+
+  # Returns and exchanges after delivery
+  - teams: [RETURNS]
+    policies: [RET-14]
+    payments: [card]
+    about_item: true
+    summary: >-
+      العميل بيطلب تبديل أو إرجاع {item}. الأوردر وصل {delivered.ago}، ولسه في مدة الـ {return.days}.
+    reply: >-
+      من حق حضرتك تبديل أو إرجاع {item} خلال {return.days} من الاستلام، يعني لحد يوم {return.last_day}، من غير أي مصاريف.
+      المناسب لحضرتك التبديل ولا استرداد المبلغ؟ وإيه الميعاد المناسب عشان المندوب يستلم المنتج؟
     missing_information:
       - تبديل ولا استرداد المبلغ
       - ميعاد استلام المنتج
+  - teams: [RETURNS]
+    policies: [RET-14, REF-COD]
+    about_item: true
+    summary: >-
+      العميل بيطلب تبديل أو إرجاع {item}. الأوردر وصل {delivered.ago}، ولسه في مدة الـ {return.days}. الدفع كان كاش.
+    reply: >-
+      من حق حضرتك تبديل أو إرجاع {item} خلال {return.days} من الاستلام، يعني لحد يوم {return.last_day}، من غير أي مصاريف.
+      المناسب لحضرتك التبديل ولا استرداد المبلغ؟ الاسترداد بيكون كاش مع المندوب، أو على محفظة موبايل لو ده أنسب لحضرتك.
+      وإيه الميعاد المناسب عشان المندوب يستلم المنتج؟
+    missing_information:
+      - تبديل، ولا استرداد كاش، ولا على محفظة موبايل
+      - ميعاد استلام المنتج
+  # A late order can also be cancelled when it was made for the customer, so this comes before the custom-made reply.
+  - teams: [DELIVERY, RETURNS]
+    policies: [LATE]
+    states: [delivered]
+    summary: >-
+      الأوردر وصل {delivered.ago}، بعد آخر يوم للتوصيل ({delivery.last_day}). من حق العميل الإلغاء بسبب التأخير لحد يوم {late_cancel.last_day}.
+    reply: >-
+      بنعتذر لحضرتك إن الأوردر وصل متأخر. من حق حضرتك إلغاء الأوردر بسبب التأخير واسترداد المبلغ، من غير أي مصاريف،
+      لحد يوم {late_cancel.last_day}. المناسب لحضرتك الاحتفاظ بالأوردر ولا إلغاؤه؟
+    missing_information:
+      - الاحتفاظ بالأوردر ولا إلغاؤه
+  - teams: [DELIVERY]
+    policies: [LATE-END]
+    summary: >-
+      الأوردر وصل {delivered.ago}، بعد ميعاده. مدة الإلغاء بسبب التأخير خلصت يوم {late_cancel.last_day}.
+    reply: >-
+      بنعتذر لحضرتك إن الأوردر وصل متأخر. الإلغاء بسبب التأخير كان متاح لحد يوم {late_cancel.last_day}، فمبقاش ينفع دلوقتي.
+      لو فيه أي مشكلة تانية في الأوردر، محتاجين تفاصيلها عشان نقدر نساعد حضرتك.
+    missing_information:
+      - تفاصيل أي مشكلة تانية
+  # The order cannot tell if an item is faulty, so the reply gives both answers and asks.
+  - teams: [RETURNS]
+    policies: [RET-END, DEF-30]
+    about_item: true
+    summary: >-
+      العميل بيطلب تبديل أو إرجاع {item}. الأوردر وصل {delivered.ago}، فمدة الإرجاع من غير سبب خلصت.
+      لو فيه عيب، لسه ينفع لحد يوم {fault.last_day}.
+    reply: >-
+      للأسف مدة التبديل أو الإرجاع من غير سبب هي {return.days} من الاستلام، وخلصت يوم {return.last_day}.
+      لكن لو {item} فيه عيب أو مش مطابق للمواصفات، من حق حضرتك تبديله أو إرجاعه واسترداد المبلغ من غير أي مصاريف،
+      لحد يوم {fault.last_day}. هل سبب الإرجاع عيب في المنتج ولا سبب تاني؟ لو فيه عيب، محتاجين وصفه أو صورة ليه.
+    missing_information:
+      - سبب الإرجاع، عيب ولا سبب تاني
+      - وصف العيب أو صورة ليه
+  # Only an order with nothing but custom-made items gets this far inside the 14 days.
+  - teams: [RETURNS]
+    policies: [RET-NO, DEF-30]
+    about_item: true
+    summary: >-
+      العميل بيطلب تبديل أو إرجاع {item}، وهو معمول مخصوص بطلبه. ينفع بس لو فيه عيب أو مش زي المطلوب، لحد يوم {fault.last_day}.
+    reply: >-
+      {item} معمول مخصوص بطلب حضرتك، فمفيش تبديل أو إرجاع ليه من غير سبب.
+      لكن لو فيه عيب أو مش زي المطلوب، من حق حضرتك تبديله أو إرجاعه واسترداد المبلغ من غير أي مصاريف،
+      لحد يوم {fault.last_day}. هل سبب الإرجاع عيب في المنتج ولا سبب تاني؟ لو فيه عيب، محتاجين وصفه أو صورة ليه.
+    missing_information:
+      - سبب الإرجاع، عيب ولا سبب تاني
+      - وصف العيب أو صورة ليه
+  - teams: [RETURNS]
+    policies: [RET-END, DEF-END, WAR-2Y]
+    about_item: true
+    summary: >-
+      العميل بيطلب تبديل أو إرجاع {item}. الأوردر وصل {delivered.ago}، فمبقاش ينفع. الجهاز لسه في الضمان لحد يوم {warranty.last_day_and_year}.
+    reply: >-
+      للأسف فات أكتر من {fault.days} على استلام {item}، فمبقاش ينفع اختيار التبديل أو الإرجاع.
+      لكن الجهاز لسه في الضمان لحد يوم {warranty.last_day_and_year}. لو فيه عيب صناعة، الكشف والإصلاح وقطع الغيار والنقل من غير أي مصاريف.
+      هل فيه مشكلة في الجهاز؟ لو فيه، محتاجين وصفها.
+    missing_information:
+      - هل فيه مشكلة في الجهاز، ووصفها
+  - teams: [RETURNS]
+    policies: [RET-END, DEF-END, WAR-END]
+    summary: >-
+      العميل بيطلب تبديل أو إرجاع {item}. الأوردر وصل {delivered.ago}، فمبقاش ينفع. الضمان كمان خلص يوم {warranty.last_day_and_year}.
+    reply: >-
+      للأسف فات أكتر من {fault.days} على استلام {item}، فمبقاش ينفع التبديل أو الإرجاع، وضمان الجهاز كمان خلص يوم {warranty.last_day_and_year}.
+      بنعتذر لحضرتك، ولو فيه أي استفسار تاني إحنا موجودين.
+    missing_information: []
+  - teams: [RETURNS]
+    policies: [RET-END, DEF-END]
+    summary: >-
+      العميل بيطلب تبديل أو إرجاع {item}. الأوردر وصل {delivered.ago}، فمبقاش ينفع حتى لو فيه عيب. آخر يوم كان {fault.last_day}.
+    reply: >-
+      للأسف فات أكتر من {fault.days} على الاستلام، فمبقاش ينفع تبديل أو إرجاع {item}، حتى لو فيه عيب. آخر يوم كان {fault.last_day}.
+      بنعتذر لحضرتك، ولو فيه أي استفسار تاني إحنا موجودين.
+    missing_information: []
+
+  # Questions about an item that arrived. The team alone cannot tell a fault from another question, so the reply asks.
+  - teams: [PRODUCT]
+    policies: [DEF-30]
+    about_item: true
+    summary: >-
+      الرسالة عن {item}، ومحتاجين نعرف لو فيه عيب. الأوردر وصل {delivered.ago}. التبديل أو الاسترداد بسبب عيب لحد يوم {fault.last_day}.
+    reply: >-
+      لو {item} فيه عيب أو مش مطابق للمواصفات، من حق حضرتك تبديله أو إرجاعه واسترداد المبلغ من غير أي مصاريف
+      خلال {fault.days} من الاستلام، يعني لحد يوم {fault.last_day}.
+      هل فيه عيب في المنتج ولا السؤال عن حاجة تانية؟ محتاجين التفاصيل عشان نقدر نساعد حضرتك.
+    missing_information:
+      - عيب في المنتج ولا سؤال عن حاجة تانية
+      - تفاصيل العيب أو السؤال
+  - teams: [PRODUCT]
+    policies: [WAR-2Y]
+    about_item: true
+    summary: >-
+      الرسالة عن {item}، ومحتاجين نعرف لو فيه عيب. الأوردر وصل {delivered.ago}. الجهاز لسه في الضمان لحد يوم {warranty.last_day_and_year}.
+    reply: >-
+      {item} لسه في الضمان لحد يوم {warranty.last_day_and_year}. لو فيه عيب صناعة، الكشف والإصلاح وقطع الغيار والنقل من غير أي مصاريف.
+      هل فيه عيب في المنتج ولا السؤال عن حاجة تانية؟ محتاجين التفاصيل عشان نقدر نساعد حضرتك.
+    missing_information:
+      - عيب في المنتج ولا سؤال عن حاجة تانية
+      - تفاصيل العيب أو السؤال
+  - teams: [PRODUCT]
+    policies: [WAR-END]
+    about_item: true
+    summary: >-
+      الرسالة عن {item}، ومحتاجين نعرف لو فيه عيب. الأوردر وصل {delivered.ago}. الضمان خلص يوم {warranty.last_day_and_year}.
+    reply: >-
+      هل السؤال عن عيب في {item} ولا عن حاجة تانية؟
+      لو عن عيب، فللأسف ضمان الجهاز خلص يوم {warranty.last_day_and_year}، ومفيش إصلاح على حساب المتجر.
+      لو عن حاجة تانية، محتاجين تفاصيلها عشان نقدر نساعد حضرتك.
+    missing_information:
+      - عيب في المنتج ولا سؤال عن حاجة تانية
+      - تفاصيل السؤال
+  - teams: [PRODUCT]
+    policies: [DEF-END]
+    about_item: true
+    summary: >-
+      الرسالة عن {item}، ومحتاجين نعرف لو فيه عيب. الأوردر وصل {delivered.ago}. مدة العيب خلصت يوم {fault.last_day}.
+    reply: >-
+      هل السؤال عن عيب في {item} ولا عن حاجة تانية؟
+      لو عن عيب، فللأسف مدة التبديل أو الاسترداد بسبب عيب خلصت يوم {fault.last_day}.
+      لو عن حاجة تانية، محتاجين تفاصيلها عشان نقدر نساعد حضرتك.
+    missing_information:
+      - عيب في المنتج ولا سؤال عن حاجة تانية
+      - تفاصيل السؤال
+
+# Added to a reply with about_item: true when the order has several items.
+also_which_item:
+  reply: الأوردر فيه أكتر من منتج، فمحتاجين نعرف كمان أنهي منتج المقصود.
+  missing_information: أنهي منتج المقصود
+
+# Used when the store policy would be different from one item to the next. It must not hold a promise.
+which_item:
+  summary: الأوردر فيه أكتر من منتج، والسياسة بتختلف من منتج للتاني. محتاجين نعرف المقصود قبل أي وعد.
+  reply: >-
+    الأوردر فيه أكتر من منتج، فمحتاجين نعرف أنهي منتج المقصود، وإيه المطلوب أو المشكلة بخصوصه، عشان نقدر نساعد حضرتك.
+  missing_information:
+    - أنهي منتج المقصود
+    - المطلوب أو المشكلة
+
+# Used when no order is picked. It must not hold a fact about an order.
+without_order:
+  summary: مفيش أوردر مختار. محتاجين رقم الأوردر من العميل.
+  reply: >-
+    محتاجين رقم الأوردر عشان نراجعه ونرد على حضرتك. ولو الرسالة مش عن أوردر معين، زميل هيراجعها ويرد على حضرتك.
+  missing_information:
+    - رقم الأوردر
 
 # Used when no reply above fits the ticket and the order. It must not hold a promise, a number or a deadline.
 without_policy:
   summary: المسودة دي مش مبنية على سياسة من سياسات المتجر. الرسالة محتاجة زميل يراجعها.
   reply: >-
-    أهلًا بحضرتك، وشكرًا لتواصل حضرتك معانا.
     رسالة حضرتك وصلت لفريق الدعم، وزميل هيراجعها ويرد على حضرتك.
   missing_information: []

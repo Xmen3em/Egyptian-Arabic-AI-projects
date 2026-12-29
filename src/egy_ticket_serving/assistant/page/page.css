@@ -65,21 +65,20 @@ dd { flex: none; font-weight: 400; }
 .sheet h2:not(:first-child), #missing { margin-block-start: 1.25rem; }
 .reply { margin-block: 0.25rem 0.75rem; font-size: 1.3rem; line-height: 1.9; white-space: pre-line; }
 
-.time-used { margin-block: 0.9rem 0.35rem; font-weight: 700; }
-.days { display: flex; padding: 0; margin-block-end: 0.9rem; list-style: none; border: 1.5px solid var(--ink); }
-.days li { flex: 1; padding-block: 0.3rem; text-align: center; font-size: 0.8rem; line-height: 1.3; }
-.days li + li { border-inline-start: 1px solid var(--policy-used); }
-.days .used { background: var(--policy-used); }
-.days .today { color: var(--policy-copy); background: var(--ink); font-weight: 700; }
+/* One bar for every length, from the 7 days of a refund to the two years of the warranty. */
+progress { appearance: none; display: block; width: 100%; height: 0.8rem; margin-block: 0.2rem 0.6rem; background: none; border: 1.5px solid var(--ink); }
+progress::-webkit-progress-bar { background: none; }
+progress::-webkit-progress-value { background: var(--policy-used); }
+progress::-moz-progress-bar { background: var(--policy-used); }
 
 .passed { padding: 0; list-style: none; color: var(--stop); font-weight: 700; }
 summary { cursor: pointer; }
-.possible { padding: 0; list-style: none; }
-.possible li { margin-block-start: 1rem; padding-block-start: 1rem; border-block-start: 1px solid var(--policy-used); }
-.possible .limit { font-weight: 700; }
+.policies { padding: 0; list-style: none; }
+.policies li { margin-block-start: 1rem; }
+.policies li + li, details .policies li { padding-block-start: 1rem; border-block-start: 1px solid var(--policy-used); }
+.policies .limit { font-weight: 700; }
 
 @media (max-width: 52rem) {
   main { grid-template-columns: minmax(0, 1fr); }
   .reply { font-size: 1.15rem; }
-  .days li { font-size: 0.68rem; }
 }

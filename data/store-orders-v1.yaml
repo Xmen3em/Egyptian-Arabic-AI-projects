@@ -2,6 +2,7 @@
 # Dates are counted in days before today, so the page never goes out of date. Only the agreed delivery date
 # is counted from the day of the order. A step that has not happened is left out.
 # type is what the store policies need to know about an item: clothing, appliance, phone_accessory or custom_made.
+# paid_twice: true means that the store sees two card payments for the order.
 orders:
   # Delivered yesterday.
   - number: "1042"
@@ -106,3 +107,238 @@ orders:
     ordered_days_ago: 750
     shipped_days_ago: 748
     delivered_days_ago: 746
+
+  # Not sent yet.
+  # Ordered today, cash, and no agreed date.
+  - number: "1056"
+    items: [{name: دفاية كهربا, english: Electric heater, type: appliance, price_egp: 1650}]
+    payment: cash_on_delivery
+    ordered_days_ago: 0
+  # Two items.
+  - number: "1057"
+    items:
+      - {name: بيجاما قطن, english: Cotton pyjamas, type: clothing, price_egp: 480}
+      - {name: شراب صوف, english: Wool socks, type: clothing, price_egp: 90}
+    payment: card
+    ordered_days_ago: 2
+    agreed_days_after_order: 6
+  # Already late.
+  - number: "1058"
+    items: [{name: حامل موبايل للعربية, english: Car phone holder, type: phone_accessory, price_egp: 190}]
+    payment: cash_on_delivery
+    ordered_days_ago: 8
+    agreed_days_after_order: 5
+  # Made for one customer, so it cannot be cancelled.
+  - number: "1059"
+    items: [{name: تيشيرت مطبوع بالطلب, english: T-shirt printed to order, type: custom_made, price_egp: 390}]
+    payment: card
+    ordered_days_ago: 3
+    agreed_days_after_order: 7
+
+  # On the way.
+  # No agreed date, so there are 30 days.
+  - number: "1060"
+    items: [{name: ساندوتش ميكر, english: Sandwich maker, type: appliance, price_egp: 1120}]
+    payment: card
+    ordered_days_ago: 6
+    shipped_days_ago: 4
+  # Today is the agreed date, which still counts.
+  - number: "1061"
+    items: [{name: فستان كاجوال, english: Casual dress, type: clothing, price_egp: 870}]
+    payment: card
+    ordered_days_ago: 5
+    agreed_days_after_order: 5
+    shipped_days_ago: 2
+  # Two items, cash.
+  - number: "1062"
+    items:
+      - {name: كابل شحن, english: Charging cable, type: phone_accessory, price_egp: 120}
+      - {name: سماعة سلك, english: Wired earphones, type: phone_accessory, price_egp: 150}
+    payment: cash_on_delivery
+    ordered_days_ago: 4
+    agreed_days_after_order: 7
+    shipped_days_ago: 2
+  # Late, with two items.
+  - number: "1063"
+    items:
+      - {name: عجانة, english: Stand mixer, type: appliance, price_egp: 3400}
+      - {name: كبة, english: Chopper, type: appliance, price_egp: 950}
+    payment: card
+    ordered_days_ago: 10
+    agreed_days_after_order: 6
+    shipped_days_ago: 7
+  # Late by one day, and made for one customer. A late order can always be cancelled.
+  - number: "1064"
+    items: [{name: ميدالية محفور عليها اسم, english: Keyring engraved with a name, type: custom_made, price_egp: 140}]
+    payment: cash_on_delivery
+    ordered_days_ago: 8
+    agreed_days_after_order: 7
+    shipped_days_ago: 2
+
+  # Delivered in the last 14 days.
+  # Delivered today, cash.
+  - number: "1065"
+    items: [{name: مجفف شعر, english: Hair dryer, type: appliance, price_egp: 830}]
+    payment: cash_on_delivery
+    ordered_days_ago: 3
+    shipped_days_ago: 2
+    delivered_days_ago: 0
+  # Arrived late, and it can still be cancelled because of that.
+  - number: "1066"
+    items: [{name: بلوفر صوف, english: Wool jumper, type: clothing, price_egp: 690}]
+    payment: card
+    ordered_days_ago: 15
+    agreed_days_after_order: 5
+    shipped_days_ago: 12
+    delivered_days_ago: 6
+  # The same, for an item made for one customer.
+  - number: "1067"
+    items: [{name: مخدة مطبوع عليها صورة, english: Cushion printed with a photo, type: custom_made, price_egp: 310}]
+    payment: card
+    ordered_days_ago: 14
+    agreed_days_after_order: 6
+    shipped_days_ago: 7
+    delivered_days_ago: 4
+  # Two items with the same policies.
+  - number: "1068"
+    items:
+      - {name: ميزان مطبخ, english: Kitchen scale, type: appliance, price_egp: 420}
+      - {name: جراب موبايل سيليكون, english: Silicone phone case, type: phone_accessory, price_egp: 130}
+    payment: card
+    ordered_days_ago: 7
+    shipped_days_ago: 5
+    delivered_days_ago: 3
+
+  # A normal item and a custom-made one in the same order. The reply must ask which one before any promise.
+  # Delivered.
+  - number: "1069"
+    items:
+      - {name: قميص جينز, english: Denim shirt, type: clothing, price_egp: 620}
+      - {name: مج مطبوع بالاسم, english: Mug printed with a name, type: custom_made, price_egp: 160}
+    payment: cash_on_delivery
+    ordered_days_ago: 9
+    shipped_days_ago: 6
+    delivered_days_ago: 4
+  # Not sent yet.
+  - number: "1070"
+    items:
+      - {name: شنطة ضهر, english: Backpack, type: clothing, price_egp: 780}
+      - {name: محفظة محفور عليها حروف, english: Wallet engraved with initials, type: custom_made, price_egp: 450}
+    payment: card
+    ordered_days_ago: 2
+    agreed_days_after_order: 8
+
+  # Delivered 15 to 30 days ago: only a faulty item can come back.
+  # Two items.
+  - number: "1071"
+    items:
+      - {name: ترنج رياضي, english: Tracksuit, type: clothing, price_egp: 980}
+      - {name: كاب, english: Cap, type: clothing, price_egp: 170}
+    payment: cash_on_delivery
+    ordered_days_ago: 26
+    shipped_days_ago: 24
+    delivered_days_ago: 22
+  # The last day for a fault.
+  - number: "1072"
+    items: [{name: ساعة ذكية, english: Smart watch, type: phone_accessory, price_egp: 1580}]
+    payment: card
+    ordered_days_ago: 33
+    shipped_days_ago: 32
+    delivered_days_ago: 30
+  # Made for one customer.
+  - number: "1073"
+    items: [{name: لوحة مرسومة بالطلب, english: Painting made to order, type: custom_made, price_egp: 1200}]
+    payment: card
+    ordered_days_ago: 30
+    shipped_days_ago: 23
+    delivered_days_ago: 20
+
+  # Delivered more than 30 days ago.
+  # A home appliance under warranty.
+  - number: "1074"
+    items: [{name: مكنسة كهربا, english: Vacuum cleaner, type: appliance, price_egp: 2900}]
+    payment: card
+    ordered_days_ago: 64
+    shipped_days_ago: 62
+    delivered_days_ago: 60
+  # Only one of the two items has a warranty.
+  - number: "1075"
+    items:
+      - {name: ماكينة قهوة, english: Coffee machine, type: appliance, price_egp: 3150}
+      - {name: مريلة مطبخ, english: Kitchen apron, type: clothing, price_egp: 180}
+    payment: cash_on_delivery
+    ordered_days_ago: 94
+    shipped_days_ago: 92
+    delivered_days_ago: 90
+  # The last day of the warranty.
+  - number: "1076"
+    items: [{name: خلاط يدوي, english: Hand blender, type: appliance, price_egp: 990}]
+    payment: cash_on_delivery
+    ordered_days_ago: 735
+    shipped_days_ago: 733
+    delivered_days_ago: 731
+
+  # The item came back.
+  # The last day for a refund to the card.
+  - number: "1077"
+    items: [{name: بنطلون قماش, english: Cloth trousers, type: clothing, price_egp: 560}]
+    payment: card
+    ordered_days_ago: 21
+    shipped_days_ago: 19
+    delivered_days_ago: 17
+    returned_days_ago: 7
+  # A late refund of cash.
+  - number: "1078"
+    items: [{name: توستر, english: Toaster, type: appliance, price_egp: 860}]
+    payment: cash_on_delivery
+    ordered_days_ago: 27
+    shipped_days_ago: 25
+    delivered_days_ago: 22
+    returned_days_ago: 10
+  # Two items.
+  - number: "1079"
+    items:
+      - {name: جيبة طويلة, english: Long skirt, type: clothing, price_egp: 430}
+      - {name: طرحة شيفون, english: Chiffon scarf, type: clothing, price_egp: 110}
+    payment: card
+    ordered_days_ago: 13
+    shipped_days_ago: 11
+    delivered_days_ago: 9
+    returned_days_ago: 2
+
+  # Refunded.
+  # In cash.
+  - number: "1080"
+    items: [{name: حزام رياضي, english: Sports belt, type: clothing, price_egp: 210}]
+    payment: cash_on_delivery
+    ordered_days_ago: 22
+    shipped_days_ago: 20
+    delivered_days_ago: 18
+    returned_days_ago: 8
+    refunded_days_ago: 4
+  # Two items, cancelled before they were sent.
+  - number: "1081"
+    items:
+      - {name: لمبة مكتب, english: Desk lamp, type: appliance, price_egp: 370}
+      - {name: مشترك كهربا, english: Power strip, type: appliance, price_egp: 240}
+    payment: card
+    ordered_days_ago: 8
+    refunded_days_ago: 3
+
+  # The store sees two card payments.
+  # On the way.
+  - number: "1082"
+    items: [{name: سماعة رأس, english: Headphones, type: phone_accessory, price_egp: 1340}]
+    payment: card
+    ordered_days_ago: 3
+    agreed_days_after_order: 6
+    shipped_days_ago: 1
+    paid_twice: true
+  # Delivered.
+  - number: "1083"
+    items: [{name: جزمة جلد, english: Leather shoes, type: clothing, price_egp: 1450}]
+    payment: card
+    ordered_days_ago: 6
+    shipped_days_ago: 4
+    delivered_days_ago: 2
+    paid_twice: true

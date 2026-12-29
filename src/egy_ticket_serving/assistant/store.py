@@ -43,6 +43,7 @@ class Order(_Frozen):
     delivered_on: date | None
     returned_on: date | None  # the day the item came back to the store
     refunded_on: date | None
+    paid_twice: bool  # the store sees two card payments for this order
 
     @computed_field
     @property
@@ -73,6 +74,7 @@ class InventedOrder(_Frozen):
     delivered_days_ago: int | None = Field(default=None, ge=0)
     returned_days_ago: int | None = Field(default=None, ge=0)
     refunded_days_ago: int | None = Field(default=None, ge=0)
+    paid_twice: bool = False
 
     @model_validator(mode="after")
     def validate_steps(self):
@@ -85,6 +87,8 @@ class InventedOrder(_Frozen):
             happened.append(self.refunded_days_ago)
         if happened != sorted(happened, reverse=True):
             raise ValueError(f"order {self.number} has its steps in the wrong order")
+        if self.paid_twice and self.payment != "card":
+            raise ValueError(f"order {self.number} shows two card payments and was not paid by card")
         return self
 
     def on(self, today: date) -> Order:
@@ -97,7 +101,7 @@ class InventedOrder(_Frozen):
             number=self.number, items=self.items, payment=self.payment, ordered_on=ordered_on,
             agreed_on=None if agreed is None else ordered_on + timedelta(days=agreed),
             shipped_on=day(self.shipped_days_ago), delivered_on=day(self.delivered_days_ago),
-            returned_on=day(self.returned_days_ago), refunded_on=day(self.refunded_days_ago))
+            returned_on=day(self.returned_days_ago), refunded_on=day(self.refunded_days_ago), paid_twice=self.paid_twice)
 
 
 class MeasuredLimit(_Frozen):
@@ -188,8 +192,20 @@ class StorePolicies(_Frozen):
     def by_id(self) -> dict[str, StorePolicy]:
         return {policy.id: policy for policy in self.policies}
 
-    def possible(self, order: Order, today: date) -> list[PossiblePolicy]:
-        """Keep the policies that can still apply, as far as the order can tell."""
+    def covers_every_item(self, policy_id: str, order: Order) -> bool:
+        needed = self.by_id[policy_id].conditions.item_types
+        return not needed or {item.type for item in order.items} <= set(needed)
+
+    def possible(self, order: Order | None, today: date) -> list[PossiblePolicy]:
+        """Keep the policies that can still apply, as far as the order can tell.
+
+        Without an order, only the policies that ask nothing of an order are left. A condition on the item type
+        holds when one item has it, so a policy can be possible and still not cover every item.
+        """
+        if order is None:
+            return [
+                PossiblePolicy(id=policy.id, text=policy.text, english=policy.english, source=policy.source, time_limits=())
+                for policy in self.policies if policy.conditions == Conditions()]
         measured = {name: limit.measure(order, today) for name, limit in self.time_limits.items()}
         passed = {name for name, limit in measured.items() if limit and limit.passed}
         types = {item.type for item in order.items}
@@ -217,12 +233,27 @@ class TemplateText(_Frozen):
 
 
 class PolicyReply(TemplateText):
-    team: RoutingLabel
-    policy: str
+    """A template for some teams and orders. An empty list means that it does not matter."""
+
+    teams: tuple[RoutingLabel, ...] = Field(min_length=1)
+    policies: tuple[str, ...] = Field(min_length=1)
+    states: tuple[OrderState, ...] = ()
+    payments: tuple[Payment, ...] = ()
+    double_payment: bool = False  # only when the money may have been taken twice
+    about_item: bool = False  # with several items, the reply also asks which one
+
+
+class ExtraQuestion(_Frozen):
+    reply: str = Field(min_length=1)
+    missing_information: str = Field(min_length=1)
 
 
 class StoreReplies(_Frozen):
+    greeting: str = Field(min_length=1)
     with_policy: tuple[PolicyReply, ...]
+    also_which_item: ExtraQuestion
+    which_item: TemplateText
+    without_order: TemplateText
     without_policy: TemplateText
 
 

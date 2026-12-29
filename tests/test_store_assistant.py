@@ -1,6 +1,7 @@
 """The store assistant, tested as the support agent uses it: through the page's own address."""
 
 from datetime import date
+import re
 
 from fastapi.testclient import TestClient
 import pytest
@@ -8,16 +9,44 @@ import yaml
 
 from egy_ticket_serving.assistant import page_server
 from egy_ticket_serving.assistant.page_server import create_page_app
-from egy_ticket_serving.assistant.store import POLICIES, InventedOrder, load_invented_orders, load_store_policies
+from egy_ticket_serving.assistant.store import (
+    POLICIES, InventedOrder, load_invented_orders, load_store_policies, load_store_replies,
+)
 from egy_ticket_serving.config import get_settings
 
 
 TODAY = date(2026, 12, 30)
 BROKEN_BLENDER = "الخلاط وصلني امبارح ومكسور من تحت، عايز أبدله"
 INSTALMENTS = "ممكن أدفع بالتقسيط على 6 شهور؟"
+# One ticket for each team, as clf-v1 sorts it. Only the last three are urgent.
+WHERE_IS_IT = "الأوردر هيوصل امتى؟"
+SEND_IT_BACK = "عايز أرجع المنتج"
+WHERE_IS_MY_MONEY = "امتى المبلغ هيرجعلي؟"
+STOPPED_WORKING = "المكواة بطلت تشتغل بعد شهرين"
+ANY_BRANCH = "عندكم فرع في إسكندرية؟"
+CHARGED_TWICE = "اتخصم مني المبلغ مرتين"
+FIRE = "الخلاط ولع وطلع منه نار ودخان"
+SHOCK_SORTED_AS_DELIVERY = "الشاحن طلع منه شرار واتكهربت"
+TICKETS = {
+    WHERE_IS_IT: ("DELIVERY", "LOW"), SEND_IT_BACK: ("RETURNS", "NORMAL"), WHERE_IS_MY_MONEY: ("BILLING", "LOW"),
+    STOPPED_WORKING: ("PRODUCT", "LOW"), ANY_BRANCH: ("OTHER", "LOW"), CHARGED_TWICE: ("BILLING", "HIGH"),
+    FIRE: ("PRODUCT", "HIGH"), SHOCK_SORTED_AS_DELIVERY: ("DELIVERY", "HIGH"),
+}
 BLENDER = {"name": "خلاط", "english": "Blender", "type": "appliance", "price_egp": 1250}
 SHIRT = {"name": "تيشيرت", "english": "T-shirt", "type": "clothing", "price_egp": 300}
 PRINTED_MUG = {"name": "مج مطبوع", "english": "Printed mug", "type": "custom_made", "price_egp": 150}
+
+
+# Loading the pinned classifier takes most of the time of a test. The assistant keeps nothing between tickets,
+# so all tests can use the same one.
+ASSISTANT = page_server.load_store_assistant()
+
+
+@pytest.fixture(autouse=True, scope="module")
+def one_assistant_for_all_tests():
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(page_server, "load_store_assistant", lambda: ASSISTANT)
+        yield
 
 
 def order(number="9001", delivered_days_ago=1, items=(BLENDER,), payment="card", ordered_days_ago=None, **steps):
@@ -51,6 +80,17 @@ def possible(one_order):
     return {policy["id"]: policy for policy in ask(page(one_order)).json()["possible_policies"]}
 
 
+def cited(answer):
+    return [policy["id"] for policy in answer["cited_policies"]]
+
+
+def is_general(answer):
+    """The reply that a colleague will check: no policy, no number and nothing to ask."""
+    return (
+        not answer["cited_policies"] and not answer["missing_information"] and "زميل" in answer["reply"]
+        and not re.search(r"\d", answer["reply"]))
+
+
 def test_return_inside_the_time_limit_gets_the_policy_the_last_day_and_a_reply():
     answer = ask(page(order(delivered_days_ago=1))).json()
     assert (answer["team"], answer["urgency"]) == ("RETURNS", "NORMAL")
@@ -64,18 +104,152 @@ def test_return_inside_the_time_limit_gets_the_policy_the_last_day_and_a_reply()
     assert answer["missing_information"]
 
 
-@pytest.mark.parametrize(("delivered_days_ago", "cited"), [(0, ["RET-14"]), (14, ["RET-14"]), (15, []), (None, [])])
-def test_day_14_still_counts_and_an_order_on_the_way_has_no_return_limit(delivered_days_ago, cited):
-    answer = ask(page(order(delivered_days_ago=delivered_days_ago))).json()
-    assert [policy["id"] for policy in answer["cited_policies"]] == cited
+@pytest.mark.parametrize(("text", "sorting"), TICKETS.items())
+def test_the_sample_tickets_are_sorted_as_these_tests_expect(text, sorting):
+    answer = ask(page(), text).json()
+    assert (answer["team"], answer["urgency"]) == sorting
 
 
-@pytest.mark.parametrize(("text", "delivered_days_ago"), [(INSTALMENTS, 1), (BROKEN_BLENDER, 15)])
-def test_without_a_policy_the_reply_promises_nothing(text, delivered_days_ago):
-    answer = ask(page(order(delivered_days_ago=delivered_days_ago)), text).json()
+CASH = {"payment": "cash_on_delivery"}
+LATE = {"agreed_days_after_order": 3}
+# Each line is what the support agent picks: the ticket, the order, the cited policies, and what the reply must say.
+SITUATIONS = {
+    "tracking, not sent": (
+        WHERE_IS_IT, order(delivered_days_ago=None, agreed_days_after_order=4), ["TRACK"], ["بيتجهز", "30 ديسمبر"]),
+    "tracking, on the way": (WHERE_IS_IT, on_the_way(2, **LATE), ["TRACK"], ["في الطريق", "31 ديسمبر"]),
+    "tracking, no agreed date": (WHERE_IS_IT, on_the_way(2), ["TRACK"], ["27 يناير"]),
+    "late, card": (WHERE_IS_IT, on_the_way(9, **LATE), ["LATE"], ["بنعتذر", "24 ديسمبر", "إلغاء", "المبلغ"]),
+    "late, not sent": (SEND_IT_BACK, order(delivered_days_ago=None, ordered_days_ago=9, **LATE), ["LATE"], ["بنعتذر"]),
+    "late, cash": (WHERE_IS_IT, on_the_way(9, **LATE, **CASH), ["LATE"], ["بنعتذر", "24 ديسمبر", "إلغاء"]),
+    "arrived late": (WHERE_IS_IT, order(delivered_days_ago=1, **LATE), ["LATE"], ["بنعتذر", "12 يناير"]),
+    "arrived late, long ago": (WHERE_IS_IT, order(delivered_days_ago=15, **LATE), ["LATE-END"], ["بنعتذر", "29 ديسمبر"]),
+    "cancel before sending, card": (SEND_IT_BACK, order(delivered_days_ago=None), ["CANCEL"], ["إلغاء", "نفس الكارت"]),
+    "cancel before sending, cash": (SEND_IT_BACK, order(delivered_days_ago=None, **CASH), ["CANCEL"], ["إلغاء"]),
+    "cancel after sending": (SEND_IT_BACK, on_the_way(2), ["CANCEL-SHIPPED"], ["رفض", "14 يوم"]),
+    "return, card": (SEND_IT_BACK, order(delivered_days_ago=14), ["RET-14"], ["خلاط", "14 يوم", "30 ديسمبر"]),
+    "return, cash": (
+        SEND_IT_BACK, order(delivered_days_ago=1, **CASH), ["RET-14", "REF-COD"], ["14 يوم", "12 يناير", "كاش", "محفظة"]),
+    "return after 14 days": (
+        SEND_IT_BACK, order(delivered_days_ago=15), ["RET-END", "DEF-30"], ["14 يوم", "29 ديسمبر", "عيب", "14 يناير", "؟"]),
+    "return after 30 days": (
+        SEND_IT_BACK, order(delivered_days_ago=31, items=(SHIRT,)), ["RET-END", "DEF-END"], ["30 يوم", "29 ديسمبر"]),
+    "return under warranty": (
+        SEND_IT_BACK, order(delivered_days_ago=31), ["RET-END", "DEF-END", "WAR-2Y"], ["30 يوم", "29 نوفمبر 2028"]),
+    "return after the warranty": (
+        SEND_IT_BACK, order(delivered_days_ago=732), ["RET-END", "DEF-END", "WAR-END"], ["29 ديسمبر 2026"]),
+    "custom-made": (SEND_IT_BACK, order(items=(PRINTED_MUG,)), ["RET-NO", "DEF-30"], ["مخصوص", "عيب", "28 يناير", "؟"]),
+    "custom-made, arrived late": (SEND_IT_BACK, order(items=(PRINTED_MUG,), **LATE), ["LATE"], ["بنعتذر", "12 يناير"]),
+    "refund to the card": (WHERE_IS_MY_MONEY, returned(3), ["REF-7"], ["27 ديسمبر", "نفس الكارت", "3 يناير"]),
+    "refund in cash": (SEND_IT_BACK, returned(3, **CASH), ["REF-COD"], ["كاش", "محفظة", "3 يناير"]),
+    "late refund": (WHERE_IS_MY_MONEY, returned(8), ["REF-LATE"], ["بنعتذر", "22 ديسمبر", "زميل"]),
+    "refund sent": (WHERE_IS_MY_MONEY, returned(8, refunded_days_ago=5), ["REF-SENT"], ["25 ديسمبر", "زميل"]),
+    "maybe faulty": (STOPPED_WORKING, order(delivered_days_ago=30), ["DEF-30"], ["عيب", "30 يوم", "30 ديسمبر", "؟"]),
+    "maybe faulty, under warranty": (STOPPED_WORKING, order(delivered_days_ago=60), ["WAR-2Y"], ["31 أكتوبر 2028", "؟"]),
+    "maybe faulty, after the warranty": (
+        STOPPED_WORKING, order(delivered_days_ago=732), ["WAR-END"], ["29 ديسمبر 2026", "؟"]),
+    "maybe faulty, no warranty": (
+        STOPPED_WORKING, order(delivered_days_ago=31, items=(SHIRT,)), ["DEF-END"], ["29 ديسمبر", "؟"]),
+}
+
+
+@pytest.mark.parametrize(("text", "one_order", "policies", "words"), SITUATIONS.values(), ids=SITUATIONS)
+def test_every_situation_has_a_reply_from_its_own_policies(text, one_order, policies, words):
+    answer = ask(page(one_order), text).json()
+    assert cited(answer) == policies
+    for word in words:
+        assert word in answer["reply"]
+
+
+@pytest.mark.parametrize(("text", "one_order"), [
+    (INSTALMENTS, order()), (ANY_BRANCH, order()), (WHERE_IS_IT, order()), (STOPPED_WORKING, on_the_way(2)),
+    (SEND_IT_BACK, on_the_way(2, items=(PRINTED_MUG,))), (ANY_BRANCH, returned(3)),
+], ids=["instalments", "a branch", "delivery of an order that arrived in time", "a product that is not there yet",
+        "cancelling a custom-made item", "a branch, after a return"])
+def test_without_a_policy_the_reply_promises_nothing(text, one_order):
+    assert is_general(ask(page(one_order), text).json())
+
+
+@pytest.mark.parametrize("text", [FIRE, SHOCK_SORTED_AS_DELIVERY])
+@pytest.mark.parametrize("one_order", [order(), on_the_way(2), order(delivered_days_ago=60), None],
+                         ids=["delivered", "on the way", "under warranty", "no order"])
+def test_an_urgent_ticket_that_is_not_about_money_waits_for_a_colleague(text, one_order):
+    client = page(one_order) if one_order else page()
+    assert is_general(ask(client, text, one_order and one_order.number).json())
+
+
+@pytest.mark.parametrize("text", [WHERE_IS_IT, SEND_IT_BACK, WHERE_IS_MY_MONEY, STOPPED_WORKING, ANY_BRANCH, CHARGED_TWICE])
+def test_without_an_order_the_reply_asks_for_its_number_and_states_no_fact(text):
+    answer = ask(page(), text, order_number=None).json()
+    assert "رقم الأوردر" in answer["reply"] and answer["missing_information"] == ["رقم الأوردر"]
+    assert not re.search(r"\d", answer["reply"] + answer["summary"])
+    assert "خلاط" not in answer["reply"] + answer["summary"]
     assert answer["cited_policies"] == []
-    assert "زميل" in answer["reply"]
-    assert not any(character.isdigit() for character in answer["reply"])
+    assert {policy["id"] for policy in answer["possible_policies"]} == {"SHOP-INFO", "SAFE"}
+
+
+def test_the_order_can_be_left_out_of_the_request():
+    response = page().post("/api/assist", json={"text": SEND_IT_BACK})
+    assert response.status_code == 200 and "رقم الأوردر" in response.json()["reply"]
+
+
+WHICH_ITEM = "أنهي منتج"
+
+
+@pytest.mark.parametrize(("text", "delivered_days_ago", "policies"), [
+    (SEND_IT_BACK, 1, ["RET-14"]), (SEND_IT_BACK, 15, ["RET-END", "DEF-30"]), (STOPPED_WORKING, 1, ["DEF-30"]),
+    (SEND_IT_BACK, None, ["CANCEL"]),
+])
+def test_with_several_items_the_reply_also_asks_which_one(text, delivered_days_ago, policies):
+    several = order(delivered_days_ago=delivered_days_ago, items=(BLENDER, SHIRT))
+    answer = ask(page(several), text).json()
+    assert cited(answer) == policies
+    assert WHICH_ITEM in answer["reply"] and WHICH_ITEM in " ".join(answer["missing_information"])
+    single = ask(page(order(delivered_days_ago=delivered_days_ago)), text).json()
+    assert WHICH_ITEM not in single["reply"] + " ".join(single["missing_information"])
+
+
+@pytest.mark.parametrize(("text", "one_order"), [
+    (SEND_IT_BACK, order(items=(SHIRT, PRINTED_MUG))),
+    (SEND_IT_BACK, order(delivered_days_ago=None, items=(SHIRT, PRINTED_MUG))),
+    (SEND_IT_BACK, on_the_way(2, items=(SHIRT, PRINTED_MUG))),
+    (SEND_IT_BACK, order(delivered_days_ago=60, items=(SHIRT, BLENDER))),
+    (STOPPED_WORKING, order(delivered_days_ago=60, items=(SHIRT, BLENDER))),
+], ids=["return", "cancel", "cancel after sending", "return with one item under warranty", "one item under warranty"])
+def test_when_a_policy_covers_only_some_items_the_reply_asks_first_and_promises_nothing(text, one_order):
+    answer = ask(page(one_order), text).json()
+    assert answer["cited_policies"] == []
+    assert WHICH_ITEM in answer["reply"] and WHICH_ITEM in " ".join(answer["missing_information"])
+    assert "من حق" not in answer["reply"] and not re.search(r"\d", answer["reply"])
+
+
+@pytest.mark.parametrize(("text", "one_order"), [
+    (WHERE_IS_IT, on_the_way(2, items=(SHIRT, PRINTED_MUG))), (WHERE_IS_IT, on_the_way(9, items=(SHIRT, BLENDER), **LATE)),
+    (WHERE_IS_MY_MONEY, returned(3, items=(SHIRT, BLENDER))), (CHARGED_TWICE, order(items=(SHIRT, BLENDER))),
+], ids=["tracking", "late", "refund", "double payment"])
+def test_a_reply_about_the_whole_order_does_not_ask_which_item(text, one_order):
+    answer = ask(page(one_order), text).json()
+    assert answer["cited_policies"] and WHICH_ITEM not in answer["reply"]
+
+
+@pytest.mark.parametrize(("text", "one_order"), [
+    (CHARGED_TWICE, order()), (WHERE_IS_MY_MONEY, order(paid_twice=True)), (CHARGED_TWICE, returned(3)),
+    (WHERE_IS_MY_MONEY, returned(3, paid_twice=True)),
+], ids=["the ticket is urgent", "the order shows two payments", "urgent after a return", "two payments after a return"])
+def test_a_possible_double_payment_is_checked_by_a_person_before_any_promise(text, one_order):
+    answer = ask(page(one_order), text).json()
+    assert cited(answer) == ["PAY-2X"]
+    assert "زميل" in answer["reply"] and not re.search(r"\d", answer["reply"])
+
+
+def test_an_order_paid_in_cash_cannot_show_two_card_payments():
+    with pytest.raises(ValueError, match="order 9001"):
+        order(paid_twice=True, **CASH)
+
+
+@pytest.mark.parametrize("one_order", [on_the_way(9, **LATE, **CASH), order(delivered_days_ago=None, **CASH)], ids=["late", "cancel"])
+def test_nothing_is_said_about_a_refund_when_the_customer_has_not_paid_yet(one_order):
+    answer = ask(page(one_order), SEND_IT_BACK).json()
+    assert "المبلغ" not in answer["reply"] and "كارت" not in answer["reply"]
 
 
 @pytest.mark.parametrize(("days", "words"), [
@@ -83,12 +257,6 @@ def test_without_a_policy_the_reply_promises_nothing(text, delivered_days_ago):
 ])
 def test_summary_says_the_days_as_people_say_them(days, words):
     assert words in ask(page(order(delivered_days_ago=days))).json()["summary"]
-
-
-def test_reply_names_no_single_item_when_the_order_has_several():
-    answer = ask(page(order(items=(BLENDER, SHIRT)))).json()
-    assert "خلاط" not in answer["reply"]
-    assert "تيشيرت" not in answer["reply"]
 
 
 @pytest.mark.parametrize("text", ["", "   ", "bad\x00ticket", "س" * (get_settings().serving.max_input_characters + 1)])
@@ -110,7 +278,7 @@ def test_page_gets_the_orders_with_dates_and_no_customer_details():
     assert store["orders"][0] == {
         "number": "9001", "items": [BLENDER, SHIRT], "total_egp": 1550, "payment": "card", "state": "delivered",
         "ordered_on": "2026-12-25", "agreed_on": None, "shipped_on": "2026-12-26", "delivered_on": "2026-12-29",
-        "returned_on": None, "refunded_on": None,
+        "returned_on": None, "refunded_on": None, "paid_twice": False,
     }
     assert store["orders"][1]["delivered_on"] is None
 
@@ -209,11 +377,62 @@ def test_a_cited_policy_is_one_of_the_possible_ones():
     assert answer["cited_policies"][0] in answer["possible_policies"]
 
 
-def test_the_invented_orders_show_every_store_policy():
+@pytest.fixture(scope="module")
+def shipped_answers():
+    """What the page shows for every invented order, and for none, with one ticket for each team."""
     client = page(*load_invented_orders())
-    numbers = [one_order["number"] for one_order in client.get("/api/store").json()["orders"]]
-    shown = {policy["id"] for number in numbers for policy in ask(client, order_number=number).json()["possible_policies"]}
+    orders = {one_order["number"]: one_order for one_order in client.get("/api/store").json()["orders"]}
+    return [
+        (one_order, ask(client, text, one_order and one_order["number"]).json())
+        for one_order in (*orders.values(), None) for text in TICKETS]
+
+
+def test_the_invented_orders_show_every_store_policy(shipped_answers):
+    shown = {policy["id"] for _, answer in shipped_answers for policy in answer["possible_policies"]}
     assert shown == set(load_store_policies().by_id)
+
+
+def test_the_invented_orders_show_every_template_reply(shipped_answers):
+    shown = {tuple(cited(answer)) for _, answer in shipped_answers}
+    assert shown == {template.policies for template in load_store_replies().with_policy} | {()}
+
+
+def test_the_invented_orders_cover_every_state_way_of_paying_and_number_of_items():
+    orders = [one_order.on(TODAY) for one_order in load_invented_orders()]
+    assert len({one_order.number for one_order in orders}) == len(orders) >= 40
+    for state in ("preparing", "on_the_way", "delivered", "returned", "refunded"):
+        here = [one_order for one_order in orders if one_order.state == state]
+        assert {one_order.payment for one_order in here} == {"card", "cash_on_delivery"}, state
+        assert {len(one_order.items) > 1 for one_order in here} == {False, True}, state
+    assert any(one_order.paid_twice for one_order in orders)
+
+
+def test_every_reply_of_the_shipped_store_is_complete_and_uses_only_facts_that_it_can_show(shipped_answers):
+    for one_order, answer in shipped_answers:
+        where = (one_order and one_order["number"], answer["team"], answer["reply"])
+        texts = [answer["summary"], answer["reply"], *answer["missing_information"]]
+        assert not any("{" in text or "}" in text for text in texts), where
+        assert "حضرتك" in answer["reply"], where
+        assert set(cited(answer)) <= {policy["id"] for policy in answer["possible_policies"]}, where
+        assert bool(answer["cited_policies"]) or not re.search(r"\d", answer["reply"]), where
+        if one_order and len(one_order["items"]) > 1:
+            assert not any(item["name"] in text for item in one_order["items"] for text in texts), where
+        limits = [limit for policy in answer["cited_policies"] for limit in policy["time_limits"]]
+        dates = [limit["last_day"] for limit in limits]
+        dates += [one_order[step] for step in ("delivered_on", "returned_on", "refunded_on") if one_order and one_order[step]]
+        known = {limit["days"] for limit in limits} | {int(part) for day in dates for part in day.split("-")}
+        # The policy text itself holds the 14 days that start only when the order arrives.
+        known |= {int(number) for policy in answer["cited_policies"] for number in re.findall(r"\d+", policy["text"])}
+        assert {int(number) for number in re.findall(r"\d+", answer["reply"])} <= known, where
+
+
+# Verbs and endings that show whether the customer is a man or a woman, and words for "you" other than حضرتك.
+GENDERED = r"\b(?:إنت|انت|إنتي|انتي|عايز|عايزة|محتاج|محتاجة|تقدر|تقدري|تحب|تحبي|ابعت|ابعتي|ابعتلنا|بلغنا|بلغينا|كلمنا|ليك|ليكي|عليك|عليكي|معاك|معاكي|وصلك|من حقك)\b"
+
+
+def test_no_reply_guesses_if_the_customer_is_a_man_or_a_woman(shipped_answers):
+    for _, answer in shipped_answers:
+        assert not re.search(GENDERED, answer["reply"]), answer["reply"]
 
 
 def test_every_store_policy_names_its_article_or_says_it_is_the_stores_choice():
@@ -242,6 +461,12 @@ def test_a_policy_file_with_a_mistake_is_refused(tmp_path, change, message):
 def test_an_order_with_impossible_steps_is_refused(steps):
     with pytest.raises(ValueError, match="order 9001"):
         InventedOrder(number="9001", items=(BLENDER,), payment="card", ordered_days_ago=2, **steps)
+
+
+@pytest.mark.parametrize("detail", ["customer_name", "phone", "address"])
+def test_an_order_with_customer_details_is_refused(detail):
+    with pytest.raises(ValueError, match=detail):
+        order(**{detail: "تجربة"})
 
 
 def test_page_is_right_to_left_and_runs_only_its_own_files():

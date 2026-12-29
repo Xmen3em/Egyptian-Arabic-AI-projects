@@ -46,7 +46,7 @@ class AssistRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     text: Annotated[str, AfterValidator(_within_limit), AfterValidator(TriageRequest.validate_ticket_text)]
-    order_number: str
+    order_number: str | None = None  # left out when the support agent has no order
 
 
 def _refusal(status: int, code: str, message: str) -> JSONResponse:
@@ -72,10 +72,12 @@ def create_page_app(orders: Sequence[InventedOrder], *, today: Callable[[], date
 
     @app.post("/api/assist", response_model=Assistance)
     def assist(request: AssistRequest):
+        day = today()
+        if request.order_number is None:
+            return assistant.assist(request.text, None, day)
         order = by_number.get(request.order_number)
         if order is None:
             return _refusal(404, "unknown_order", f"there is no order {request.order_number}")
-        day = today()
         return assistant.assist(request.text, order.on(day), day)
 
     def serve(path: str, name: str) -> None:

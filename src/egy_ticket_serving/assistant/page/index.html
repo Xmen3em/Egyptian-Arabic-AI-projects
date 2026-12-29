@@ -19,8 +19,8 @@
   <main>
     <form id="ticket-form" class="set">
       <section class="sheet">
-        <label for="order-number">الأوردر <small lang="en" dir="ltr">Order</small></label>
-        <select id="order-number" required></select>
+        <label for="order-number">الأوردر، لو معروف <small lang="en" dir="ltr">Order, if known</small></label>
+        <select id="order-number"></select>
 
         <label for="ticket">رسالة العميل <small lang="en" dir="ltr">Customer message</small></label>
         <textarea id="ticket" dir="auto" rows="6" required aria-describedby="ticket-length"></textarea>
@@ -36,6 +36,7 @@
         <dl>
           <div><dt>الإجمالي <small lang="en" dir="ltr">Total</small></dt><dd id="order-total"></dd></div>
           <div><dt>الدفع <small lang="en" dir="ltr">Payment</small></dt><dd id="order-payment"></dd></div>
+          <div id="order-paid-twice"><dt>عمليات الدفع <small lang="en" dir="ltr">Payments</small></dt><dd>ظاهر عمليتين <small lang="en" dir="ltr">Two shown</small></dd></div>
           <div><dt>الحالة <small lang="en" dir="ltr">Status</small></dt><dd id="order-state"></dd></div>
           <div><dt>اتطلب يوم <small lang="en" dir="ltr">Ordered</small></dt><dd id="order-ordered"></dd></div>
           <div><dt>الميعاد المتفق عليه <small lang="en" dir="ltr">Agreed date</small></dt><dd id="order-agreed"></dd></div>
@@ -48,8 +49,8 @@
 
     <div class="set" aria-live="polite">
       <section id="empty" class="sheet empty">
-        <p>المسودة هتظهر هنا بعد اختيار الأوردر ولصق رسالة العميل.</p>
-        <p lang="en" dir="ltr">The draft appears here after you pick an order and paste the message.</p>
+        <p>المسودة هتظهر هنا بعد لصق رسالة العميل. من غير أوردر، الرد بيسأل عن رقمه.</p>
+        <p lang="en" dir="ltr">The draft appears here after you paste the message. Without an order, it asks for the order number.</p>
       </section>
 
       <section id="draft" class="sheet" aria-labelledby="draft-title" hidden>
@@ -77,23 +78,24 @@
       </section>
 
       <section id="policy" class="copy from-policy" aria-labelledby="policy-title" hidden>
-        <h2 id="policy-title">سياسة المتجر <bdi id="policy-id"></bdi> <small lang="en" dir="ltr">Store policy</small></h2>
-        <p id="policy-text"></p>
-        <p id="policy-english" class="english" lang="en" dir="ltr"></p>
-        <p id="time-used" class="time-used"></p>
-        <ol id="days" class="days" aria-hidden="true"></ol>
-        <p id="policy-source" class="english" lang="en" dir="ltr"></p>
+        <h2 id="policy-title">الرد مبني على سياسة المتجر <small lang="en" dir="ltr">Cited store policy</small></h2>
+        <ul id="cited-policies" class="policies"></ul>
+      </section>
+
+      <section id="ask-first" class="copy" aria-labelledby="ask-first-title" hidden>
+        <h2 id="ask-first-title">السياسة بتتحدد بعد رد العميل <small lang="en" dir="ltr">Ask first</small></h2>
+        <p>الرد بيسأل عن المعلومة الناقصة، من غير أي وعد أو ميعاد.</p>
       </section>
 
       <section id="no-policy" class="copy" aria-labelledby="no-policy-title" hidden>
         <h2 id="no-policy-title">مفيش سياسة مناسبة <small lang="en" dir="ltr">No policy found</small></h2>
-        <p>الرد بيقول إن زميل هيراجع الرسالة، من غير أي وعد أو ميعاد. السياسات الممكنة للأوردر ده موجودة تحت.</p>
+        <p>الرد بيقول إن زميل هيراجع الرسالة، من غير أي وعد أو ميعاد. السياسات الممكنة موجودة تحت.</p>
       </section>
 
       <section id="possible" class="copy from-policy" hidden>
         <details>
-          <summary>السياسات الممكنة للأوردر ده <small lang="en" dir="ltr">Possible policies for this order</small></summary>
-          <ul id="possible-policies" class="possible"></ul>
+          <summary>السياسات الممكنة <small lang="en" dir="ltr">Possible policies</small></summary>
+          <ul id="possible-policies" class="policies"></ul>
         </details>
       </section>
     </div>

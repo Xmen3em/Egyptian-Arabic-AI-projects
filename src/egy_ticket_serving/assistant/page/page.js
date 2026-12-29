@@ -17,7 +17,9 @@ const STATES = {
   refunded: ["المبلغ اترد", "Refunded"],
 };
 const NOT_DELIVERED = ["لسه ما وصلش", "Not yet"];
+const NEVER_DELIVERED = ["ما وصلش", "Not delivered"];
 const NO_AGREED_DATE = ["مفيش", "None"];
+const NO_ORDER = "من غير أوردر (No order)";
 
 const SERVER_DOWN = "البرنامج مش شغال على الكمبيوتر ده. محتاج يتشغل من جديد، وبعدها تتفتح الصفحة تاني.";
 const TICKET_REFUSED = "الرسالة فاضية أو فيها رموز مش مقروءة. محتاجة تتنسخ من جديد.";
@@ -27,7 +29,8 @@ const money = new Intl.NumberFormat("ar-EG-u-nu-latn");
 const calendar = new Intl.DateTimeFormat("ar-EG-u-nu-latn", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 const byId = (id) => document.getElementById(id);
-const pounds = (amount) => `${money.format(amount)} جنيه`;
+// The no-break space keeps an amount on one line next to a long item name.
+const pounds = (amount) => `${money.format(amount)}\u00a0جنيه`;
 const inWords = (isoDate) => calendar.format(new Date(isoDate));
 const limitInWords = ({ name, last_day: lastDay, passed }) =>
   passed ? `مدة ${name} خلصت. آخر يوم كان ${inWords(lastDay)}.` : `مدة ${name} لحد ${inWords(lastDay)}.`;
@@ -66,16 +69,14 @@ function setDate(id, isoDate, whenMissing) {
 }
 
 function orderOption(order) {
-  const option = document.createElement("option");
-  option.value = order.number;
   // An option cannot hold <bdi>, so invisible isolation marks keep a Latin item name in place.
   const items = order.items.map((item) => `\u2068${item.name}\u2069`).join(" و");
-  option.textContent = `${order.number}: ${items}`;
-  return option;
+  return new Option(`${order.number}: ${items}`, order.number);
 }
 
 function showOrder(order) {
-  byId("order").hidden = false;
+  byId("order").hidden = !order;
+  if (!order) return;
   byId("order-heading").textContent = order.number;
   fillList("order-items", order.items.map((item) => {
     const name = document.createElement("bdi");
@@ -84,36 +85,15 @@ function showOrder(order) {
   }));
   byId("order-total").textContent = pounds(order.total_egp);
   setBilingual("order-payment", PAYMENTS[order.payment]);
+  byId("order-paid-twice").hidden = !order.paid_twice;
   setBilingual("order-state", STATES[order.state]);
   setDate("order-ordered", order.ordered_on);
   setDate("order-agreed", order.agreed_on, NO_AGREED_DATE);
-  setDate("order-delivered", order.delivered_on, NOT_DELIVERED);
+  setDate("order-delivered", order.delivered_on, order.refunded_on ? NEVER_DELIVERED : NOT_DELIVERED);
   byId("order-return").hidden = !order.returned_on;
   if (order.returned_on) setDate("order-returned", order.returned_on);
   byId("order-refund").hidden = !order.refunded_on;
   if (order.refunded_on) setDate("order-refunded", order.refunded_on);
-}
-
-function showTimeLimit({ days, days_used: used, last_day: lastDay }) {
-  byId("time-used").textContent = `فات ${used} من ${days} يوم. آخر يوم هو ${inWords(lastDay)}.`;
-  byId("days").replaceChildren(...Array.from({ length: days + 1 }, (_, day) => {
-    const cell = document.createElement("li");
-    cell.textContent = day;
-    if (day < used) cell.className = "used";
-    if (day === used) cell.className = "today";
-    return cell;
-  }));
-}
-
-function showPolicy(policy) {
-  byId("policy").hidden = !policy;
-  byId("no-policy").hidden = Boolean(policy);
-  if (!policy) return;
-  byId("policy-id").textContent = policy.id;
-  byId("policy-text").textContent = policy.text;
-  byId("policy-english").textContent = policy.english;
-  byId("policy-source").textContent = `Source: ${policy.source.reference}`;
-  showTimeLimit(policy.time_limits[0]);
 }
 
 function paragraph(text, className) {
@@ -123,15 +103,43 @@ function paragraph(text, className) {
   return line;
 }
 
-function possiblePolicy(policy) {
+function englishParagraph(text) {
+  const line = paragraph(text, "english");
+  line.lang = "en";
+  line.dir = "ltr";
+  return line;
+}
+
+function policyWithLimits(policy, limits) {
   const id = document.createElement("strong");
   id.dir = "ltr";
   id.textContent = policy.id;
-  const translation = paragraph(policy.english, "english");
-  translation.lang = "en";
-  translation.dir = "ltr";
-  const limits = policy.time_limits.map((limit) => paragraph(limitInWords(limit), "limit"));
-  return [id, paragraph(policy.text, ""), ...limits, translation];
+  return [id, paragraph(policy.text, ""), ...limits, englishParagraph(policy.english)];
+}
+
+function possiblePolicy(policy) {
+  return policyWithLimits(policy, policy.time_limits.map((limit) => paragraph(limitInWords(limit), "limit")));
+}
+
+function timeUsed(limit) {
+  const bar = document.createElement("progress");
+  bar.max = limit.days;
+  bar.value = limit.days_used;
+  bar.ariaHidden = "true"; // the sentence above it says the same
+  return [paragraph(`${limitInWords(limit)} الأيام اللي فاتت: ${limit.days_used} من ${limit.days}.`, "limit"), bar];
+}
+
+function citedPolicy(policy) {
+  // A limit that has passed is already stated above the policies.
+  const open = policy.time_limits.filter((limit) => !limit.passed);
+  return [...policyWithLimits(policy, open.flatMap(timeUsed)), englishParagraph(`Source: ${policy.source.reference}`)];
+}
+
+function showCitedPolicies({ cited_policies: policies, missing_information: missing }) {
+  byId("policy").hidden = policies.length === 0;
+  byId("ask-first").hidden = policies.length > 0 || missing.length === 0;
+  byId("no-policy").hidden = policies.length > 0 || missing.length > 0;
+  fillList("cited-policies", policies.map(citedPolicy));
 }
 
 function showPossiblePolicies(policies) {
@@ -154,7 +162,7 @@ function showAnswer(answer) {
   byId("reply").textContent = answer.reply;
   byId("missing").hidden = answer.missing_information.length === 0;
   fillList("missing-items", answer.missing_information.map((item) => [item]));
-  showPolicy(answer.cited_policies[0]);
+  showCitedPolicies(answer);
   showPossiblePolicies(answer.possible_policies);
 }
 
@@ -162,7 +170,7 @@ function showAnswer(answer) {
 function clearAnswer() {
   latestQuestion += 1;
   byId("empty").hidden = false;
-  for (const id of ["draft", "passed", "policy", "no-policy", "possible"]) byId(id).hidden = true;
+  for (const id of ["draft", "passed", "policy", "ask-first", "no-policy", "possible"]) byId(id).hidden = true;
   byId("error").textContent = "";
 }
 
@@ -179,7 +187,7 @@ async function askForDraft(event) {
     const response = await fetch("/api/assist", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: ticket.value, order_number: orderNumber.value }),
+      body: JSON.stringify({ text: ticket.value, order_number: orderNumber.value || null }),
     });
     const answer = await response.json();
     if (question !== latestQuestion) return;
@@ -201,10 +209,10 @@ async function start() {
     return;
   }
   orders = new Map(store.orders.map((order) => [order.number, order]));
-  orderNumber.replaceChildren(...store.orders.map(orderOption));
+  // No order comes first, so a forgotten choice asks for the number and never uses the wrong order.
+  orderNumber.replaceChildren(new Option(NO_ORDER, ""), ...store.orders.map(orderOption));
   ticket.maxLength = store.max_ticket_characters;
   showLength();
-  showOrder(store.orders[0]);
 }
 
 form.addEventListener("submit", askForDraft);
