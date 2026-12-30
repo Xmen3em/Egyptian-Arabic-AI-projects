@@ -37,7 +37,7 @@ Code decides every fact: dates, amounts and which store policies can apply. A wr
 12. As a support agent, I want a reply to use only periods, amounts and dates from the store policy or the order, so that I never send an invented promise.
 13. As a support agent, I want a clear statement when the time limit has passed, so that I can explain the refusal politely.
 14. As a support agent, I want the store's fixed safety reply for smoke, fire or a shock, so that nothing dangerous depends on a language model.
-15. As a support agent, I want a warning on urgent or uncertain tickets, so that I read them more carefully.
+15. As a support agent, I want a strong warning for danger and urgent tickets and only a quiet note for uncertain ones, each with its reason, so that I still notice the strong ones.
 16. As a support agent, I want to see why a draft was rejected and get the template reply in its place, so that I always have something usable.
 17. As a support agent, I want "No policy found" and a reply without promises when nothing covers the ticket, so that I ask a colleague and don't guess.
 18. As a support agent, I want the reply to a possible double payment to say that a person checks first, so that no refund is promised too early.
@@ -81,7 +81,7 @@ Code decides every fact: dates, amounts and which store policies can apply. A wr
 
 ## Implementation Decisions
 
-**One main module with one function.** It takes a ticket, an order or none, a writer and optional corrections. It returns the whole result: team, urgency, review flag, order facts, possible policies, summary, draft reply, cited policies, missing information, checks, and where the reply came from (writer, template or safety reply). The local page, the online demo and the test runners all call this function. None of them repeats its rules.
+**One main module with one function.** It takes a ticket, an order or none, a writer and optional corrections. It returns the whole result: team, urgency, warnings with their reasons, what to do now in case of danger, order facts, possible policies, summary, draft reply, cited policies, missing information, checks, and where the reply came from (writer, template or safety reply). The local page, the online demo and the test runners all call this function. None of them repeats its rules.
 
 **Fixed order of steps, run by code:** clean the text, sort it with `clf-v1`, load the order, work out the order facts, keep the possible policies, call the writer, check the draft, choose what to show. No step is chosen by a language model.
 
@@ -109,7 +109,13 @@ Code decides every fact: dates, amounts and which store policies can apply. A wr
 
 **What is shown**
 
-- **Safety reply** when the ticket is sorted as product and high urgency, when the writer cites `SAFE`, or when the support agent picks it.
+- **Safety reply** when one of these is true:
+  - the ticket holds a danger word from the store's list, whatever the sorting says, also in billing;
+  - the ticket is sorted as high urgency in any team except billing. This is wider than "product and high urgency" on purpose, because the team is often wrong;
+  - the support agent says that there is danger;
+  - the writer cites `SAFE`. This comes with ticket 06, when a writer can cite a policy.
+- It is one fixed text without the greeting. It is the same with an order, without one and with several items, and it says nothing about a return, money or a fault. The page also tells the support agent what to do now.
+- **Strong warning** for danger, and for high urgency in billing. **Quiet note** when the review rule finds the urgency uncertain, because that is true for about half of all tickets. Each names its reason.
 - **Template reply, with the reason,** when the draft fails a check, is cut off, or the writer is not available.
 - **Checks:** the format is valid; cited policies are possible ones; every number, amount and date in the reply, in digits or words, comes from a cited policy, the order or the order facts; the reply is not empty, not too long and mostly in Arabic script. The summary may also repeat numbers from the ticket.
 - Invisible characters are removed from the ticket and from the draft. Model text is shown as plain text, never as HTML.
@@ -146,7 +152,7 @@ A good test here gives a ticket and an order and looks at what the support agent
 - Every store policy at its limits: the last day, the day after, no delivery date, no order.
 - Every order state, with the reply that the support agent sees.
 - Every check with a draft that passes and one that fails, including numbers written as Arabic words, Arabic digits and Western digits.
-- The safety reply for each of its three causes.
+- The safety reply for each of its causes, and everyday words that look like danger and must not cause it.
 - The 500-character limit, empty text, invisible characters and text that looks like HTML.
 - The triage server's endpoints, API key and reported hash stay the same.
 - Published reports can be recomputed from their published answers.
@@ -170,7 +176,7 @@ A good test here gives a ticket and an order and looks at what the support agent
 
 ## Further Notes
 
-- `clf-v1` makes mistakes: on validation its routing macro-F1 is 0.677 and it finds 24 of 34 high-urgency tickets. The corrections and the second cause of the safety reply exist for this reason. A danger ticket can still be missed by both.
+- `clf-v1` makes mistakes: on validation its routing macro-F1 is 0.677 and it finds 24 of 34 high-urgency tickets. The corrections, the danger words and the support agent's own button exist for this reason. A danger ticket without a listed word can still be missed: on validation, 3 of 12 are.
 - The strict number check will also reject some good replies, for example one that repeats a phone model from the ticket. Such cases are counted in every report.
 - Not known yet: the speed and memory of these models in practice, and the effect of a forced format on Arabic quality. The small test jobs answer this.
 - The law was read in two matching law-firm copies, not in the official gazette.

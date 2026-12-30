@@ -12,3 +12,4 @@
 - [ ] Invisible characters are removed from the ticket and from the draft.
 - [ ] Each check has a test that passes and one that fails, with a stand-in writer.
 - [ ] Trick messages have no effect beyond the text of the draft.
+- [ ] When the writer cites `SAFE`, the support agent gets the safety reply and not the writer's text. (Moved here from ticket 04, because no writer could cite a policy yet.)

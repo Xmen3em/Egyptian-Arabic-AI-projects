@@ -47,6 +47,7 @@ class AssistRequest(BaseModel):
 
     text: Annotated[str, AfterValidator(_within_limit), AfterValidator(TriageRequest.validate_ticket_text)]
     order_number: str | None = None  # left out when the support agent has no order
+    danger: bool = False  # true when the support agent says that there is danger
 
 
 def _refusal(status: int, code: str, message: str) -> JSONResponse:
@@ -74,11 +75,11 @@ def create_page_app(orders: Sequence[InventedOrder], *, today: Callable[[], date
     def assist(request: AssistRequest):
         day = today()
         if request.order_number is None:
-            return assistant.assist(request.text, None, day)
+            return assistant.assist(request.text, None, day, danger_reported=request.danger)
         order = by_number.get(request.order_number)
         if order is None:
             return _refusal(404, "unknown_order", f"there is no order {request.order_number}")
-        return assistant.assist(request.text, order.on(day), day)
+        return assistant.assist(request.text, order.on(day), day, danger_reported=request.danger)
 
     def serve(path: str, name: str) -> None:
         @app.get(path)

@@ -1,5 +1,6 @@
 /* An Egyptian carbon-copy invoice book: a white sheet with a coloured copy torn along the dashes.
-   Pink always means "from the order" and yellow always means "from a store policy". */
+   Pink always means "from the order" and yellow always means "from a store policy".
+   A strong warning is a red frame with a sign and a title, so it never depends on the colour alone. */
 :root {
   --desk: #dbe2ea;
   --paper: #ffffff;
@@ -58,8 +59,21 @@ button:disabled { background: var(--quiet); cursor: progress; }
 dl div { display: flex; justify-content: space-between; gap: 1rem; }
 dd { flex: none; font-weight: 400; }
 
+.strong-warning { border: 4px solid var(--stop); }
+.strong-warning :is(h2, h3) { color: var(--stop); font-size: 1.25rem; font-weight: 800; line-height: 1.4; }
+.strong-warning h3 { margin-block-start: 1.25rem; font-size: 1.05rem; }
+.strong-warning :is(ul, ol) { margin-block-start: 0.5rem; padding-inline-start: 1.4rem; }
+.strong-warning ul { font-weight: 700; }
+.strong-warning + .strong-warning { border-block-start: 0; }
+#warnings:not(:empty) { margin-block-end: 1.25rem; }
+.strong-warning li small { display: block; margin: 0; text-align: right; }
+.strong-warning li + li { margin-block-start: 0.4rem; }
+
+.report-danger { width: auto; margin-block-start: 0.75rem; padding: 0.35rem 0.9rem; color: var(--stop); background: var(--paper); border: 1.5px solid var(--stop); font-size: 0.95rem; }
+.report-danger:hover { color: var(--paper); background: var(--stop); }
+
 .empty { min-height: 15rem; display: grid; place-content: center; text-align: center; color: var(--quiet); }
-.sorting { display: flex; flex-wrap: wrap; gap: 0.25rem 2.5rem; margin-block-end: 1.25rem; }
+.sorting { display: flex; flex-wrap: wrap; gap: 0.25rem 2.5rem; margin-block-end: 0.5rem; }
 .sorting div { gap: 0.6rem; }
 .sorting .high { color: var(--stop); font-weight: 700; }
 .sheet h2:not(:first-child), #missing { margin-block-start: 1.25rem; }

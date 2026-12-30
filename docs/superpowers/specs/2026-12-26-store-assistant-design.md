@@ -75,9 +75,9 @@ All three are built and compared. **The best one is used, even if it is not the 
    - every number, amount and date in the reply, in digits or in words, is in a cited policy, in the order, or worked out from the order by code;
    - the reply is not empty, not too long and mostly in Arabic script. Product names may be in English.
 6. If a check fails, the page shows the template reply and says why.
-7. For danger, such as smoke or a shock, the page always shows the store's fixed text and never a Qwen reply.
+7. For danger, such as smoke or a shock, the page always shows the store's fixed text and never a Qwen reply. It does so when the ticket holds a [danger word](../../../configs/store-danger-words-v1.yaml), when it is sorted as HIGH outside billing, when the support agent says so, or when Qwen cites `SAFE`.
 8. If no store policy covers the message, the reply says that a colleague will check, with no promise and no deadline.
-9. HIGH and `needs_review` messages get a clear warning. Every reply needs a person.
+9. Danger and HIGH messages get a strong warning. The rest of `needs_review` gets a quiet note, because it covers about half of all messages. Each names its reason. Every reply needs a person.
 
 The code check cannot catch a wrong promise without a number, such as "we will replace it today". The tests below count those by reading.
 
@@ -106,7 +106,7 @@ Every policy has an ID, a short Arabic text and a source: an article of the law,
 | `LATE` | Delivery after the agreed date, or after 30 days if no date was agreed: the customer can cancel, at no cost, within 14 days of the delay or of receipt, whichever is later | Article 40 |
 | `SHIP-BACK` | The store pays return shipping in every case | Store's choice; see below |
 | `PAY-2X` | Possible double charge: a person checks the payment first. No refund is promised before that. | Store's choice |
-| `SAFE` | Danger, such as smoke or a shock: stop using it, and a person calls at once | Store's choice |
+| `SAFE` | Danger, such as smoke or a shock: stop using it, and a person calls at once. It names the fire service (180) and the ambulance (123). | Store's choice |
 
 A time limit has two policies, one for each side. For example, after 14 days `RET-14` is replaced by a policy that says why a changed mind is no longer accepted.
 
@@ -231,7 +231,7 @@ Each step ends with something to see. The next one starts after the user agrees.
 ## Decisions added on 2026-12-30
 
 1. Code checks the time limits and removes store policies that can't apply. Qwen chooses from the rest and writes.
-2. For danger, the reply is always the store's fixed text.
+2. For danger, the reply is always the store's fixed text. Code finds danger with a word list too, because `clf-v1` alone finds only 4 of 12 danger tickets on validation.
 3. When no store policy fits, the reply says that a colleague will check, without a promise.
 4. The support agent can change the team or the store policy. In tests nobody corrects anything.
 5. Cash on delivery is refunded in cash by the courier, or to a mobile wallet, within 7 days.

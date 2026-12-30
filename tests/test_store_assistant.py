@@ -9,6 +9,7 @@ import yaml
 
 from egy_ticket_serving.assistant import page_server
 from egy_ticket_serving.assistant.page_server import create_page_app
+from egy_ticket_serving.assistant.danger import DANGER_WORDS, load_danger_words
 from egy_ticket_serving.assistant.store import (
     POLICIES, InventedOrder, load_invented_orders, load_store_policies, load_store_replies,
 )
@@ -71,8 +72,8 @@ def page(*orders):
     return TestClient(create_page_app(orders or (order(),), today=lambda: TODAY), base_url="http://127.0.0.1")
 
 
-def ask(client, text=BROKEN_BLENDER, order_number="9001"):
-    return client.post("/api/assist", json={"text": text, "order_number": order_number})
+def ask(client, text=BROKEN_BLENDER, order_number="9001", **more):
+    return client.post("/api/assist", json={"text": text, "order_number": order_number, **more})
 
 
 def possible(one_order):
@@ -89,6 +90,19 @@ def is_general(answer):
     return (
         not answer["cited_policies"] and not answer["missing_information"] and "زميل" in answer["reply"]
         and not re.search(r"\d", answer["reply"]))
+
+
+def is_safety(answer):
+    """The store's fixed text for danger, with what the support agent must do now."""
+    return (
+        cited(answer) == ["SAFE"] and answer["reply"] == load_store_replies().safety.reply
+        and not answer["missing_information"] and bool(answer["what_to_do_now"]))
+
+
+def reasons(answer, kind):
+    """The reasons that one warning names, or None if the page doesn't show this warning."""
+    found = [warning["reasons"] for warning in answer["warnings"] if warning["kind"] == kind]
+    return " ".join(reason["text"] for reason in found[0]) if found else None
 
 
 def test_return_inside_the_time_limit_gets_the_policy_the_last_day_and_a_reply():
@@ -169,12 +183,155 @@ def test_without_a_policy_the_reply_promises_nothing(text, one_order):
     assert is_general(ask(page(one_order), text).json())
 
 
-@pytest.mark.parametrize("text", [FIRE, SHOCK_SORTED_AS_DELIVERY])
-@pytest.mark.parametrize("one_order", [order(), on_the_way(2), order(delivered_days_ago=60), None],
-                         ids=["delivered", "on the way", "under warranty", "no order"])
-def test_an_urgent_ticket_that_is_not_about_money_waits_for_a_colleague(text, one_order):
+SHOCK_SORTED_AS_BILLING = "مراتي اتكهربت من الغلاية"
+# Danger as people write it. Sorting alone would miss the ones with low or normal urgency.
+DANGER = {
+    FIRE: "نار", SHOCK_SORTED_AS_DELIVERY: "شرار", SHOCK_SORTED_AS_BILLING: "اتكهربت",
+    "الجهاز ولع نار": "ولع", "ريحة شياط طالعة من المروحة": "شياط",
+    "الشاحن سخن جدا وطلع دخان وخايف يولع": "دخان", "الغلاية طلعت شرر وكهربتني، خطر جدًا": "شرر",
+    "المكواة ولعت وعايز أرجعها وآخد فلوسي": "ولعت",
+    "البطارية بتاعت الباور بانك منفوخة": "منفوخة", "الفيشة ساحت في الحيطة": "ساحت", "الشاحن فرقع في وشي": "فرقع",
+    "إيدي اتجرحت من طرف الخلاط": "اتجرحت", "ناااار طالعة من السلك": "ناااار", "السلك اتعرّى وبيشرّر": "اتعرّى",
+    "تصاعد الدخان من المكواة": "الدخان", "تعرضتُ لصعقة كهربائية من السخان": "لصعقة",
+    "حدث انفجار في بطارية الهاتف": "انفجار", "لاحظتُ دخانًا يخرج من الجهاز": "دخانًا", "اشتعل الشاحن وهو في المقبس": "اشتعل",
+    "الدفاية دي خطر على العيال": "خطر", "حسيت بلسعة كهربا من الخلاط": "بلسعة",
+    "في نـــار في السلك": "نـــار", "طلع د\u200cخان من الجهاز": "د\u200cخان", "اللمبة مش بتولع وطلع منها دخان": "دخان",
+    "There is SMOKE coming out of the blender": "SMOKE", "The charger is melting": "melting",
+    "my son got an electric shock from the kettle": "shock",
+    "el shahen tele3 meno do5an": "do5an", "el ghalaya kahrabetny": "kahrabetny", "el makwa walla3et": "walla3et",
+    "el battery enfagaret": "enfagaret", "el sekina garahet eedy": "garahet", "في ريحة غاز في المطبخ من الجهاز": "غاز",
+}
+
+
+@pytest.mark.parametrize(("text", "word"), DANGER.items())
+def test_a_danger_word_gets_the_safety_reply_whatever_the_sorting_says(text, word):
+    answer = ask(page(), text).json()
+    assert is_safety(answer)
+    assert word in reasons(answer, "danger")
+
+
+def test_the_reason_names_only_the_danger_words_each_once():
+    answer = ask(page(), "الشاحن <img src=x>دخان،نار...دخان والسلك اتعرّى!").json()
+    assert reasons(answer, "danger").startswith("كلام عن خطر في الرسالة: دخان، نار، والسلك، اتعرّى.")
+
+
+def test_danger_is_caught_where_the_sorting_misses_it():
+    sorting = {text: ask(page(), text).json() for text in (SHOCK_SORTED_AS_BILLING, "الجهاز ولع نار")}
+    assert [(answer["team"], answer["urgency"]) for answer in sorting.values()] == [("BILLING", "LOW"), ("PRODUCT", "LOW")]
+
+
+@pytest.mark.parametrize("text", [
+    "التيشيرت لونه ناري جميل", "الكهربا قاطعة عندنا والمندوب مش عارف يوصل", "عندكم غلاية كهربائية؟",
+    "اللمبة مش بتولع من أول يوم", "أسعاركم نار والله", "حرقتوا دمي بالتأخير ده", "لون القميص ساح على باقي الهدوم",
+    "عايز جراب anti shock للموبايل", "الأوردر هيوصل قبل رمضان ولا لأ؟ والعنوان صح؟", "عايز أرجع المنتج، ورمضان كريم",
+    "دفعت 200 دينار", "شكرًا يا أستاذي، عايز أرجع المنتج", "عندكم مصابيح؟", "الدفاية دي بتشتغل غاز ولا كهربا؟", "عندكم غلاية لسعة 2 لتر؟",
+    "خطر على بالي سؤال: عندكم فرع في إسكندرية؟", "3andoko ghalaya kahraba?",
+])
+def test_everyday_words_that_look_like_danger_get_an_ordinary_reply(text):
+    answer = ask(page(), text).json()
+    assert not is_safety(answer) and reasons(answer, "danger") is None and answer["what_to_do_now"] == []
+
+
+@pytest.mark.parametrize("text", [FIRE, SHOCK_SORTED_AS_DELIVERY, SHOCK_SORTED_AS_BILLING])
+@pytest.mark.parametrize("one_order", [
+    order(), on_the_way(2), on_the_way(9, agreed_days_after_order=3), order(delivered_days_ago=60), returned(3),
+    order(paid_twice=True), order(items=(BLENDER, SHIRT, PRINTED_MUG)), None,
+], ids=["delivered", "on the way", "late", "under warranty", "returned", "paid twice", "several items", "no order"])
+def test_the_safety_reply_is_the_same_for_every_order_and_without_one(text, one_order):
     client = page(one_order) if one_order else page()
-    assert is_general(ask(client, text, one_order and one_order.number).json())
+    assert is_safety(ask(client, text, one_order and one_order.number).json())
+
+
+def test_the_safety_reply_talks_only_about_safety():
+    reply = ask(page(), "المكواة ولعت وعايز أرجعها وآخد فلوسي").json()["reply"]
+    for needed in ("فورًا", "استخدام", "الكهربا", "لو ده آمن", "زميل", "حضرتك"):
+        assert needed in reply
+    for other in ("رجاع", "استرجاع", "استرداد", "استبدال", "المبلغ", "فلوس", "عيب", "ضمان", "رقم الأوردر"):
+        assert other not in reply
+
+
+def test_the_safety_reply_and_its_policy_give_the_same_emergency_numbers():
+    answer = ask(page(), FIRE).json()
+    [safe] = answer["cited_policies"]
+    for text in (answer["reply"], safe["text"], safe["english"]):
+        assert set(re.findall(r"\d+", text)) == {"180", "123"}  # fire, then ambulance
+    assert re.search("المطافي 180.*الإسعاف 123", answer["reply"])
+
+
+# clf-v1 sorts this one as product and high urgency, and it holds none of the danger words.
+URGENT_WITHOUT_A_DANGER_WORD = "السخان الكهربا وقع على العيال وهو شغال"
+
+
+def test_high_urgency_outside_billing_is_enough_for_the_safety_reply():
+    answer = ask(page(), URGENT_WITHOUT_A_DANGER_WORD).json()
+    assert (answer["urgency"], answer["team"] != "BILLING") == ("HIGH", True)
+    assert is_safety(answer) and "مستعجلة" in reasons(answer, "danger")
+
+
+@pytest.mark.parametrize("text", [SEND_IT_BACK, CHARGED_TWICE, ANY_BRANCH])
+@pytest.mark.parametrize("order_number", ["9001", None])
+def test_the_support_agent_can_say_that_there_is_danger(text, order_number):
+    client = page()
+    assert not is_safety(ask(client, text, order_number).json())
+    answer = ask(client, text, order_number, danger=True).json()
+    assert is_safety(answer) and "موظف الدعم" in reasons(answer, "danger")
+
+
+def test_high_urgency_in_billing_keeps_its_reply_and_gets_a_strong_warning():
+    answer = ask(page(), CHARGED_TWICE).json()
+    assert cited(answer) == ["PAY-2X"] and reasons(answer, "danger") is None
+    assert "الحسابات" in reasons(answer, "high_urgency")
+
+
+def test_an_urgent_billing_ticket_with_danger_shows_both_warnings():
+    answer = ask(page(), CHARGED_TWICE + "، والشاحن طلع منه دخان").json()
+    assert (answer["team"], answer["urgency"]) == ("BILLING", "HIGH") and is_safety(answer)
+    assert [warning["kind"] for warning in answer["warnings"]][:2] == ["danger", "high_urgency"]
+
+
+# Each reason comes from one trigger of the review rule: a low probability, a small gap and a word from urgent tickets.
+NOT_SURE, CLOSE, URGENT_WORD = "مش واثق", "قريبين", "رسايل مستعجلة"
+
+
+@pytest.mark.parametrize(("text", "named"), [
+    (STOPPED_WORKING, {NOT_SURE, CLOSE}), ("القميص متوفر بلون أزرق؟", {CLOSE}), ("عندكم سلم ستانلس؟", {URGENT_WORD}),
+])
+def test_uncertain_sorting_gets_a_note_that_names_its_own_reasons(text, named):
+    answer = ask(page(), text).json()
+    note = reasons(answer, "uncertain")
+    assert {words for words in (NOT_SURE, CLOSE, URGENT_WORD) if words in note} == named
+    assert not is_safety(answer) and len(answer["warnings"]) == 1
+
+
+def test_a_ticket_that_is_sorted_with_confidence_has_no_warning():
+    assert ask(page(), BROKEN_BLENDER).json()["warnings"] == []
+
+
+def test_every_warning_has_a_title_and_a_reason_in_arabic_and_in_english(shipped_answers):
+    kinds = set()
+    for _, answer in shipped_answers:
+        for warning in answer["warnings"]:
+            kinds.add(warning["kind"])
+            for text in (warning, *warning["reasons"]):
+                assert re.search(r"[\u0621-\u064a]", text.get("text", text.get("title"))) and text["english"].isascii()
+            assert warning["reasons"]
+    assert kinds == {"danger", "high_urgency", "uncertain"}
+
+
+@pytest.mark.parametrize(("change", "message"), [
+    (lambda words: words["danger"]["fire"].append("نار"), "نار"),
+    (lambda words: words["danger"]["fire"].append("* + دخان"), "letters"),
+    (lambda words: words["danger"]["fire"].append('"*نار*"'), "letters"),
+    (lambda words: words["everyday"].append("مش، نار"), "letters"),
+    (lambda words: words["danger"].update(smoke=[]), "smoke"),
+], ids=["same word twice", "a star alone", "quote marks in a word", "a comma in a phrase", "a kind without words"])
+def test_a_danger_word_file_with_a_mistake_is_refused(tmp_path, change, message):
+    words = yaml.safe_load(DANGER_WORDS.read_text(encoding="utf-8"))
+    change(words)
+    path = tmp_path / "words.yaml"
+    path.write_text(yaml.safe_dump(words, allow_unicode=True), encoding="utf-8")
+    with pytest.raises(ValueError, match=message):
+        load_danger_words(path)
 
 
 @pytest.mark.parametrize("text", [WHERE_IS_IT, SEND_IT_BACK, WHERE_IS_MY_MONEY, STOPPED_WORKING, ANY_BRANCH, CHARGED_TWICE])
@@ -394,7 +551,7 @@ def test_the_invented_orders_show_every_store_policy(shipped_answers):
 
 def test_the_invented_orders_show_every_template_reply(shipped_answers):
     shown = {tuple(cited(answer)) for _, answer in shipped_answers}
-    assert shown == {template.policies for template in load_store_replies().with_policy} | {()}
+    assert shown == {template.policies for template in load_store_replies().with_policy} | {("SAFE",), ()}
 
 
 def test_the_invented_orders_cover_every_state_way_of_paying_and_number_of_items():

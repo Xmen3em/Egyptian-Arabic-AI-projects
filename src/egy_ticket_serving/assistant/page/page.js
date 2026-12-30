@@ -20,6 +20,7 @@ const NOT_DELIVERED = ["لسه ما وصلش", "Not yet"];
 const NEVER_DELIVERED = ["ما وصلش", "Not delivered"];
 const NO_AGREED_DATE = ["مفيش", "None"];
 const NO_ORDER = "من غير أوردر (No order)";
+const DO_THIS_NOW = { text: "المطلوب دلوقتي", english: "Do this now" };
 
 const SERVER_DOWN = "البرنامج مش شغال على الكمبيوتر ده. محتاج يتشغل من جديد، وبعدها تتفتح الصفحة تاني.";
 const TICKET_REFUSED = "الرسالة فاضية أو فيها رموز مش مقروءة. محتاجة تتنسخ من جديد.";
@@ -39,6 +40,7 @@ const form = byId("ticket-form");
 const ticket = byId("ticket");
 const orderNumber = byId("order-number");
 const button = form.querySelector("button");
+const reportDanger = byId("report-danger");
 
 let orders = new Map();
 let latestQuestion = 0;
@@ -152,6 +154,59 @@ function showPossiblePolicies(policies) {
   fillList("passed-limits", [...byName.values()].map((limit) => [limitInWords(limit), " ", english(limit.english)]));
 }
 
+const bilingualLine = ({ text, english: translation }) => [text, " ", english(translation)];
+
+function bulletList(tag, texts) {
+  const list = document.createElement(tag);
+  list.append(...texts.map((text) => {
+    const item = document.createElement("li");
+    item.append(...bilingualLine(text));
+    return item;
+  }));
+  return list;
+}
+
+function strongWarning({ title, english: translation, reasons }, steps) {
+  const section = document.createElement("section");
+  section.className = "sheet strong-warning";
+  const heading = document.createElement("h2");
+  heading.tabIndex = -1;
+  const sign = document.createElement("span");
+  sign.ariaHidden = "true"; // the title says the same
+  sign.textContent = "\u26a0\ufe0e ";
+  heading.append(sign, ...bilingualLine({ text: title, english: translation }));
+  section.append(heading, bulletList("ul", reasons));
+  if (steps.length > 0) {
+    const stepsTitle = document.createElement("h3");
+    stepsTitle.append(...bilingualLine(DO_THIS_NOW));
+    section.append(stepsTitle, bulletList("ol", steps));
+  }
+  return section;
+}
+
+// One short paragraph, because about half of all tickets get this note.
+function quietNote({ title, english: translation, reasons }) {
+  return bilingualLine({
+    text: [`${title}.`, ...reasons.map((reason) => reason.text)].join(" "),
+    english: [`${translation}.`, ...reasons.map((reason) => reason.english)].join(" "),
+  });
+}
+
+function showWarnings({ warnings, what_to_do_now: steps }) {
+  const quiet = warnings.find((warning) => warning.kind === "uncertain");
+  byId("warnings").replaceChildren(...warnings.filter((warning) => warning !== quiet)
+    .map((warning) => strongWarning(warning, warning.kind === "danger" ? steps : [])));
+  byId("uncertain").hidden = !quiet;
+  byId("uncertain").replaceChildren(...(quiet ? quietNote(quiet) : []));
+  const danger = warnings.some((warning) => warning.kind === "danger");
+  reportDanger.hidden = danger;
+  if (!danger) return;
+  // On a phone the warning would be below the order, so danger takes the support agent there.
+  const first = byId("warnings").firstElementChild;
+  first.querySelector("h2").focus();
+  first.scrollIntoView({ block: "nearest" });
+}
+
 function showAnswer(answer) {
   byId("empty").hidden = true;
   byId("draft").hidden = false;
@@ -164,6 +219,7 @@ function showAnswer(answer) {
   fillList("missing-items", answer.missing_information.map((item) => [item]));
   showCitedPolicies(answer);
   showPossiblePolicies(answer.possible_policies);
+  showWarnings(answer); // last, because it can move the focus
 }
 
 // A draft belongs to one ticket and one order, so changing either removes it.
@@ -171,6 +227,7 @@ function clearAnswer() {
   latestQuestion += 1;
   byId("empty").hidden = false;
   for (const id of ["draft", "passed", "policy", "ask-first", "no-policy", "possible"]) byId(id).hidden = true;
+  byId("warnings").replaceChildren();
   byId("error").textContent = "";
 }
 
@@ -178,8 +235,8 @@ function showLength() {
   byId("ticket-length").textContent = `${ticket.value.length} من ${ticket.maxLength} حرف`;
 }
 
-async function askForDraft(event) {
-  event.preventDefault();
+// danger is true when the support agent says that there is danger. Every new question starts without it.
+async function askForDraft(danger) {
   clearAnswer();
   const question = latestQuestion;
   button.disabled = true;
@@ -187,7 +244,7 @@ async function askForDraft(event) {
     const response = await fetch("/api/assist", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: ticket.value, order_number: orderNumber.value || null }),
+      body: JSON.stringify({ text: ticket.value, order_number: orderNumber.value || null, danger }),
     });
     const answer = await response.json();
     if (question !== latestQuestion) return;
@@ -215,7 +272,8 @@ async function start() {
   showLength();
 }
 
-form.addEventListener("submit", askForDraft);
+form.addEventListener("submit", (event) => { event.preventDefault(); askForDraft(false); });
+reportDanger.addEventListener("click", () => askForDraft(true));
 ticket.addEventListener("input", () => { clearAnswer(); showLength(); });
 orderNumber.addEventListener("change", () => { clearAnswer(); showOrder(orders.get(orderNumber.value)); });
 start();

@@ -90,6 +90,10 @@ _Avoid_: Fallback, canned response
 The store's fixed text for danger, such as smoke or an electric shock. No language model ever writes it.
 _Avoid_: Emergency template
 
+**Danger word**:
+A word or phrase on the store's list, such as "smoke" or "got a shock". One of them in a ticket is enough for the safety reply.
+_Avoid_: Keyword, trigger
+
 **Missing information**:
 What the store must ask the customer before it can answer, such as the order number.
 _Avoid_: Clarification, slot

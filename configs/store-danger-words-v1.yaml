@@ -1,0 +1,266 @@
+# Danger words of the invented store. One of them in a ticket is enough for the safety reply, whatever the sorting says.
+# When in doubt, a word stays in: a false alarm costs a phone call, and a missed danger can cost much more.
+# A danger that is told without any of these words is still missed.
+# Written from general knowledge and train tickets. gas, gara7* and garah* were added after the first validation result.
+#
+# How to write an entry:
+#   دخان              the whole word. «ناري» is not «نار».
+#   شرار*             * stands for any letters, or for none
+#   ماس + كهرب*       both must be in the ticket, in any place and any order
+#   بطاري*|battery    | means "or"
+# Not needed here, because code takes care of it: capital letters, أ إ آ ا, ة ه, ى ي, vowel marks, a stretched word such
+# as «ناااار», doubled Latin letters (walla3 is wala3), and و ف ب ل ال at the start of an Arabic word.
+# Careful with a word that starts with و and ends with *: «والع*» would also find «والعنوان».
+
+danger:
+  danger_itself:
+    - خطر
+    - خطرا
+    - خطير
+    - خطيره
+    - خطوره
+    - danger
+    - dangerous
+    - 5atar
+    - khatar
+  smoke:
+    - دخان
+    - دخانا
+    - دخنه
+    - "*يدخن*"
+    - "*تدخن*"
+    - smoke
+    - smoking
+    - do5*n
+    - d5an
+    - dokh*n
+    - du5*n
+    - dukh*n
+  fire:
+    - نار
+    - نارا
+    - نيران
+    - ولع
+    - ولعت
+    - ولعه
+    - ولعوا
+    - والع
+    - والعه
+    - مولع*
+    - "*يولع*"
+    - "*تولع*"
+    - "*شتعل*"
+    - اشتعال
+    - حريق
+    - حريقا
+    - حريقه
+    - لهب
+    - fire
+    - flame*
+    - nar
+    - elnar
+    - "*wala3*"
+    - "*wla3*"
+    - "*wele3*"
+    - wel3
+    - wel3et
+    - 7are2*
+    - 7ari2*
+    - haree2*
+  burning:
+    - شياط
+    - شايط
+    - شايطه
+    - شاط
+    - شاطت
+    - احتراق
+    - "*حترق*"
+    - حرق
+    - حرقت*
+    - حرقن*
+    - حرقان
+    - حروق
+    - محروق*
+    - "*يحرق*"
+    - "*تحرق*"
+    - اتسلخ*
+    - اسودت
+    - اتفحم*
+    - burn
+    - burns
+    - burnt
+    - burned
+    - burning
+    - sheyat
+    - shiyat
+    - shayat
+    - "*7ara2*"
+    - "*7ar2*"
+    - ma7ro*2*
+    - eswadet
+  sparks:
+    - شرار*
+    - شرر
+    - "*يشرر*"
+    - "*تشرر*"
+    - spark
+    - sparks
+    - sparking
+    - sharar*
+    - shrar*
+  electric_shock:
+    - كهرب
+    - كهربت*
+    - كهربن*
+    - مكهرب*
+    - "*يكهرب*"
+    - "*تكهرب*"
+    - لسعت*
+    - لسعن*
+    - لسعه + كهرب*
+    - "*يلسع*"
+    - "*تلسع*"
+    - صعق*
+    - "*تصعق*"
+    - نترتني
+    - نترني
+    - صدمه + كهرب*
+    - ماس|تماس + كهرب*
+    - ماس + حدوث|عمل*|عامل|حصل*
+    - كهربا|كهرباء + بلمس*|المس*|لمست*|مسكتني|بحس|حسيت
+    - قفله + كهرب*
+    - سلك*|اسلاك + عريان*|اتعري|متعري*|مكشوف*
+    - shock
+    - shocks
+    - shocked
+    - electrocut*
+    - short + circuit
+    - "*kahrab"
+    - "*kahrabt*"
+    - "*kahrabet*"
+    - "*kahrabn*"
+    - "*2ahrab"
+    - "*kahreb*"
+    - "*las3et*"
+    - "*lasa3*"
+    - mas + kahrab*
+  explosion:
+    - انفجار*
+    - "*نفجر*"
+    - "*تفجر*"
+    - فرقع*
+    - "*يفرقع*"
+    - "*تفرقع*"
+    - "*طرشق*"
+    - "*طرقع*"
+    - ضرب* + وشي|وشها|وشه|ايدي
+    - explod*
+    - explosion
+    - blew + up
+    - burst
+    - "*nfagar*"
+    - "*nfgar*"
+    - "*far2a3*"
+    - "*far23*"
+  melting:
+    - ساح
+    - ساحت
+    - سايح
+    - سايحه
+    - "*يسيح*"
+    - "*تسيح*"
+    - "*نصهر*"
+    - melt*
+    - sa7et
+    - saye7
+    - sa7 + kahrab*
+  swelling:
+    - بطاري*|باور|battery|batar*|موبايل + منفوخ*|نفخ*|اتنفخ*|بتنفخ
+    - انتفخ*
+    - منتفخ*
+    - swollen
+    - swelling
+    - bulging
+    - battery|batar* + manfo*5*|manfo*kh*
+    - بطاري*|battery + *سرب*|leak*
+  gas:
+    - غاز + ريحه|ريحت*|رائحه|تسريب|تسرب|بيسرب
+    - gas + smell*|leak*
+    - ghaz + re7*|ri7*|tasreeb
+  injury:
+    - "*تجرح*"
+    - "*يجرح*"
+    - جرح
+    - جرحت*
+    - جرحن*
+    - جروح
+    - مجروح*
+    - "*تعور*"
+    - "*يعور*"
+    - عورت*
+    - عورن*
+    - متعور*
+    - نزيف
+    - نزيفا
+    - نزف*
+    - بينزف*
+    - بتنزف*
+    - ينزف
+    - دم + نزل|نازل|بينزل|جابت
+    - اصابه
+    - اصابات
+    - اصيب*
+    - اتصاب*
+    - مصاب
+    - مصابه
+    - مصابين
+    - اتاذي*
+    - هيتاذي*
+    - يتاذي
+    - ورم
+    - ورمت
+    - وارم
+    - وارمه
+    - تورم*
+    - وقع*|اتزحلق* + ضهري|ظهري|راسي|دماغي|رجلي
+    - حساسيه + عملي|عملت*|عمله|عملها|جالي|جاله|جالها
+    - طفح + جلد*
+    - "*ختنق*|اختناق"
+    - "*تسمم*"
+    - injur*
+    - hurt
+    - bleed*
+    - cut + hand|finger|fingers
+    - "*t3awar*"
+    - "*tgara7*"
+    - gara7*
+    - garah*
+
+# Everyday phrases that hold a danger word and mean something else. Code ignores them before it looks for danger.
+# The words must stand next to each other, in this order. A * alone stands for any one word.
+everyday:
+  - خطر* على بال*
+  - مش يولع
+  - مش بيولع
+  - مش بتولع
+  - مش راضي يولع
+  - مش راضيه تولع
+  - بيولع ويطفي
+  - بتولع وتطفي
+  - سعر* نار
+  - اسعار* نار
+  - عرض* نار
+  - عروض* نار
+  - خصومات نار
+  - على نار
+  - "*حرق* دم*"
+  - دم* *حرق*
+  - دم* محروق*
+  - لون* ساح*
+  - لون* * ساح*
+  - لون* *يسيح*
+  - لون* *تسيح*
+  - anti shock
+  - shock proof
+  - shock resistant
+  - free fire

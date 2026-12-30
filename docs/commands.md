@@ -227,3 +227,9 @@ The full run is the same command with `configs/encoder-v1.yaml`, another repo na
 ```
 
 Then open `http://127.0.0.1:8010`. The page needs no key, because it listens only on this computer. `--port` changes the port. It uses template replies and invented orders, and it loads no language model. The [plan](superpowers/specs/2026-12-26-store-assistant-design.md) says what comes next.
+
+Count which tickets get the safety reply, by the sorting alone and with the danger word list. Run it again, with a new version in the name, after every change of `configs/store-danger-words-v1.yaml`. The command refuses an existing file:
+
+```powershell
+.venv\Scripts\python -m evaluation.check_safety_reply --list-changed-after-validation --output artifacts/public/store-safety-validation-v3.json
+```

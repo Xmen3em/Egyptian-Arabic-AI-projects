@@ -53,11 +53,15 @@
         <p lang="en" dir="ltr">The draft appears here after you paste the message. Without an order, it asks for the order number.</p>
       </section>
 
+      <div id="warnings"></div>
+
       <section id="draft" class="sheet" aria-labelledby="draft-title" hidden>
         <dl class="sorting">
           <div><dt>الفريق <small lang="en" dir="ltr">Team</small></dt><dd id="team"></dd></div>
           <div><dt>الاستعجال <small lang="en" dir="ltr">Urgency</small></dt><dd id="urgency"></dd></div>
         </dl>
+        <p id="uncertain" class="hint" hidden></p>
+        <button id="report-danger" class="report-danger" type="button">في خطر؟ اعرض رد السلامة <small lang="en" dir="ltr">Danger? Show the safety reply</small></button>
         <h2>الملخص <small lang="en" dir="ltr">Summary</small></h2>
         <p id="summary"></p>
         <h2 id="draft-title">مسودة الرد <small lang="en" dir="ltr">Draft reply</small></h2>

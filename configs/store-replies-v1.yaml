@@ -1,5 +1,9 @@
-# The template replies of the invented store. Code picks one from the team, the urgency and the order alone,
-# never from single words in the ticket, because the sorting model is often wrong.
+# The template replies of the invented store, and the warnings for the support agent.
+#
+# safety comes first, before every other reply. Code uses it for danger: a danger word from store-danger-words-v1.yaml,
+# high urgency outside billing, or a support agent who says so. It stands alone, without the greeting.
+# Every other reply is picked from the team, the urgency and the order alone, never from single words in the ticket,
+# because the sorting model is often wrong.
 #
 # with_policy is read from top to bottom, and the first entry that fits is used. An entry fits when:
 #   teams           the ticket is sorted to one of these teams
@@ -21,6 +25,24 @@
 # Address the customer with حضرتك and with nouns, not verbs that change with gender: we often don't know it.
 
 greeting: أهلًا بحضرتك، وشكرًا لتواصل حضرتك معانا.
+
+# It must not hold a word about a return, money or a fault. A change here also changes the approved store policy SAFE.
+safety:
+  policies: [SAFE]
+  summary: ممكن يكون في خطر على العميل. سلامته أهم من أي حاجة تانية في الرسالة.
+  reply: |-
+    سلامة حضرتك أهم حاجة عندنا.
+    لازم إيقاف استخدام المنتج فورًا، وفصله من الكهربا لو ده آمن.
+    لو في نار: المطافي 180. ولو حد اتصاب: الإسعاف 123.
+    زميل هيتواصل مع حضرتك فورًا.
+  missing_information: []
+  what_to_do_now:
+    - text: مكالمة العميل فورًا، من غير انتظار رد على الرسالة.
+      english: Call the customer now. Do not wait for an answer.
+    - text: السؤال عن سلامة كل الموجودين، والتأكد إن المنتج متفصل ومحدش بيستعمله.
+      english: Ask if everyone is safe, and if the item is unplugged and not in use.
+    - text: أي كلام عن إرجاع أو فلوس بعد ما نطمن على العميل.
+      english: Talk about a return or money only after that.
 
 with_policy:
   # Payment. This comes first, because it matters more than the state of the order.
@@ -311,3 +333,39 @@ without_policy:
   reply: >-
     رسالة حضرتك وصلت لفريق الدعم، وزميل هيراجعها ويرد على حضرتك.
   missing_information: []
+
+# What the support agent sees above or beside the draft. danger and high_urgency are strong, uncertain is a quiet note.
+# {words} is filled with the danger words, as the customer wrote them.
+warnings:
+  titles:
+    danger:
+      text: ممكن يكون في خطر على العميل
+      english: The customer may be in danger
+    high_urgency:
+      text: رسالة مستعجلة
+      english: Urgent message
+    uncertain:
+      text: درجة الاستعجال مش مؤكدة
+      english: The urgency is uncertain
+  reasons:
+    danger_words:
+      text: "كلام عن خطر في الرسالة: {words}."
+      english: The message has danger words.
+    urgent_outside_billing:
+      text: الرسالة متصنفة مستعجلة ومش عن الحسابات، وده غالبًا معناه خطر.
+      english: Sorted as high urgency and not as billing. That usually means danger.
+    support_agent:
+      text: موظف الدعم قال إن في خطر.
+      english: The support agent says that there is danger.
+    urgent_in_billing:
+      text: الرسالة متصنفة مستعجلة وعن الحسابات. ده غالبًا مبلغ اتخصم مرتين أو عملية مش معروفة.
+      english: Sorted as high urgency and as billing. That is often a double or an unknown charge.
+    low_probability:
+      text: البرنامج مش واثق في درجة الاستعجال.
+      english: The app is not sure about the urgency.
+    small_gap:
+      text: في درجتين استعجال قريبين من بعض.
+      english: Two levels of urgency are close to each other.
+    keyword_high:
+      text: في كلام ظهر قبل كده في رسايل مستعجلة.
+      english: Some words are known from urgent messages.

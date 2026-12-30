@@ -1,0 +1,57 @@
+{
+  "kind": "validation_not_frozen_test",
+  "danger_label": "review_reason safety_hazard",
+  "list_changed_after_validation": true,
+  "validation": {
+    "danger": {
+      "tickets": 12,
+      "safety_reply_by_sorting_alone": 4,
+      "safety_reply_with_the_list": 9,
+      "missed": [
+        "v2_validation_018",
+        "v2_validation_024",
+        "v2_validation_026"
+      ]
+    },
+    "other": {
+      "tickets": 137,
+      "safety_reply_by_sorting_alone": 2,
+      "safety_reply_with_the_list": 2,
+      "false_alarms": [
+        "v2_validation_015",
+        "v2_validation_119"
+      ]
+    },
+    "warnings": {
+      "none": 51,
+      "uncertain": 68,
+      "high_urgency": 19,
+      "danger": 11
+    }
+  },
+  "train": {
+    "danger": {
+      "tickets": 15,
+      "safety_reply_by_sorting_alone": 15,
+      "safety_reply_with_the_list": 15,
+      "missed": []
+    },
+    "other": {
+      "tickets": 218,
+      "safety_reply_by_sorting_alone": 0,
+      "safety_reply_with_the_list": 0,
+      "false_alarms": []
+    },
+    "warnings": {
+      "high_urgency": 33,
+      "none": 185,
+      "danger": 15
+    }
+  },
+  "sha256": {
+    "data/development-v3.json": "d6846a87771a6fd6a57e64a7c598469ec68ed451bbefed474c94161a6644db5e",
+    "configs/store-danger-words-v1.yaml": "f70c4842692781a4067af17b44f31076d22c57a73172da34a68d1fbf6f599cb2",
+    "configs/clf-v1-manifest.json": "df9a3e23a644b3fe7331608b7d83679c1959d0f758eb24213ac493bf27fbde29",
+    "configs/review-rule-v1-manifest.json": "56fdc2735aecb42beeaa53cb7097fc186d41c7c3cefefa4435ab01782d57938a"
+  }
+}

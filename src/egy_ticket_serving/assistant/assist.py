@@ -10,20 +10,31 @@ from types import SimpleNamespace
 from pydantic import BaseModel
 
 from egy_ticket_serving.assistant.arabic import day_and_month, day_month_and_year, days_ago, days_in_words
+from egy_ticket_serving.assistant.danger import DangerWords, load_danger_words
 from egy_ticket_serving.assistant.store import (
-    Order, PolicyReply, PossiblePolicy, StorePolicies, StoreReplies, TemplateText, TimeLimit, load_store_policies,
-    load_store_replies,
+    BilingualText, Order, PolicyReply, PossiblePolicy, StorePolicies, StoreReplies, TemplateText, TimeLimit,
+    WarningKind, WarningReason, load_store_policies, load_store_replies,
 )
 from egy_ticket_serving.contracts.policy import RoutingLabel, UrgencyLabel
 from egy_ticket_serving.frozen_classifier import MANIFEST, FrozenClassifier, load_frozen_classifier
+from egy_ticket_serving.review_rule import ReviewRule, load_review_rule
 
 
 STATES = {"preparing": "بيتجهز", "on_the_way": "في الطريق"}
 
 
+class TicketWarning(BaseModel):
+    kind: WarningKind
+    title: str
+    english: str
+    reasons: list[BilingualText]
+
+
 class Assistance(BaseModel):
     team: RoutingLabel
     urgency: UrgencyLabel
+    warnings: list[TicketWarning]
+    what_to_do_now: list[BilingualText]  # filled only with the safety reply
     possible_policies: list[PossiblePolicy]
     cited_policies: list[PossiblePolicy]
     summary: str
@@ -32,42 +43,77 @@ class Assistance(BaseModel):
 
 
 class StoreAssistant:
-    def __init__(self, classifier: FrozenClassifier, policies: StorePolicies, replies: StoreReplies):
+    def __init__(
+        self, classifier: FrozenClassifier, review_rule: ReviewRule, danger_words: DangerWords, policies: StorePolicies,
+        replies: StoreReplies,
+    ):
         # Checked here, so a reply that names an unknown policy stops the start and not a later ticket.
-        unknown = {policy for template in replies.with_policy for policy in template.policies} - policies.by_id.keys()
+        named = {policy for template in (replies.safety, *replies.with_policy) for policy in template.policies}
+        unknown = named - policies.by_id.keys()
         if unknown:
             raise ValueError(f"template replies name unknown store policies: {sorted(unknown)}")
         self._classifier = classifier
+        self._review_rule = review_rule
+        self._danger_words = danger_words
         self._policies = policies
         self._replies = replies
 
-    def assist(self, ticket: str, order: Order | None, today: date) -> Assistance:
+    def assist(self, ticket: str, order: Order | None, today: date, *, danger_reported: bool = False) -> Assistance:
+        """Everything the support agent sees. danger_reported means that this person says there is danger."""
         team = RoutingLabel(self._classifier.predict(ticket, "routing"))
         urgency = UrgencyLabel(self._classifier.predict(ticket, "urgency"))
+        warnings = self._warnings(ticket, team, danger_reported)
         possible = {policy.id: policy for policy in self._policies.possible(order, today)}
+        if any(warning.kind == "danger" for warning in warnings):
+            return self._safety(team, urgency, warnings, possible)
         template = self._choose(team, urgency, order, possible.keys())
         facts = _facts(order, self._policies.time_limits, today) if order else {}
         reply = [self._replies.greeting, template.reply.format(**facts)]
         missing = list(template.missing_information)
-        cited = template.policies if isinstance(template, PolicyReply) else ()
-        if cited and template.about_item and len(order.items) > 1:
+        if isinstance(template, PolicyReply) and template.about_item and len(order.items) > 1:
             reply.append(self._replies.also_which_item.reply)
             missing.append(self._replies.also_which_item.missing_information)
         return Assistance(
-            team=team, urgency=urgency, possible_policies=list(possible.values()),
-            cited_policies=[possible[policy] for policy in cited], summary=template.summary.format(**facts),
+            team=team, urgency=urgency, warnings=warnings, what_to_do_now=[], possible_policies=list(possible.values()),
+            cited_policies=[possible[policy] for policy in template.policies], summary=template.summary.format(**facts),
             reply="\n".join(reply), missing_information=missing)
 
-    def _choose(self, team: RoutingLabel, urgency: UrgencyLabel, order: Order | None, possible: set[str]) -> TemplateText:
-        """Pick a template from the team, the urgency and the order. The ticket's own words are not read here."""
-        urgent = urgency is UrgencyLabel.HIGH
+    def _warnings(self, ticket: str, team: RoutingLabel, danger_reported: bool) -> list[TicketWarning]:
+        """What the support agent must notice, the most serious first."""
+        triggers = self._review_rule.triggers(ticket, self._classifier.scores(ticket, "urgency"))
+        urgent = "predicted_high" in triggers
+        words = self._danger_words.find(ticket)
         # Outside billing, the labelling policy uses HIGH only for danger.
-        if urgent and team is not RoutingLabel.BILLING:
-            return self._replies.without_policy
+        danger: dict[WarningReason, bool] = {
+            "danger_words": bool(words), "urgent_outside_billing": urgent and team is not RoutingLabel.BILLING,
+            "support_agent": danger_reported}
+        named: dict[WarningKind, list[WarningReason]] = {
+            "danger": [reason for reason, applies in danger.items() if applies],
+            "high_urgency": ["urgent_in_billing"] if urgent and team is RoutingLabel.BILLING else [],
+            "uncertain": [trigger for trigger in triggers if trigger != "predicted_high"]}
+        texts, filled = self._replies.warnings, {"words": "، ".join(words)}
+        return [
+            TicketWarning(kind=kind, title=texts.titles[kind].text, english=texts.titles[kind].english, reasons=[
+                BilingualText(text=texts.reasons[reason].text.format(**filled), english=texts.reasons[reason].english)
+                for reason in reasons])
+            for kind, reasons in named.items() if reasons]
+
+    def _safety(
+        self, team: RoutingLabel, urgency: UrgencyLabel, warnings: list[TicketWarning], possible: dict[str, PossiblePolicy],
+    ) -> Assistance:
+        """The fixed text for danger. No order fact and no other request in the ticket can change it."""
+        safety = self._replies.safety
+        return Assistance(
+            team=team, urgency=urgency, warnings=warnings, what_to_do_now=list(safety.what_to_do_now),
+            possible_policies=list(possible.values()), cited_policies=[possible[policy] for policy in safety.policies],
+            summary=safety.summary, reply=safety.reply, missing_information=list(safety.missing_information))
+
+    def _choose(self, team: RoutingLabel, urgency: UrgencyLabel, order: Order | None, possible: set[str]) -> TemplateText:
+        """Pick a template from the team, the urgency and the order. Danger never comes this far."""
         if order is None:
             return self._replies.without_order
-        # In billing, HIGH is a charge that was taken twice or that the customer does not know.
-        double_payment = urgent or order.paid_twice
+        # Only billing tickets can still be HIGH here: a charge that was taken twice or that the customer does not know.
+        double_payment = urgency is UrgencyLabel.HIGH or order.paid_twice
         for template in self._replies.with_policy:
             if (
                 team in template.teams
@@ -106,4 +152,5 @@ def _facts(order: Order, time_limits: dict[str, TimeLimit], today: date) -> dict
 
 
 def load_store_assistant() -> StoreAssistant:
-    return StoreAssistant(load_frozen_classifier(MANIFEST), load_store_policies(), load_store_replies())
+    return StoreAssistant(
+        load_frozen_classifier(MANIFEST), load_review_rule(), load_danger_words(), load_store_policies(), load_store_replies())

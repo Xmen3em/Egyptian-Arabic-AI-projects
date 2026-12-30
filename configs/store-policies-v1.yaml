@@ -178,8 +178,8 @@ policies:
       kind: store
       reference: Store's choice.
   - id: SAFE
-    text: لو المنتج طلع منه دخان أو نار أو كهربا، لازم إيقاف الاستخدام فورًا وفصله من الكهربا لو ده آمن، وزميل بيتصل بالعميل فورًا.
-    english: If an item gives off smoke, fire or an electric shock, it must not be used and must be unplugged if that is safe, and a colleague calls the customer at once.
+    text: لو المنتج طلع منه دخان أو نار أو كهربا، لازم إيقاف الاستخدام فورًا وفصله من الكهربا لو ده آمن، وزميل بيتصل بالعميل فورًا. لو في نار، المطافي 180. ولو حد اتصاب، الإسعاف 123.
+    english: If an item gives off smoke, fire or an electric shock, it must not be used and must be unplugged if that is safe, and a colleague calls the customer at once. For a fire, the fire service is 180. For an injury, the ambulance is 123.
     source:
       kind: store
-      reference: Store's choice.
+      reference: Store's choice. The numbers are from www.gov.uk/foreign-travel-advice/egypt/getting-help, read on 2026-12-30.

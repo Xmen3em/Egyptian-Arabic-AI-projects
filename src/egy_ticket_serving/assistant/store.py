@@ -1,8 +1,8 @@
-"""The invented store: its orders, its store policies and its template replies."""
+"""The invented store: its orders, its store policies, its template replies and its warnings."""
 
 from datetime import date, timedelta
 from pathlib import Path
-from typing import Literal
+from typing import Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 import yaml
@@ -230,6 +230,7 @@ class TemplateText(_Frozen):
     summary: str = Field(min_length=1)
     reply: str = Field(min_length=1)
     missing_information: tuple[str, ...]
+    policies: tuple[str, ...] = ()
 
 
 class PolicyReply(TemplateText):
@@ -243,6 +244,37 @@ class PolicyReply(TemplateText):
     about_item: bool = False  # with several items, the reply also asks which one
 
 
+class BilingualText(_Frozen):
+    text: str = Field(min_length=1)
+    english: str = Field(min_length=1)
+
+
+class SafetyReply(TemplateText):
+    """The store's fixed text for danger, with what the support agent must do now."""
+
+    policies: tuple[str, ...] = Field(min_length=1)
+    what_to_do_now: tuple[BilingualText, ...] = Field(min_length=1)
+
+
+WarningKind = Literal["danger", "high_urgency", "uncertain"]
+# The last three are triggers of the review rule. Its fourth, predicted_high, is urgent_outside_billing or urgent_in_billing.
+WarningReason = Literal[
+    "danger_words", "urgent_outside_billing", "support_agent", "urgent_in_billing", "low_probability", "small_gap", "keyword_high"]
+
+
+class WarningTexts(_Frozen):
+    titles: dict[WarningKind, BilingualText]
+    reasons: dict[WarningReason, BilingualText]
+
+    @model_validator(mode="after")
+    def validate_complete(self):
+        missing = [name for name in get_args(WarningKind) if name not in self.titles]
+        missing += [name for name in get_args(WarningReason) if name not in self.reasons]
+        if missing:
+            raise ValueError(f"these warnings have no text: {missing}")
+        return self
+
+
 class ExtraQuestion(_Frozen):
     reply: str = Field(min_length=1)
     missing_information: str = Field(min_length=1)
@@ -250,11 +282,13 @@ class ExtraQuestion(_Frozen):
 
 class StoreReplies(_Frozen):
     greeting: str = Field(min_length=1)
+    safety: SafetyReply
     with_policy: tuple[PolicyReply, ...]
     also_which_item: ExtraQuestion
     which_item: TemplateText
     without_order: TemplateText
     without_policy: TemplateText
+    warnings: WarningTexts
 
 
 def _read(path: Path) -> dict:
