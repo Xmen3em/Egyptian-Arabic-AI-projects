@@ -537,11 +537,12 @@ def test_a_cited_policy_is_one_of_the_possible_ones():
 @pytest.fixture(scope="module")
 def shipped_answers():
     """What the page shows for every invented order, and for none, with one ticket for each team."""
-    client = page(*load_invented_orders())
-    orders = {one_order["number"]: one_order for one_order in client.get("/api/store").json()["orders"]}
-    return [
-        (one_order, ask(client, text, one_order and one_order["number"]).json())
-        for one_order in (*orders.values(), None) for text in TICKETS]
+    # Outside a with block, every request opens its own event loop, which takes a local port on Windows for minutes.
+    with page(*load_invented_orders()) as client:
+        orders = {one_order["number"]: one_order for one_order in client.get("/api/store").json()["orders"]}
+        return [
+            (one_order, ask(client, text, one_order and one_order["number"]).json())
+            for one_order in (*orders.values(), None) for text in TICKETS]
 
 
 def test_the_invented_orders_show_every_store_policy(shipped_answers):
@@ -564,23 +565,28 @@ def test_the_invented_orders_cover_every_state_way_of_paying_and_number_of_items
     assert any(one_order.paid_twice for one_order in orders)
 
 
+def check_facts(one_order, answer):
+    """The reply is complete, and every number in it comes from a cited policy or the order."""
+    where = (one_order and one_order["number"], answer["team"], answer["reply"])
+    texts = [answer["summary"], answer["reply"], *answer["missing_information"]]
+    assert not any("{" in text or "}" in text for text in texts), where
+    assert "حضرتك" in answer["reply"], where
+    assert set(cited(answer)) <= {policy["id"] for policy in answer["possible_policies"]}, where
+    assert bool(answer["cited_policies"]) or not re.search(r"\d", answer["reply"]), where
+    if one_order and len(one_order["items"]) > 1:
+        assert not any(item["name"] in text for item in one_order["items"] for text in texts), where
+    limits = [limit for policy in answer["cited_policies"] for limit in policy["time_limits"]]
+    dates = [limit["last_day"] for limit in limits]
+    dates += [one_order[step] for step in ("delivered_on", "returned_on", "refunded_on") if one_order and one_order[step]]
+    known = {limit["days"] for limit in limits} | {int(part) for day in dates for part in day.split("-")}
+    # The policy text itself holds the 14 days that start only when the order arrives.
+    known |= {int(number) for policy in answer["cited_policies"] for number in re.findall(r"\d+", policy["text"])}
+    assert {int(number) for number in re.findall(r"\d+", answer["reply"])} <= known, where
+
+
 def test_every_reply_of_the_shipped_store_is_complete_and_uses_only_facts_that_it_can_show(shipped_answers):
     for one_order, answer in shipped_answers:
-        where = (one_order and one_order["number"], answer["team"], answer["reply"])
-        texts = [answer["summary"], answer["reply"], *answer["missing_information"]]
-        assert not any("{" in text or "}" in text for text in texts), where
-        assert "حضرتك" in answer["reply"], where
-        assert set(cited(answer)) <= {policy["id"] for policy in answer["possible_policies"]}, where
-        assert bool(answer["cited_policies"]) or not re.search(r"\d", answer["reply"]), where
-        if one_order and len(one_order["items"]) > 1:
-            assert not any(item["name"] in text for item in one_order["items"] for text in texts), where
-        limits = [limit for policy in answer["cited_policies"] for limit in policy["time_limits"]]
-        dates = [limit["last_day"] for limit in limits]
-        dates += [one_order[step] for step in ("delivered_on", "returned_on", "refunded_on") if one_order and one_order[step]]
-        known = {limit["days"] for limit in limits} | {int(part) for day in dates for part in day.split("-")}
-        # The policy text itself holds the 14 days that start only when the order arrives.
-        known |= {int(number) for policy in answer["cited_policies"] for number in re.findall(r"\d+", policy["text"])}
-        assert {int(number) for number in re.findall(r"\d+", answer["reply"])} <= known, where
+        check_facts(one_order, answer)
 
 
 # Verbs and endings that show whether the customer is a man or a woman, and words for "you" other than حضرتك.

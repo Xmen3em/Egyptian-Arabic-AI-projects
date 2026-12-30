@@ -233,7 +233,7 @@ Each step ends with something to see. The next one starts after the user agrees.
 1. Code checks the time limits and removes store policies that can't apply. Qwen chooses from the rest and writes.
 2. For danger, the reply is always the store's fixed text. Code finds danger with a word list too, because `clf-v1` alone finds only 4 of 12 danger tickets on validation.
 3. When no store policy fits, the reply says that a colleague will check, without a promise.
-4. The support agent can change the team or the store policy. In tests nobody corrects anything.
+4. The support agent can change the team or the store policy, and can say that a danger warning is a false alarm. In tests nobody corrects anything.
 5. Cash on delivery is refunded in cash by the courier, or to a mobile wallet, within 7 days.
 6. Replies use "حضرتك" and neutral wording. Feminine forms are used only when the customer uses them.
 7. The page has Arabic labels with small English ones.

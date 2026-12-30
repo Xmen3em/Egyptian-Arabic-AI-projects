@@ -5,12 +5,16 @@
 # Every other reply is picked from the team, the urgency and the order alone, never from single words in the ticket,
 # because the sorting model is often wrong.
 #
+# When the support agent picks a store policy, that policy decides the reply and the team does not matter.
+# The replies under its ID in when_picked come first, and then the entries of with_policy that cite it, from top to
+# bottom. The first one that fits the order is used. when_picked holds only what with_policy does not have.
+#
 # with_policy is read from top to bottom, and the first entry that fits is used. An entry fits when:
 #   teams           the ticket is sorted to one of these teams
 #   policies        the order allows all of these store policies. The reply cites them.
 #   states          the order is in one of these states. Left out: any state.
 #   payments        the order is paid in one of these ways. Left out: any way.
-#   double_payment  the order shows two card payments, or the billing ticket is urgent
+#   double_payment  the order shows two card payments, the billing ticket is urgent, or the support agent picked the policy
 # about_item: true  means that with several items the reply also asks which one. If a cited policy does not
 #                   cover every item, which_item is used instead, so no promise is made for the wrong item.
 #
@@ -305,6 +309,103 @@ with_policy:
       - عيب في المنتج ولا سؤال عن حاجة تانية
       - تفاصيل السؤال
 
+# Used only when the support agent picks the store policy, so there is no team here. A person has read the ticket,
+# so the reply does not ask again what kind of question it is.
+when_picked:
+  SHOP-INFO:
+    - policies: [SHOP-INFO]
+      summary: السؤال عن المتجر نفسه، مش عن أوردر معين.
+      reply: >-
+        المتجر أونلاين بس، فللأسف مفيش فروع ولا تقسيط ولا توصيل بره مصر. الدفع بيكون بالكارت أو كاش عند الاستلام.
+        ولو فيه أي استفسار تاني، إحنا موجودين.
+      missing_information: []
+
+  # An exchange without a reason first. After its time, or for a custom-made item, only a fault allows one.
+  EXCH:
+    - policies: [EXCH, RET-14]
+      about_item: true
+      summary: >-
+        العميل بيطلب تبديل {item}. الأوردر وصل {delivered.ago}، والتبديل من غير سبب متاح لحد يوم {return.last_day}.
+      reply: >-
+        من حق حضرتك تبديل {item} خلال {return.days} من الاستلام، يعني لحد يوم {return.last_day}.
+        التبديل بيكون بمقاس أو لون تاني، أو بمنتج تاني. لو البديل أغلى، بيتدفع فرق السعر، ولو أرخص، الفرق بيرجع لحضرتك.
+        ولو البديل مش متوفر، من حق حضرتك استرداد المبلغ.
+        إيه البديل المناسب لحضرتك؟ وإيه الميعاد المناسب عشان المندوب يستلم المنتج؟
+      missing_information:
+        - البديل المطلوب
+        - ميعاد استلام المنتج
+    - policies: [EXCH, DEF-30]
+      about_item: true
+      summary: >-
+        العميل بيطلب تبديل {item}. الأوردر وصل {delivered.ago}. التبديل ينفع بس لو فيه عيب، لحد يوم {fault.last_day}.
+      reply: >-
+        تبديل {item} متاح لو فيه عيب أو مش مطابق للمواصفات، لحد يوم {fault.last_day}.
+        هل سبب التبديل عيب في المنتج؟ لو فيه عيب، محتاجين وصفه أو صورة ليه، والبديل المناسب لحضرتك.
+      missing_information:
+        - سبب التبديل
+        - وصف العيب أو صورة ليه
+        - البديل المطلوب
+
+  # It says who pays, and not that this return is accepted.
+  SHIP-BACK:
+    - policies: [SHIP-BACK]
+      about_item: true
+      summary: السؤال عن مصاريف شحن التبديل أو الإرجاع. المصاريف على المتجر، والمندوب بيستلم المنتج من العميل.
+      reply: >-
+        مصاريف شحن التبديل أو الإرجاع على المتجر في كل الحالات، والمندوب بيستلم المنتج من حضرتك.
+        لو مطلوب تبديل أو إرجاع {item}، محتاجين نعرف السبب عشان نراجع الطلب.
+      missing_information:
+        - سبب التبديل أو الإرجاع
+
+  # The support agent says that there is a fault, so the reply does not ask if there is one.
+  DEF-30:
+    - policies: [DEF-30]
+      about_item: true
+      summary: >-
+        العميل بيقول إن فيه مشكلة في {item}. الأوردر وصل {delivered.ago}. التبديل أو الاسترداد بسبب عيب متاح لحد يوم {fault.last_day}.
+      reply: >-
+        بنعتذر لحضرتك عن المشكلة في {item}. لو فيه عيب أو مش مطابق للمواصفات، من حق حضرتك تبديله أو إرجاعه واسترداد المبلغ
+        من غير أي مصاريف خلال {fault.days} من الاستلام، يعني لحد يوم {fault.last_day}.
+        المناسب لحضرتك التبديل ولا استرداد المبلغ؟ ومحتاجين صورة للعيب، والميعاد المناسب عشان المندوب يستلم المنتج.
+      missing_information:
+        - تبديل ولا استرداد المبلغ
+        - صورة للعيب
+        - ميعاد استلام المنتج
+
+  # The order cannot tell if the customer changed the item, so the reply gives the rule and does not call this item custom-made.
+  RET-NO:
+    - policies: [RET-NO]
+      about_item: true
+      summary: >-
+        مفيش تبديل أو إرجاع من غير سبب لمنتج معمول مخصوص، أو لمنتج حالته اتغيرت بسبب العميل. محتاجين نعرف لو فيه عيب.
+      reply: >-
+        للأسف مفيش تبديل أو إرجاع من غير سبب لمنتج اتعمل مخصوص بالطلب، أو لمنتج حالته اتغيرت بسبب الاستخدام.
+        لكن لو {item} فيه عيب من الأول، محتاجين وصفه أو صورة ليه عشان نراجع الموضوع.
+      missing_information:
+        - وصف العيب أو صورة ليه، لو فيه عيب
+
+  # How money comes back, before the item does. It does not say that this return is accepted.
+  REF-7:
+    - policies: [REF-7]
+      states: [delivered]
+      about_item: true
+      summary: السؤال عن رجوع المبلغ، والمنتج لسه عند العميل. المبلغ بيرجع على نفس الكارت خلال {refund.days} من رجوع المنتج للمتجر.
+      reply: >-
+        في حالة الإرجاع، المبلغ المدفوع بيرجع على نفس الكارت خلال {refund.days} من رجوع المنتج للمتجر.
+        لو مطلوب إرجاع {item}، محتاجين نعرف السبب عشان نراجع الطلب.
+      missing_information:
+        - سبب الإرجاع
+  REF-COD:
+    - policies: [REF-COD]
+      states: [delivered]
+      about_item: true
+      summary: السؤال عن رجوع المبلغ، والمنتج لسه عند العميل. المبلغ بيرجع كاش أو على محفظة موبايل خلال {refund.days} من رجوع المنتج للمتجر.
+      reply: >-
+        في حالة الإرجاع، المبلغ المدفوع بيرجع كاش مع المندوب، أو على محفظة موبايل لو ده أنسب لحضرتك،
+        خلال {refund.days} من رجوع المنتج للمتجر. لو مطلوب إرجاع {item}، محتاجين نعرف السبب عشان نراجع الطلب.
+      missing_information:
+        - سبب الإرجاع
+
 # Added to a reply with about_item: true when the order has several items.
 also_which_item:
   reply: الأوردر فيه أكتر من منتج، فمحتاجين نعرف كمان أنهي منتج المقصود.
@@ -335,6 +436,7 @@ without_policy:
   missing_information: []
 
 # What the support agent sees above or beside the draft. danger and high_urgency are strong, uncertain is a quiet note.
+# danger_removed is a danger warning after the support agent said that there is no danger. It keeps its reasons.
 # {words} is filled with the danger words, as the customer wrote them.
 warnings:
   titles:
@@ -344,6 +446,9 @@ warnings:
     high_urgency:
       text: رسالة مستعجلة
       english: Urgent message
+    danger_removed:
+      text: كان في تحذير خطر، وموظف الدعم شاله
+      english: The support agent removed a danger warning
     uncertain:
       text: درجة الاستعجال مش مؤكدة
       english: The urgency is uncertain
@@ -357,6 +462,9 @@ warnings:
     support_agent:
       text: موظف الدعم قال إن في خطر.
       english: The support agent says that there is danger.
+    shown_before:
+      text: تحذير الخطر ظهر قبل كده على الرسالة دي.
+      english: A danger warning was already shown for this message.
     urgent_in_billing:
       text: الرسالة متصنفة مستعجلة وعن الحسابات. ده غالبًا مبلغ اتخصم مرتين أو عملية مش معروفة.
       english: Sorted as high urgency and as billing. That is often a double or an unknown charge.

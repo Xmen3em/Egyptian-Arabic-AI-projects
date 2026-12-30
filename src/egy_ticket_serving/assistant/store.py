@@ -234,14 +234,19 @@ class TemplateText(_Frozen):
 
 
 class PolicyReply(TemplateText):
-    """A template for some teams and orders. An empty list means that it does not matter."""
+    """A template for some orders. An empty list means that it does not matter."""
 
-    teams: tuple[RoutingLabel, ...] = Field(min_length=1)
     policies: tuple[str, ...] = Field(min_length=1)
     states: tuple[OrderState, ...] = ()
     payments: tuple[Payment, ...] = ()
     double_payment: bool = False  # only when the money may have been taken twice
     about_item: bool = False  # with several items, the reply also asks which one
+
+
+class TeamReply(PolicyReply):
+    """A template that the team of the ticket can choose."""
+
+    teams: tuple[RoutingLabel, ...] = Field(min_length=1)
 
 
 class BilingualText(_Frozen):
@@ -256,10 +261,11 @@ class SafetyReply(TemplateText):
     what_to_do_now: tuple[BilingualText, ...] = Field(min_length=1)
 
 
-WarningKind = Literal["danger", "high_urgency", "uncertain"]
+WarningKind = Literal["danger", "high_urgency", "danger_removed", "uncertain"]
 # The last three are triggers of the review rule. Its fourth, predicted_high, is urgent_outside_billing or urgent_in_billing.
 WarningReason = Literal[
-    "danger_words", "urgent_outside_billing", "support_agent", "urgent_in_billing", "low_probability", "small_gap", "keyword_high"]
+    "danger_words", "urgent_outside_billing", "support_agent", "shown_before", "urgent_in_billing", "low_probability", "small_gap",
+    "keyword_high"]
 
 
 class WarningTexts(_Frozen):
@@ -283,7 +289,8 @@ class ExtraQuestion(_Frozen):
 class StoreReplies(_Frozen):
     greeting: str = Field(min_length=1)
     safety: SafetyReply
-    with_policy: tuple[PolicyReply, ...]
+    with_policy: tuple[TeamReply, ...]
+    when_picked: dict[str, tuple[PolicyReply, ...]]  # by the store policy that the support agent picked
     also_which_item: ExtraQuestion
     which_item: TemplateText
     without_order: TemplateText

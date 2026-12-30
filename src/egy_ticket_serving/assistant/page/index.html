@@ -60,15 +60,24 @@
           <div><dt>الفريق <small lang="en" dir="ltr">Team</small></dt><dd id="team"></dd></div>
           <div><dt>الاستعجال <small lang="en" dir="ltr">Urgency</small></dt><dd id="urgency"></dd></div>
         </dl>
+        <p id="team-changed" class="changed" hidden></p>
+        <details id="change-team">
+          <summary>تغيير الفريق <small lang="en" dir="ltr">Change the team</small></summary>
+          <div id="other-teams" class="choices"></div>
+        </details>
         <p id="uncertain" class="hint" hidden></p>
-        <button id="report-danger" class="report-danger" type="button">في خطر؟ اعرض رد السلامة <small lang="en" dir="ltr">Danger? Show the safety reply</small></button>
+        <button id="report-danger" class="small-button report-danger" type="button">في خطر؟ اعرض رد السلامة <small lang="en" dir="ltr">Danger? Show the safety reply</small></button>
         <h2>الملخص <small lang="en" dir="ltr">Summary</small></h2>
         <p id="summary"></p>
-        <h2 id="draft-title">مسودة الرد <small lang="en" dir="ltr">Draft reply</small></h2>
-        <p id="reply" class="reply" dir="rtl"></p>
-        <p class="hint">
-          دي مسودة. لازم شخص يراجعها ويوافق عليها قبل ما تتبعت.
-          <small lang="en" dir="ltr">This is a draft. A person must check and approve it.</small>
+        <h2 id="draft-title" tabindex="-1">مسودة الرد <small lang="en" dir="ltr">Draft reply</small></h2>
+        <textarea id="reply" class="reply" dir="rtl" aria-labelledby="draft-title" aria-describedby="draft-hint"></textarea>
+        <div class="copying">
+          <button id="copy" type="button">نسخ الرد <small lang="en" dir="ltr">Copy the reply</small></button>
+          <p id="copied"></p>
+        </div>
+        <p id="draft-hint" class="hint">
+          دي مسودة، وينفع تعديلها هنا. لازم شخص يراجعها ويوافق عليها قبل ما تتبعت.
+          <small lang="en" dir="ltr">This is a draft, and you can edit it here. A person must check and approve it.</small>
         </p>
         <div id="missing" hidden>
           <h2>محتاجين نعرف من العميل <small lang="en" dir="ltr">Still to ask</small></h2>
@@ -83,11 +92,13 @@
 
       <section id="policy" class="copy from-policy" aria-labelledby="policy-title" hidden>
         <h2 id="policy-title">الرد مبني على سياسة المتجر <small lang="en" dir="ltr">Cited store policy</small></h2>
+        <p id="picked" class="changed" hidden></p>
         <ul id="cited-policies" class="policies"></ul>
       </section>
 
       <section id="ask-first" class="copy" aria-labelledby="ask-first-title" hidden>
         <h2 id="ask-first-title">السياسة بتتحدد بعد رد العميل <small lang="en" dir="ltr">Ask first</small></h2>
+        <p id="picked-first" class="changed" hidden></p>
         <p>الرد بيسأل عن المعلومة الناقصة، من غير أي وعد أو ميعاد.</p>
       </section>
 
@@ -97,12 +108,19 @@
       </section>
 
       <section id="possible" class="copy from-policy" hidden>
-        <details>
-          <summary>السياسات الممكنة <small lang="en" dir="ltr">Possible policies</small></summary>
+        <details id="pick-policy">
+          <summary id="possible-title"></summary>
           <ul id="possible-policies" class="policies"></ul>
         </details>
       </section>
     </div>
   </main>
+
+  <dialog id="replace-edits" class="sheet" aria-labelledby="replace-title" aria-describedby="replace-text">
+    <h2 id="replace-title">في تعديلات على الرد هتتمسح <small lang="en" dir="ltr">Your edits will be lost</small></h2>
+    <p id="replace-text">الرد اتعدّل هنا، والخطوة دي هتشيل النص ده. <small lang="en" dir="ltr">This step removes the text that you edited.</small></p>
+    <button id="keep-edits" type="button" autofocus>الاحتفاظ بالتعديلات <small lang="en" dir="ltr">Keep my edits</small></button>
+    <button id="drop-edits" class="small-button" type="button">مسح التعديلات والمتابعة <small lang="en" dir="ltr">Remove them and go on</small></button>
+  </dialog>
 </body>
 </html>

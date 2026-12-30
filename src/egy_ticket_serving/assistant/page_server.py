@@ -13,11 +13,11 @@ from typing import Annotated
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import AfterValidator, BaseModel, ConfigDict
+from pydantic import AfterValidator
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 import uvicorn
 
-from egy_ticket_serving.assistant.assist import Assistance, load_store_assistant
+from egy_ticket_serving.assistant.assist import Assistance, Corrections, PolicyNotPossible, load_store_assistant
 from egy_ticket_serving.assistant.store import InventedOrder, load_invented_orders
 from egy_ticket_serving.config import get_settings
 from egy_ticket_serving.contracts.api import TriageRequest
@@ -42,12 +42,11 @@ def _within_limit(text: str) -> str:
     return text
 
 
-class AssistRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+class AssistRequest(Corrections):
+    """One ticket, its order, and what the support agent corrected for it."""
 
     text: Annotated[str, AfterValidator(_within_limit), AfterValidator(TriageRequest.validate_ticket_text)]
     order_number: str | None = None  # left out when the support agent has no order
-    danger: bool = False  # true when the support agent says that there is danger
 
 
 def _refusal(status: int, code: str, message: str) -> JSONResponse:
@@ -64,6 +63,10 @@ def create_page_app(orders: Sequence[InventedOrder], *, today: Callable[[], date
     async def invalid_request(request, exc):
         return _refusal(422, "invalid_request", "; ".join(error["msg"] for error in exc.errors()))
 
+    @app.exception_handler(PolicyNotPossible)
+    async def policy_not_possible(request, exc):
+        return _refusal(422, "policy_not_possible", str(exc))
+
     @app.get("/api/store")
     def store() -> dict:
         return {
@@ -71,15 +74,16 @@ def create_page_app(orders: Sequence[InventedOrder], *, today: Callable[[], date
             "orders": [order.on(today()) for order in orders],
         }
 
-    @app.post("/api/assist", response_model=Assistance)
+    # What nobody corrected is left out of the answer.
+    @app.post("/api/assist", response_model=Assistance, response_model_exclude_none=True)
     def assist(request: AssistRequest):
         day = today()
         if request.order_number is None:
-            return assistant.assist(request.text, None, day, danger_reported=request.danger)
+            return assistant.assist(request.text, None, day, request)
         order = by_number.get(request.order_number)
         if order is None:
             return _refusal(404, "unknown_order", f"there is no order {request.order_number}")
-        return assistant.assist(request.text, order.on(day), day, danger_reported=request.danger)
+        return assistant.assist(request.text, order.on(day), day, request)
 
     def serve(path: str, name: str) -> None:
         @app.get(path)

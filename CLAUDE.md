@@ -19,7 +19,7 @@ from a frozen rule that flags urgent or uncertain tickets. There is no external 
 | `src/egy_ticket_serving/frozen_classifier.py` | Loads the pinned `clf-v1` file and labels text in plain Python; cannot train |
 | `src/egy_ticket_serving/review_rule.py` | Frozen human-review rule used with `clf-v1`: two cut-offs and a keyword list |
 | `src/egy_ticket_serving/server/worker.py` | `prompt-v1` only: the one thread that owns the language model: admission, batching, deadlines, cancellation, events |
-| `src/egy_ticket_serving/assistant/assist.py` | Store assistant: from one ticket and one order to everything the support agent sees; code decides every fact |
+| `src/egy_ticket_serving/assistant/assist.py` | Store assistant: from one ticket, one order and the support agent's corrections to everything this person sees; code decides every fact. Only `no_danger` may switch the safety reply off |
 | `src/egy_ticket_serving/assistant/store.py` | Contracts and loaders for the invented orders, store policies and template replies |
 | `src/egy_ticket_serving/assistant/danger.py` | Finds the danger words of `configs/store-danger-words-v1.yaml` in a ticket. A changed list needs a new measurement with `evaluation/check_safety_reply.py` |
 | `src/egy_ticket_serving/assistant/page_server.py`, `page/` | The support agent's page, for this computer only, without a key; separate from the triage server |

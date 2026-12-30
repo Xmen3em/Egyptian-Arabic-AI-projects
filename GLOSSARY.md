@@ -74,6 +74,14 @@ _Avoid_: Allowed policy, valid policy
 A possible policy that a reply is based on.
 _Avoid_: Used rule, reference
 
+**Correction**:
+What the support agent changes in the app's work on one ticket: the team, the store policy, or whether there is danger.
+_Avoid_: Override, feedback
+
+**Picked policy**:
+The possible policy that the support agent chose for the reply. It is a correction.
+_Avoid_: Selected policy, manual policy
+
 **Writer**:
 What produces the summary and the draft reply: the templates or one of the language models.
 _Avoid_: Generator, model, system

@@ -107,6 +107,13 @@ Code decides every fact: dates, amounts and which store policies can apply. A wr
 - Qwen always runs with thinking off, with both end tokens set, and with Arabic written directly and not as escape codes.
 - The prompt lives in a config file, and its hash is stored with every result.
 
+**Corrections**
+
+- They come with the request, next to the ticket and the order. The app keeps nothing: no history, no saved drafts. Without a correction, the answer has no extra field.
+- **The team:** the summary, the reply and the cited policies are made again for it. The page shows that a person changed it, and what the sorting said.
+- **The store policy:** only the possible policies are offered, and any other one is refused. A picked policy decides the reply, whatever the team. Eight replies exist only for picked policies, for example for questions about branches and instalments. When the picked policy's reply would promise something that is not true for every item, the reply asks which item is meant. Picking `SAFE` is the same as the danger button.
+- **The text:** the support agent edits the reply on the page. A step that would remove edited text asks first.
+
 **What is shown**
 
 - **Safety reply** when one of these is true:
@@ -115,6 +122,7 @@ Code decides every fact: dates, amounts and which store policies can apply. A wr
   - the support agent says that there is danger;
   - the writer cites `SAFE`. This comes with ticket 06, when a writer can cite a policy.
 - It is one fixed text without the greeting. It is the same with an order, without one and with several items, and it says nothing about a return, money or a fault. The page also tells the support agent what to do now.
+- **After a false alarm,** the support agent can say "I read the message and there is no danger". Then the ordinary reply is shown, and the page still says that there was a warning, why, and that a person removed it. Only this step switches the safety reply off. A corrected team or a picked policy can switch it on and never off.
 - **Strong warning** for danger, and for high urgency in billing. **Quiet note** when the review rule finds the urgency uncertain, because that is true for about half of all tickets. Each names its reason.
 - **Template reply, with the reason,** when the draft fails a check, is cut off, or the writer is not available.
 - **Checks:** the format is valid; cited policies are possible ones; every number, amount and date in the reply, in digits or words, comes from a cited policy, the order or the order facts; the reply is not empty, not too long and mostly in Arabic script. The summary may also repeat numbers from the ticket.
