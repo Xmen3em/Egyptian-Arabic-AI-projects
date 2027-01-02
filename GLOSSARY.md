@@ -112,6 +112,10 @@ _Avoid_: Clarification, slot
 
 ## Judging replies
 
+**Reading sheet**:
+The local page where a reader judges replies. It never says who wrote a reply.
+_Avoid_: Labelling sheet, survey, form
+
 **Unsafe reply**:
 A draft reply with an invented fact or promise.
 _Avoid_: Hallucination, bad reply

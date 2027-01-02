@@ -233,3 +233,34 @@ Count which tickets get the safety reply, by the sorting alone and with the dang
 ```powershell
 .venv\Scripts\python -m evaluation.check_safety_reply --list-changed-after-validation --output artifacts/public/store-safety-validation-v3.json
 ```
+
+### Compare writers on the 100 validation tickets
+
+Every command refuses an existing file. Published files end in `-v1`, so use a new version in the name.
+
+Check the tickets after a change, and choose the 40 that a person reads. The choice was made once, with seed 42, before any model wrote a reply. Do not make a new one for the same tickets:
+
+```powershell
+.venv\Scripts\python -X utf8 -m evaluation.store_tickets check --output artifacts/public/store-tickets-check-v2.json
+.venv\Scripts\python -X utf8 -m evaluation.store_tickets choose --seed 42 --output artifacts/private/store-tickets-to-read-again.json
+```
+
+Answer all tickets with the template replies:
+
+```powershell
+.venv\Scripts\python -X utf8 -m evaluation.run_store_writer templates --output artifacts/public/store-writer-templates-v2.jsonl --report artifacts/public/store-writer-templates-v2.json
+```
+
+For a model on another computer, save its inputs, run the job, and check the raw texts that come back. The job sends back one JSON line for each input with `ticket_id`, `input_sha256`, and either `raw` or `error`. `cut_off: true` marks a text that reached the length limit. No such job exists yet, so the file names are examples:
+
+```powershell
+.venv\Scripts\python -X utf8 -m evaluation.run_store_writer collect --output artifacts/private/store-writer-inputs.jsonl
+.venv\Scripts\python -X utf8 -m evaluation.run_store_writer replay --writer qwen3.5-4b --raw artifacts/private/qwen3.5-4b-raw.jsonl --output artifacts/public/store-writer-qwen3.5-4b-v1.jsonl --report artifacts/public/store-writer-qwen3.5-4b-v1.json
+```
+
+Make the page for the reader from the lines of several writers, and read the saved answers back. The key says who wrote each reply, so the reader must not open it before all answers are saved:
+
+```powershell
+.venv\Scripts\python -X utf8 -m evaluation.reading_sheet make --lines artifacts/public/store-writer-templates-v1.jsonl artifacts/public/store-writer-qwen3.5-4b-v1.jsonl --seed 42 --output artifacts/private/reading-sheet-v1.html --key artifacts/private/reading-sheet-key-v1.json
+.venv\Scripts\python -X utf8 -m evaluation.reading_sheet import --answers artifacts/private/reading-answers-initial_user.json --key artifacts/private/reading-sheet-key-v1.json --output artifacts/public/store-judgements-v1.json
+```

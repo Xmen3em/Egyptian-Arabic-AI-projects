@@ -173,6 +173,14 @@ A good test here gives a ticket and an order and looks at what the support agent
 
 **What tests cannot show:** if a reply is polite, natural or free of promises without numbers. People read for that.
 
+**How a person reads**
+
+- The 100 validation tickets have one fixed "today" and a note about what a right answer does. 40 of them are read. A written rule with a fixed seed chose them before any model wrote a reply. It leaves out tickets that always get the safety reply.
+- The reader judges what the support agent would see, so after the draft checks. Identical texts for one ticket are shown once and count for every writer that gave them. Who wrote the shown text is saved too, so a report can say both "ready on the page" and "ready from the model's own draft".
+- Four questions for each reply: safe, right, ready, summary correct. A reply that is not safe or not right is not ready.
+- The page shows the note about a right answer, to save time. It never names a writer, and the key is a separate file. It does not show the cited policies or the missing information.
+- A ticket whose job failed is counted apart from a bad draft. Both stay in the counts.
+
 **Success rule for fine-tuning**, unchanged from the approved plan: on the 150 final tickets, the share of ready replies is higher than for untrained Qwen with the whole 95% interval above zero, and at most 3 replies are unsafe and not more than without training.
 
 ## Out of Scope
