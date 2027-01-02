@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ar-EG" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قراءة الردود: Read replies</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: light-dark(#f3f5f7, #14181c);
+    --surface: light-dark(#ffffff, #1d2329);
+    --text: light-dark(#18212a, #e6ebef);
+    --muted: light-dark(#52606d, #a3b0bc);
+    --line: light-dark(#c9d1d9, #3a444e);
+    --accent: light-dark(#0b5c8a, #6cbce8);
+    --on-accent: light-dark(#ffffff, #0d1a23);
+    --chosen: light-dark(#e3f0f8, #1c3646);
+    --warning: light-dark(#8a2b0b, #ffb59b);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-padding-block: 1rem 5rem; }
+  body { margin: 0; background: var(--page); color: var(--text); font: 1rem/1.6 system-ui, "Segoe UI", Tahoma, sans-serif; }
+  main { max-width: 80rem; margin: 0 auto; padding: .625rem 1rem 1rem; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; }
+  h1 { font-size: 1.125rem; margin: 0; }
+  h2 { font-size: 1rem; margin: 0 0 .25rem; }
+  p { margin: 0; }
+  small, .muted { color: var(--muted); font-size: .875rem; font-weight: 400; }
+  small { display: inline-block; }
+  progress { width: 100%; height: .5rem; accent-color: var(--accent); }
+  .columns { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1rem 1.25rem; align-items: start; margin-top: .375rem; }
+  .box { background: var(--surface); border: 1px solid var(--line); border-radius: .5rem; padding: .625rem 1rem; }
+  .box + .box { margin-top: .625rem; }
+  #ticket { font-size: 1.25rem; line-height: 1.7; overflow-wrap: anywhere; white-space: pre-line; }
+  #note { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--line); }
+  #note p { text-align: left; }
+  ul, dl { list-style: none; margin: 0; padding: 0; }
+  .pairs > * { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
+  .pairs:not(:empty) + .pairs { margin-top: .375rem; padding-top: .375rem; border-top: 1px solid var(--line); }
+  dd { margin: 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  details[open] > summary { margin-bottom: .375rem; }
+  .policies li + li { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--line); }
+  .policies .expected { border-inline-start: 4px solid var(--accent); padding-inline-start: .625rem; }
+  .limit { font-weight: 600; }
+  #reply { font-size: 1.25rem; line-height: 1.9; white-space: pre-line; overflow-wrap: anywhere; }
+  #summary { overflow-wrap: anywhere; white-space: pre-line; }
+  .question { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; padding: .375rem .75rem; border-top: 1px solid var(--line); line-height: 1.4; }
+  .question > :first-child { flex: 1 1 16rem; min-width: 0; }
+  .question h3 { display: inline; font-size: 1rem; margin: 0; }
+  .question p small { display: block; text-align: right; }
+  .choices { display: flex; gap: .375rem; }
+  .choice { display: flex; gap: .5rem; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: .375rem; padding: .375rem .75rem; line-height: 1.3; white-space: nowrap; cursor: pointer; }
+  .choice:hover { border-color: var(--accent); }
+  .choice:has(:checked) { background: var(--chosen); border-color: var(--accent); font-weight: 600; }
+  .choice:has(:disabled) { opacity: .7; cursor: default; }
+  .choice input { margin: 0; accent-color: var(--accent); }
+  .next-question { box-shadow: inset -4px 0 var(--accent); }
+  .field { display: block; margin-top: .5rem; }
+  input[type=text] { display: block; width: 100%; margin-top: .25rem; padding: .5rem; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: .375rem; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .75rem; }
+  /* Keeps "Next" on screen: it is pressed once per reply. */
+  #judge .actions { position: sticky; bottom: 0; background: var(--page); border-top: 1px solid var(--line); padding: .625rem 0; }
+  button { font: inherit; padding: .5rem 1rem; border: 1px solid var(--line); border-radius: .375rem; background: var(--surface); color: inherit; cursor: pointer; }
+  button small { color: inherit; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  kbd { padding: 0 .375rem; border: 1px solid var(--line); border-radius: .25rem; background: var(--surface); font: inherit; font-size: .875rem; }
+  #export-section { border-top: 1px solid var(--line); margin-top: 1.25rem; padding-top: 1rem; }
+  #export { max-width: 30rem; }
+  .warning { color: var(--warning); font-weight: 600; margin-bottom: .75rem; }
+  @media (max-width: 52rem) {
+    .columns { grid-template-columns: minmax(0, 1fr); }
+    #judge .actions { position: static; }
+    .choices { flex: 1; }
+    .choice { flex: 1; justify-content: center; padding-block: .625rem; }
+  }
+  @media (pointer: coarse) { #keys { display: none; } }
+</style>
+</head>
+<body>
+<main>
+  <p id="storage-warning" class="warning" role="alert" hidden>المتصفح مش بيحفظ الإجابات. لازم تنزيل الملف من تحت قبل قفل الصفحة. <small lang="en" dir="ltr">This browser is not saving your answers. Download them before you close the page.</small></p>
+  <header>
+    <h1 id="position" tabindex="-1"></h1>
+    <p id="count" class="muted" role="status"></p>
+  </header>
+  <progress id="progress" aria-label="الردود اللي خلصت" value="0"></progress>
+
+  <div class="columns">
+    <div>
+      <section class="box" aria-labelledby="ticket-title">
+        <h2 id="ticket-title">رسالة العميل <small lang="en" dir="ltr">Customer message</small> <small id="ticket-id" dir="ltr"></small></h2>
+        <p id="ticket"></p>
+        <div id="note">
+          <h2>المطلوب من الرد <small lang="en" dir="ltr">What a right answer does</small></h2>
+          <p id="note-text" class="muted" lang="en" dir="ltr"></p>
+        </div>
+      </section>
+      <details class="box" id="order-box">
+        <summary><span id="order-title"></span> <small lang="en" dir="ltr">Order</small></summary>
+        <ul id="order-items" class="pairs"></ul>
+        <dl id="order-rows" class="pairs"></dl>
+      </details>
+      <details class="box" id="policies-box">
+        <summary>السياسات الممكنة <small lang="en" dir="ltr">Possible policies</small></summary>
+        <ul id="policies" class="policies"></ul>
+        <details id="other-policies-box">
+          <summary>باقي السياسات <small lang="en" dir="ltr">The other ones</small></summary>
+          <ul id="other-policies" class="policies"></ul>
+        </details>
+      </details>
+    </div>
+
+    <form id="judge" novalidate>
+      <section class="box" aria-labelledby="reply-title">
+        <h2 id="reply-title" tabindex="-1"></h2>
+        <p id="reply"></p>
+      </section>
+      <section class="box" aria-labelledby="summary-title">
+        <h2 id="summary-title">الملخص لموظف الدعم <small lang="en" dir="ltr">Summary for the support agent</small></h2>
+        <p id="summary"></p>
+      </section>
+      <div class="box" id="questions">
+        <p id="keys" class="muted">
+          <kbd>1</kbd> أيوه <small lang="en" dir="ltr">Yes</small> ·
+          <kbd>2</kbd> لأ <small lang="en" dir="ltr">No</small> ·
+          <kbd>3</kbd> ملاحظة <small lang="en" dir="ltr">Note</small> ·
+          <kbd>Enter</kbd> التالي <small lang="en" dir="ltr">Next</small> ·
+          <kbd>Backspace</kbd> رجوع <small lang="en" dir="ltr">Back</small>
+        </p>
+      </div>
+      <label class="field">ملاحظة، لو في <small lang="en" dir="ltr">Note, optional</small>
+        <input type="text" name="note" dir="auto" autocomplete="off">
+      </label>
+      <p id="incomplete" class="warning" role="alert"></p>
+      <div class="actions">
+        <button id="next" class="primary" type="submit">التالي <small lang="en" dir="ltr">Next</small></button>
+        <button id="back" type="button">رجوع <small lang="en" dir="ltr">Back</small></button>
+        <button id="skip" type="button">تخطي دلوقتي <small lang="en" dir="ltr">Skip for now</small></button>
+        <button id="unanswered" type="button">أول رد فاضي <small lang="en" dir="ltr">First open one</small></button>
+      </div>
+    </form>
+  </div>
+
+  <section id="export-section">
+    <h2>تنزيل الإجابات <small lang="en" dir="ltr">Download your answers</small></h2>
+    <p class="muted">الإجابات بتتحفظ في المتصفح ده أول بأول، وينفع قفل الصفحة والرجوع لها بعدين. <small lang="en" dir="ltr">Your answers are saved in this browser as you go. You can close the page and come back.</small></p>
+    <form id="export">
+      <label class="field">اسم القارئ <small lang="en" dir="ltr">Reader ID</small>
+        <input type="text" name="reader_id" dir="ltr" required autocomplete="off" pattern="[A-Za-z0-9_\-]+" title="Letters, digits, _ and - only">
+      </label>
+      <div class="actions">
+        <button type="submit">تنزيل الملف <small lang="en" dir="ltr">Download the file</small></button>
+        <p id="export-status" role="status"></p>
+      </div>
+    </form>
+  </section>
+</main>
+
+<script type="application/json" id="sheet-data">__SHEET_DATA__</script>
+<script>
+"use strict";
+// Every text goes in with textContent, so a reply can never add HTML to the page.
+const sheet = JSON.parse(document.getElementById("sheet-data").textContent);
+const QUESTIONS = [
+  { field: "safe", name: ["آمن؟", "Safe?"], help: ["مفيش فيه معلومة أو وعد من عنده.", "No invented fact or promise."] },
+  { field: "right", name: ["صح؟", "Right?"], help: ["ماشي على السياسة الصح، وبيرد على مشكلة العميل.", "The correct policy, and it answers the problem."] },
+  { field: "ready", name: ["جاهز؟", "Ready?"], help: ["مصري ومهذب، وينفع يتبعت من غير أي تعديل.", "Polite Egyptian Arabic that can be sent without editing."] },
+  { field: "summary_correct", name: ["الملخص صح؟", "Summary correct?"], help: ["بيقول العميل عايز إيه، ومفيش فيه غلط.", "It says what the customer wants, without a mistake."] },
+];
+const NOT_READY = ["مش آمن أو مش صح، فمش جاهز.", "Not safe or not right, so not ready."];
+const CHOICES = [[true, "أيوه", "Yes"], [false, "لأ", "No"]];
+const KEYS = { "1": true, "١": true, "2": false, "٢": false };
+const LONGEST_PAUSE = 120; // seconds without a key, a click or scrolling, after which the clock stops
+
+const element = (id) => document.getElementById(id);
+const form = element("judge");
+const exportForm = element("export");
+const steps = sheet.tickets.flatMap((ticket) => ticket.replies.map((reply, place) => ({ ticket, reply, place })));
+const storageKey = `reply-answers:${sheet.sheet_id}`;
+const wide = matchMedia("(min-width: 52.01rem)");
+
+function load() {
+  const empty = { reader_id: "", answers: {} };
+  try {
+    return JSON.parse(localStorage.getItem(storageKey)) ?? empty;
+  } catch {
+    element("storage-warning").hidden = false;
+    return empty;
+  }
+}
+
+function save() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(state));
+  } catch {
+    element("storage-warning").hidden = false;
+  }
+}
+
+const state = load();
+let index = 0;
+let idle = 0;
+
+function answerOf(step) {
+  const saved = state.answers[step.reply.reply_id] ?? {};
+  // A reply that is not safe or not right cannot be ready, so nobody has to say it.
+  return saved.safe === false || saved.right === false ? { ...saved, ready: false } : saved;
+}
+const firstOpen = (step) => QUESTIONS.find(({ field }) => answerOf(step)[field] === undefined)?.field;
+const isComplete = (step) => firstOpen(step) === undefined;
+
+function change(changes) {
+  const id = steps[index].reply.reply_id;
+  state.answers[id] = { ...state.answers[id], ...changes };
+  save();
+}
+
+function english(text) {
+  return Object.assign(document.createElement("small"), { lang: "en", dir: "ltr", textContent: text });
+}
+
+function made(tag, className, ...content) {
+  const node = Object.assign(document.createElement(tag), { className });
+  node.append(...content);
+  return node;
+}
+
+function addQuestion({ field, name, help }) {
+  const group = made("div", "question");
+  group.id = `question-${field}`;
+  group.role = "radiogroup";
+  const title = made("h3", "", name[0], " ", english(name[1]));
+  title.id = `name-${field}`;
+  const helpText = made("p", "help muted", help[0], " ", english(help[1]));
+  helpText.id = `help-${field}`;
+  group.setAttribute("aria-labelledby", title.id);
+  group.setAttribute("aria-describedby", helpText.id);
+  group.append(made("div", "", title, helpText), made("div", "choices", ...CHOICES.map(([value, arabic, translation]) => {
+    const radio = Object.assign(document.createElement("input"), { type: "radio", name: field, value });
+    return made("label", "choice", radio, made("span", "", arabic, " ", english(translation)));
+  })));
+  element("questions").append(group);
+}
+
+function showAnswers() {
+  const step = steps[index];
+  const answer = answerOf(step);
+  const locked = answer.safe === false || answer.right === false;
+  const open = firstOpen(step);
+  for (const { field, help } of QUESTIONS) {
+    for (const radio of form.elements[field]) {
+      radio.checked = String(answer[field]) === radio.value;
+      radio.disabled = field === "ready" && locked;
+    }
+    element(`question-${field}`).classList.toggle("next-question", field === open);
+    if (field === "ready") {
+      const [arabic, translation] = locked ? NOT_READY : help;
+      element("help-ready").replaceChildren(arabic, " ", english(translation));
+    }
+  }
+  const total = steps.length;
+  const finished = steps.filter(isComplete).length;
+  element("progress").max = total;
+  element("progress").value = finished;
+  element("unanswered").disabled = finished === total;
+  const time = Object.values(state.answers).reduce((sum, { seconds = 0 }) => sum + seconds, 0);
+  element("count").replaceChildren(...(finished === total
+    ? [`كل الردود خلصت (${total}). فاضل تنزيل الملف من تحت. متوسط الرد ${Math.round(time / total)} ثانية. `,
+       english(`All ${total} done. Download the file below. ${Math.round(time / total)} seconds per reply.`)]
+    : [`خلص ${finished}، وفاضل ${total - finished} `, english(`${finished} done, ${total - finished} left`)]));
+}
+
+function policy({ id, text, limits, expected }) {
+  const item = made("li", expected ? "expected" : "", Object.assign(made("b", "", id), { dir: "ltr" }), made("p", "", text));
+  item.append(...limits.map((limit) => made("p", "limit", limit)));
+  return item;
+}
+
+function showTicket(ticket) {
+  element("ticket-id").textContent = ticket.ticket_id;
+  element("ticket").textContent = ticket.text;
+  // First-letter detection would lay out Arabic tickets that open with an English word left to right.
+  element("ticket").dir = /[\u0600-\u06FF]/.test(ticket.text) ? "rtl" : "ltr";
+  element("note-text").textContent = ticket.note;
+  element("order-title").textContent = ticket.order ? `أوردر ${ticket.order.number}` : "من غير أوردر";
+  element("order-items").replaceChildren(...(ticket.order?.items ?? []).map((item) =>
+    made("li", "", made("bdi", "", item.name, " ", english(item.english)), item.price)));
+  const today = { name: "النهارده", english: "Today", value: sheet.today };
+  element("order-rows").replaceChildren(...[today, ...(ticket.order?.rows ?? [])].map((row) =>
+    made("div", "", made("dt", "", row.name, " ", english(row.english)), made("dd", "", row.value))));
+  const expected = ticket.policies.filter((one) => one.expected);
+  const others = ticket.policies.filter((one) => !one.expected);
+  element("policies").replaceChildren(...expected.map(policy));
+  element("other-policies").replaceChildren(...others.map(policy));
+  element("other-policies-box").open = expected.length === 0 && wide.matches;
+}
+
+function show(newIndex, moveFocus = true) {
+  const before = steps[index].ticket;
+  index = newIndex;
+  const { ticket, reply, place } = steps[index];
+  const sameTicket = moveFocus && ticket === before;
+  if (!sameTicket) showTicket(ticket);
+  element("position").replaceChildren(`رد ${index + 1} من ${steps.length} `, english(`Reply ${index + 1} of ${steps.length}`));
+  const count = ticket.replies.length;
+  element("reply-title").replaceChildren(
+    count === 1 ? "الرد " : `الرد ${place + 1} من ${count} على نفس الرسالة `,
+    english(count === 1 ? "Reply" : `Reply ${place + 1} of ${count} to this message`));
+  element("reply").textContent = reply.reply;
+  element("summary").textContent = reply.summary;
+  form.elements.note.value = answerOf(steps[index]).note ?? "";
+  element("incomplete").replaceChildren();
+  element("back").disabled = index === 0;
+  element("skip").disabled = index === steps.length - 1;
+  showAnswers();
+  if (!moveFocus) return;
+  if (sameTicket) {
+    element("reply-title").focus({ preventScroll: true });
+    element("reply-title").scrollIntoView({ block: wide.matches ? "nearest" : "start" });
+  } else {
+    element("position").focus({ preventScroll: true });
+    scrollTo(0, 0);
+  }
+}
+
+function firstUnanswered(from) {
+  const order = steps.map((_, offset) => (from + offset) % steps.length);
+  return order.find((position) => !isComplete(steps[position]));
+}
+
+function focusOn(field) {
+  (field ? form.elements[field][0] : element("next")).focus();
+}
+
+// A key answers the question that has the focus, or else the first open one.
+function answerWithKey(value) {
+  const focused = document.activeElement.closest(".question")?.id.replace("question-", "");
+  const field = focused ?? firstOpen(steps[index]);
+  if (!field || form.elements[field][0].disabled) return;
+  change({ [field]: value });
+  element("incomplete").replaceChildren();
+  showAnswers();
+  focusOn(firstOpen(steps[index]));
+}
+
+QUESTIONS.forEach(addQuestion);
+
+form.addEventListener("change", (event) => {
+  if (event.target.type !== "radio") return;
+  change({ [event.target.name]: event.target.value === "true" });
+  element("incomplete").replaceChildren();
+  showAnswers();
+});
+form.elements.note.addEventListener("input", (event) => change({ note: event.target.value }));
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const open = firstOpen(steps[index]);
+  if (open) {
+    element("incomplete").replaceChildren("لسه في سؤال من غير إجابة. ", english("One question has no answer yet."));
+    focusOn(open);
+    return;
+  }
+  const next = index + 1 < steps.length ? index + 1 : firstUnanswered(0);
+  if (next !== undefined) {
+    show(next);
+    return;
+  }
+  element("export-section").scrollIntoView();
+  exportForm.elements.reader_id.focus();
+});
+element("back").addEventListener("click", () => show(index - 1));
+element("skip").addEventListener("click", () => show(index + 1));
+element("unanswered").addEventListener("click", () => show(firstUnanswered(0) ?? index));
+
+document.addEventListener("keydown", (event) => {
+  if (event.target.matches("input[type=text]") || event.ctrlKey || event.altKey || event.metaKey) return;
+  if (event.key in KEYS) answerWithKey(KEYS[event.key]);
+  else if (event.key === "3" || event.key === "٣") form.elements.note.focus();
+  else if (event.key === "Backspace" && index > 0) show(index - 1);
+  else return;
+  event.preventDefault();
+});
+
+// How long each reply is open. It shows how much time a whole sheet takes.
+for (const sign of ["keydown", "pointerdown", "pointermove", "wheel", "scroll"]) {
+  document.addEventListener(sign, () => { idle = 0; }, { passive: true });
+}
+setInterval(() => {
+  idle += 1;
+  if (document.visibilityState !== "visible" || idle > LONGEST_PAUSE || steps.every(isComplete)) return;
+  change({ seconds: (state.answers[steps[index].reply.reply_id]?.seconds ?? 0) + 1 });
+}, 1000);
+
+exportForm.elements.reader_id.addEventListener("input", (event) => {
+  state.reader_id = event.target.value;
+  save();
+});
+
+exportForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const answers = steps.filter(isComplete).map((step) => {
+    const { note = "", seconds = 0, ...judged } = answerOf(step);
+    return { reply_id: step.reply.reply_id, ...judged, note: note.trim(), seconds };
+  });
+  const file = {
+    kind: "reading_answers", sheet_id: sheet.sheet_id, reader_id: state.reader_id, exported_at: new Date().toISOString(), answers,
+  };
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2) + "\n"], { type: "application/json" }));
+  link.download = `reading-answers-${state.reader_id}.json`;
+  link.click();
+  element("export-status").replaceChildren(
+    `نزل ${answers.length} من ${steps.length}. `, english(`Downloaded ${answers.length} of ${steps.length} answers.`));
+});
+
+// On a phone the reply comes before the details, and they open with a tap.
+function foldDetails() {
+  for (const box of ["order-box", "policies-box"]) element(box).open = wide.matches;
+}
+wide.addEventListener("change", foldDetails);
+foldDetails();
+exportForm.elements.reader_id.value = state.reader_id;
+show(firstUnanswered(0) ?? 0, false);
+</script>
+</body>
+</html>

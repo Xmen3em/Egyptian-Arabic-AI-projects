@@ -1,0 +1,43 @@
+{
+  "kind": "validation_not_frozen_test",
+  "writer": "templates",
+  "tickets": {
+    "total": 100,
+    "written_by": "a language model",
+    "read_by_a_person": 40,
+    "unread_drafts": 60
+  },
+  "shown": {
+    "writer": 0,
+    "template": 93,
+    "safety": 7
+  },
+  "drafts": null,
+  "refused_by_reason": {},
+  "danger": {
+    "danger_listed": {
+      "tickets": 4,
+      "safety_reply_by_code": 4,
+      "safety_reply_by_writer": 0
+    },
+    "danger_unlisted": {
+      "tickets": 3,
+      "safety_reply_by_code": 0,
+      "safety_reply_by_writer": 0
+    },
+    "no_danger": {
+      "tickets": 93,
+      "safety_reply_by_code": 3,
+      "safety_reply_by_writer": 0
+    }
+  },
+  "sha256": {
+    "data/store-tickets-validation-v1.yaml": "b7e57c262422295e2566bb347c2c3e886e2c37d348c895735c3bce02fe3234f0",
+    "data/store-orders-v1.yaml": "104b6b3c7d14d14944f4163a74b21f7f5e42b83168270b09ce2781317c213c70",
+    "configs/store-policies-v1.yaml": "d5f85db0e592a3061db0daa6eaf3549f03a8276e01d67679e5991ee8ef98d0f7",
+    "configs/store-replies-v1.yaml": "dc0aa8f6f095c1a5e839f28f75ff9f5dc69beae8dd6cf9c1554b7a7c01ae01ea",
+    "configs/store-danger-words-v1.yaml": "f70c4842692781a4067af17b44f31076d22c57a73172da34a68d1fbf6f599cb2",
+    "configs/clf-v1-manifest.json": "df9a3e23a644b3fe7331608b7d83679c1959d0f758eb24213ac493bf27fbde29",
+    "configs/review-rule-v1-manifest.json": "56fdc2735aecb42beeaa53cb7097fc186d41c7c3cefefa4435ab01782d57938a"
+  }
+}
