@@ -102,6 +102,10 @@ _Avoid_: Emergency template
 A word or phrase on the store's list, such as "smoke" or "got a shock". One of them in a ticket is enough for the safety reply.
 _Avoid_: Keyword, trigger
 
+**Draft check**:
+A rule in code that the draft of a language model must pass before a person sees it.
+_Avoid_: Guardrail, filter, validation
+
 **Missing information**:
 What the store must ask the customer before it can answer, such as the order number.
 _Avoid_: Clarification, slot

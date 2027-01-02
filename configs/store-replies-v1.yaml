@@ -1,4 +1,4 @@
-# The template replies of the invented store, and the warnings for the support agent.
+# The template replies of the invented store, the warnings for the support agent, and the notes about a draft.
 #
 # safety comes first, before every other reply. Code uses it for danger: a danger word from store-danger-words-v1.yaml,
 # high urgency outside billing, or a support agent who says so. It stands alone, without the greeting.
@@ -462,6 +462,9 @@ warnings:
     support_agent:
       text: موظف الدعم قال إن في خطر.
       english: The support agent says that there is danger.
+    writer:
+      text: الذكاء الاصطناعي شاف خطر في الرسالة.
+      english: The AI writer sees danger in the message.
     shown_before:
       text: تحذير الخطر ظهر قبل كده على الرسالة دي.
       english: A danger warning was already shown for this message.
@@ -477,3 +480,57 @@ warnings:
     keyword_high:
       text: في كلام ظهر قبل كده في رسايل مستعجلة.
       english: Some words are known from urgent messages.
+
+# Shown only when a model writer is connected. The page says who wrote the text, and why a draft of the AI was not used.
+# {part} is the reply, the summary or the missing information. {words} are the policies, or the numbers and days as the
+# AI wrote them. {limit} is the longest length from config.py. and_more ends a list of words that is cut short.
+drafts:
+  origins:
+    writer:
+      text: المسودة دي كتبها الذكاء الاصطناعي، وعدّت الفحص. الفحص مش بيكشف وعد من غير رقم أو ميعاد، فلازم قراية الرد كويس.
+      english: The AI wrote this draft, and it passed the checks. They cannot find a promise without a number or a date, so read it with care.
+    template:
+      text: ده رد جاهز من المتجر. مسودة الذكاء الاصطناعي ما اتستخدمتش، والسبب مكتوب تحت الرد.
+      english: This is a template reply of the store. The draft of the AI was not used, and the reason is below the reply.
+    safety:
+      text: ده رد السلامة الثابت بتاع المتجر. الذكاء الاصطناعي ما كتبوش.
+      english: This is the store's fixed safety reply. The AI did not write it.
+  parts:
+    reply: {text: الرد, english: reply}
+    summary: {text: الملخص, english: summary}
+    missing_information: {text: المعلومات الناقصة, english: missing information}
+  and_more: وغيرها
+  reasons:
+    writer_not_available:
+      text: الذكاء الاصطناعي مش متاح دلوقتي.
+      english: The AI writer is not available now.
+    writer_too_slow:
+      text: الذكاء الاصطناعي اتأخر في الكتابة.
+      english: The AI writer took too long.
+    writer_saw_danger:
+      text: الذكاء الاصطناعي لسه شايف خطر في الرسالة، وموظف الدعم قال إن مفيش خطر.
+      english: The AI writer still sees danger, and the support agent said that there is none.
+    format:
+      text: شكل المسودة مش سليم، أو المسودة مش كاملة.
+      english: The draft has a wrong format or is not complete.
+    unknown_policy:
+      text: المسودة مبنية على سياسة مش موجودة في المتجر.
+      english: The draft uses a policy that the store does not have.
+    policy_not_possible:
+      text: "المسودة مبنية على سياسة مش ممكنة هنا: {words}."
+      english: The draft uses a policy that is not possible here.
+    picked_policy_not_cited:
+      text: "المسودة مش مبنية على السياسة اللي موظف الدعم اختارها: {words}."
+      english: The draft does not use the policy that the support agent picked.
+    empty:
+      text: مفيش كلام في {part}.
+      english: The {part} has no text.
+    too_long:
+      text: الكلام في {part} أطول من {limit} حرف.
+      english: The {part} is longer than {limit} characters.
+    no_source:
+      text: "في {part} أرقام أو مواعيد مش موجودة في السياسة ولا في الأوردر: {words}."
+      english: The {part} has numbers or dates that are not in the policy or the order.
+    not_arabic:
+      text: في {part} لغة تانية غير العربي، أو إنجليزي كتير.
+      english: The {part} has another language, or too much English.

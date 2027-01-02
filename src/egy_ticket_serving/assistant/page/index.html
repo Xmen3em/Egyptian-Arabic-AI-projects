@@ -70,6 +70,7 @@
         <h2>الملخص <small lang="en" dir="ltr">Summary</small></h2>
         <p id="summary"></p>
         <h2 id="draft-title" tabindex="-1">مسودة الرد <small lang="en" dir="ltr">Draft reply</small></h2>
+        <p id="origin" hidden></p>
         <textarea id="reply" class="reply" dir="rtl" aria-labelledby="draft-title" aria-describedby="draft-hint"></textarea>
         <div class="copying">
           <button id="copy" type="button">نسخ الرد <small lang="en" dir="ltr">Copy the reply</small></button>
@@ -79,6 +80,10 @@
           دي مسودة، وينفع تعديلها هنا. لازم شخص يراجعها ويوافق عليها قبل ما تتبعت.
           <small lang="en" dir="ltr">This is a draft, and you can edit it here. A person must check and approve it.</small>
         </p>
+        <div id="refused" hidden>
+          <h2>ليه مسودة الذكاء الاصطناعي ما اتستخدمتش <small lang="en" dir="ltr">Why the AI draft was not used</small></h2>
+          <ul id="refused-reasons"></ul>
+        </div>
         <div id="missing" hidden>
           <h2>محتاجين نعرف من العميل <small lang="en" dir="ltr">Still to ask</small></h2>
           <ul id="missing-items"></ul>

@@ -272,6 +272,15 @@ function quietNote({ title, english: translation, reasons }) {
   });
 }
 
+// Who wrote the draft, and why a draft of the AI was refused. Without a model writer there is nothing to say.
+function showOrigin({ origin }) {
+  const reasons = origin?.reasons ?? [];
+  showNote("origin", origin);
+  byId("origin").className = reasons.length > 0 ? "changed" : "hint";
+  byId("refused").hidden = reasons.length === 0;
+  fillList("refused-reasons", reasons.map(bilingualLine));
+}
+
 const isDanger = ({ warnings }) => warnings.some((warning) => warning.kind === "danger");
 
 function showWarnings({ warnings, what_to_do_now: steps }, danger) {
@@ -300,6 +309,7 @@ function showAnswer(answer) {
   byId("urgency").classList.toggle("high", answer.urgency === "HIGH");
   byId("summary").textContent = answer.summary;
   reply.value = answer.reply;
+  showOrigin(answer);
   showNote("copied", null);
   byId("missing").hidden = answer.missing_information.length === 0;
   fillList("missing-items", answer.missing_information.map((item) => [item]));

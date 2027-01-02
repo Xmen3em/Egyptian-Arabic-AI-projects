@@ -68,8 +68,9 @@ def returned(days_ago, **changes):
     return order(delivered_days_ago=days_ago + 2, returned_days_ago=days_ago, **changes)
 
 
-def page(*orders):
-    return TestClient(create_page_app(orders or (order(),), today=lambda: TODAY), base_url="http://127.0.0.1")
+def page(*orders, writer=None):
+    return TestClient(
+        create_page_app(orders or (order(),), today=lambda: TODAY, writer=writer), base_url="http://127.0.0.1")
 
 
 def ask(client, text=BROKEN_BLENDER, order_number="9001", **more):
@@ -195,7 +196,7 @@ DANGER = {
     "تصاعد الدخان من المكواة": "الدخان", "تعرضتُ لصعقة كهربائية من السخان": "لصعقة",
     "حدث انفجار في بطارية الهاتف": "انفجار", "لاحظتُ دخانًا يخرج من الجهاز": "دخانًا", "اشتعل الشاحن وهو في المقبس": "اشتعل",
     "الدفاية دي خطر على العيال": "خطر", "حسيت بلسعة كهربا من الخلاط": "بلسعة",
-    "في نـــار في السلك": "نـــار", "طلع د\u200cخان من الجهاز": "د\u200cخان", "اللمبة مش بتولع وطلع منها دخان": "دخان",
+    "في نـــار في السلك": "نـــار", "طلع د\u200cخان من الجهاز": "دخان", "اللمبة مش بتولع وطلع منها دخان": "دخان",
     "There is SMOKE coming out of the blender": "SMOKE", "The charger is melting": "melting",
     "my son got an electric shock from the kettle": "shock",
     "el shahen tele3 meno do5an": "do5an", "el ghalaya kahrabetny": "kahrabetny", "el makwa walla3et": "walla3et",

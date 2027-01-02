@@ -1,4 +1,4 @@
-"""The invented store: its orders, its store policies, its template replies and its warnings."""
+"""The invented store: its orders, its store policies, its template replies, its warnings and its notes about a draft."""
 
 from datetime import date, timedelta
 from pathlib import Path
@@ -264,8 +264,13 @@ class SafetyReply(TemplateText):
 WarningKind = Literal["danger", "high_urgency", "danger_removed", "uncertain"]
 # The last three are triggers of the review rule. Its fourth, predicted_high, is urgent_outside_billing or urgent_in_billing.
 WarningReason = Literal[
-    "danger_words", "urgent_outside_billing", "support_agent", "shown_before", "urgent_in_billing", "low_probability", "small_gap",
-    "keyword_high"]
+    "danger_words", "urgent_outside_billing", "support_agent", "writer", "shown_before", "urgent_in_billing", "low_probability",
+    "small_gap", "keyword_high"]
+
+
+def _refuse_missing(*lists: tuple[object, dict]) -> None:
+    if missing := [name for names, texts in lists for name in get_args(names) if name not in texts]:
+        raise ValueError(f"these have no text: {missing}")
 
 
 class WarningTexts(_Frozen):
@@ -274,10 +279,28 @@ class WarningTexts(_Frozen):
 
     @model_validator(mode="after")
     def validate_complete(self):
-        missing = [name for name in get_args(WarningKind) if name not in self.titles]
-        missing += [name for name in get_args(WarningReason) if name not in self.reasons]
-        if missing:
-            raise ValueError(f"these warnings have no text: {missing}")
+        _refuse_missing((WarningKind, self.titles), (WarningReason, self.reasons))
+        return self
+
+
+OriginKind = Literal["writer", "template", "safety"]
+DraftPart = Literal["reply", "summary", "missing_information"]
+DraftProblem = Literal[
+    "writer_not_available", "writer_too_slow", "writer_saw_danger", "format", "unknown_policy", "policy_not_possible",
+    "picked_policy_not_cited", "empty", "too_long", "no_source", "not_arabic"]
+
+
+class DraftTexts(_Frozen):
+    """Where the shown text came from, and why the draft of a model writer is not used."""
+
+    origins: dict[OriginKind, BilingualText]
+    parts: dict[DraftPart, BilingualText]
+    and_more: str = Field(min_length=1)
+    reasons: dict[DraftProblem, BilingualText]
+
+    @model_validator(mode="after")
+    def validate_complete(self):
+        _refuse_missing((OriginKind, self.origins), (DraftPart, self.parts), (DraftProblem, self.reasons))
         return self
 
 
@@ -296,6 +319,7 @@ class StoreReplies(_Frozen):
     without_order: TemplateText
     without_policy: TemplateText
     warnings: WarningTexts
+    drafts: DraftTexts
 
 
 def _read(path: Path) -> dict:

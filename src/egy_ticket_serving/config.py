@@ -84,11 +84,23 @@ class EvaluationSettings(_Frozen):
     seed: int = 42
 
 
+class AssistantSettings(_Frozen):
+    """Limits of the store assistant for the draft of a model writer."""
+
+    max_reply_characters: int = Field(default=600, gt=0)  # the longest template reply has 395
+    max_summary_characters: int = Field(default=250, gt=0)  # the longest template summary has 148. Also for missing information.
+    min_arabic_share: float = Field(default=0.5, gt=0, le=1)  # of all letters, so Latin product names are fine
+    max_named_words: int = Field(default=5, gt=0)  # so the reasons stay short when a draft is full of invented numbers
+    writer_seconds: float = Field(default=30.0, gt=0)  # how long the support agent waits. No model has been measured yet.
+
+
 class Settings(_Frozen):
     model: ModelSettings = ModelSettings()
     serving: ServingSettings = ServingSettings()
     worker: WorkerDefaults = WorkerDefaults()
     evaluation: EvaluationSettings = EvaluationSettings()
+    # Left out of every dump, so these limits never change the hash that /v1/versions reports for the triage server.
+    assistant: AssistantSettings = Field(default=AssistantSettings(), exclude=True)
 
     @property
     def constrained_max_new_tokens(self) -> int:

@@ -17,8 +17,10 @@ from pydantic import AfterValidator
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 import uvicorn
 
+from egy_ticket_serving.assistant.arabic import without_invisible
 from egy_ticket_serving.assistant.assist import Assistance, Corrections, PolicyNotPossible, load_store_assistant
 from egy_ticket_serving.assistant.store import InventedOrder, load_invented_orders
+from egy_ticket_serving.assistant.writer import Writer
 from egy_ticket_serving.config import get_settings
 from egy_ticket_serving.contracts.api import TriageRequest
 
@@ -42,10 +44,15 @@ def _within_limit(text: str) -> str:
     return text
 
 
+def _with_visible_text(text: str) -> str:
+    TriageRequest.validate_ticket_text(without_invisible(text))
+    return text
+
+
 class AssistRequest(Corrections):
     """One ticket, its order, and what the support agent corrected for it."""
 
-    text: Annotated[str, AfterValidator(_within_limit), AfterValidator(TriageRequest.validate_ticket_text)]
+    text: Annotated[str, AfterValidator(_within_limit), AfterValidator(_with_visible_text)]
     order_number: str | None = None  # left out when the support agent has no order
 
 
@@ -53,7 +60,10 @@ def _refusal(status: int, code: str, message: str) -> JSONResponse:
     return JSONResponse(status_code=status, content={"error": {"code": code, "message": message}})
 
 
-def create_page_app(orders: Sequence[InventedOrder], *, today: Callable[[], date] = date.today) -> FastAPI:
+def create_page_app(
+    orders: Sequence[InventedOrder], *, today: Callable[[], date] = date.today, writer: Writer | None = None,
+) -> FastAPI:
+    """The page and its two endpoints. Without a model writer, only the templates write."""
     assistant = load_store_assistant()
     by_number = {order.number: order for order in orders}
     app = FastAPI(title="Store assistant", docs_url=None, redoc_url=None, openapi_url=None)
@@ -79,11 +89,11 @@ def create_page_app(orders: Sequence[InventedOrder], *, today: Callable[[], date
     def assist(request: AssistRequest):
         day = today()
         if request.order_number is None:
-            return assistant.assist(request.text, None, day, request)
+            return assistant.assist(request.text, None, day, request, writer)
         order = by_number.get(request.order_number)
         if order is None:
             return _refusal(404, "unknown_order", f"there is no order {request.order_number}")
-        return assistant.assist(request.text, order.on(day), day, request)
+        return assistant.assist(request.text, order.on(day), day, request, writer)
 
     def serve(path: str, name: str) -> None:
         @app.get(path)

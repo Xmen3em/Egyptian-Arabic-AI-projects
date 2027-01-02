@@ -2,20 +2,26 @@
 
 Code decides every fact here: the dates, and which store policies can still apply.
 See docs/adr/0001-code-decides-which-store-policies-can-apply.md.
+A model writer may write the text. Code checks it first, and shows the template reply when one check fails.
 """
 
-from collections.abc import Set
+from collections.abc import Sequence, Set
 from datetime import date
 from types import SimpleNamespace
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
 
-from egy_ticket_serving.assistant.arabic import day_and_month, day_month_and_year, days_ago, days_in_words
+from egy_ticket_serving.assistant.arabic import day_and_month, day_month_and_year, days_ago, days_in_words, without_invisible
 from egy_ticket_serving.assistant.danger import DangerWords, load_danger_words
+from egy_ticket_serving.assistant.draft_checks import Problem, check_draft, longest
 from egy_ticket_serving.assistant.store import (
-    BilingualText, Order, PolicyReply, PossiblePolicy, StorePolicies, StoreReplies, TemplateText, TimeLimit,
-    WarningKind, WarningReason, load_store_policies, load_store_replies,
+    BilingualText, DraftPart, DraftProblem, Order, OriginKind, PolicyReply, PossiblePolicy, StorePolicies, StoreReplies,
+    TemplateText, TimeLimit, WarningKind, WarningReason, load_store_policies, load_store_replies,
 )
+from egy_ticket_serving.assistant.writer import (
+    Draft, OrderFacts, Writer, WriterInput, WriterNotAvailable, ask_writer, read_draft,
+)
+from egy_ticket_serving.config import get_settings
 from egy_ticket_serving.contracts.policy import RoutingLabel, UrgencyLabel
 from egy_ticket_serving.frozen_classifier import MANIFEST, FrozenClassifier, load_frozen_classifier
 from egy_ticket_serving.review_rule import ReviewRule, load_review_rule
@@ -54,6 +60,20 @@ class PolicyNotPossible(ValueError):
     """The support agent picked a store policy that cannot apply to this order."""
 
 
+class DraftReason(BilingualText):
+    """Why the draft of a model writer is not used, in words, and as a name that a report can count."""
+
+    check: DraftProblem
+    part: DraftPart | None = None
+
+
+class Origin(BilingualText):
+    """Who wrote the text on the page."""
+
+    kind: OriginKind
+    reasons: list[DraftReason]  # filled only when a draft was refused
+
+
 class Assistance(BaseModel):
     team: RoutingLabel
     sorted_team: RoutingLabel | None = None  # what the sorting said, only when the support agent chose another team
@@ -66,6 +86,7 @@ class Assistance(BaseModel):
     summary: str
     reply: str
     missing_information: list[str]
+    origin: Origin | None = None  # only when a model writer is connected
 
 
 class StoreAssistant:
@@ -87,8 +108,13 @@ class StoreAssistant:
 
     def assist(
         self, ticket: str, order: Order | None, today: date, corrections: Corrections = Corrections(),
+        writer: Writer | None = None,
     ) -> Assistance:
-        """Everything the support agent sees, after what this person corrected."""
+        """Everything the support agent sees, after what this person corrected.
+
+        Without a model writer, only the templates write.
+        """
+        ticket = without_invisible(ticket)
         possible = {policy.id: policy for policy in self._policies.possible(order, today)}
         picked = corrections.policy
         if picked is not None and picked not in possible:
@@ -100,9 +126,67 @@ class StoreAssistant:
         found = {
             "team": team, "sorted_team": None if team is sorted_team else sorted_team, "urgency": urgency,
             "warnings": warnings, "possible_policies": list(possible.values())}
+
+        # Danger is decided first, so a ticket with a danger warning never goes to a model writer.
         if any(warning.kind == "danger" for warning in warnings):
-            return self._safety(found, possible)
-        template = self._choose(team, urgency, order, possible.keys(), picked)
+            safety = self._safety(found, possible)
+            return self._written_by("safety", safety) if writer else safety
+        template = self._template(found, order, today, possible, picked)
+        if writer is None:
+            return template
+
+        draft, problems = self._draft(writer, WriterInput(
+            ticket=ticket, team=team, urgency=urgency, today=today, order=order,
+            facts=OrderFacts.of(order, list(possible.values()), today) if order else None,
+            possible_policies=possible.values(), picked_policy=picked,
+            not_for_every_item=[policy for policy in possible if order and not self._policies.covers_every_item(policy, order)]))
+        if draft and SAFE in draft.policy_ids:
+            if not corrections.no_danger:
+                found["warnings"] = self._warnings(ticket, sorted_team, corrections, writer_saw_danger=True)
+                return self._written_by("safety", self._safety(found, possible))
+            problems = [Problem(check="writer_saw_danger"), *problems]  # the support agent read the ticket, so they decide
+        if draft is None or problems:
+            return self._written_by("template", template, problems)
+        return self._written_by("writer", template.model_copy(update={
+            "summary": draft.summary, "reply": draft.reply, "missing_information": list(draft.missing_information),
+            "cited_policies": [possible[policy] for policy in dict.fromkeys(draft.policy_ids)]}))
+
+    def _draft(self, writer: Writer, given: WriterInput) -> tuple[Draft | None, list[Problem]]:
+        """What the writer sent back, or None when there is nothing to read, and every problem that the checks found."""
+        try:
+            raw = ask_writer(writer, given)
+        except WriterNotAvailable:
+            return None, [Problem(check="writer_not_available")]
+        except TimeoutError:
+            return None, [Problem(check="writer_too_slow")]
+        try:
+            draft = read_draft(raw)
+        except ValidationError:
+            return None, [Problem(check="format")]
+        return draft, check_draft(draft, given, self._policies.by_id.keys())
+
+    def _written_by(self, kind: OriginKind, answer: Assistance, problems: Sequence[Problem] = ()) -> Assistance:
+        """Add who wrote the text, and why a draft was refused."""
+        texts, most = self._replies.drafts, get_settings().assistant.max_named_words
+
+        def explained(problem: Problem) -> DraftReason:
+            words = "، ".join(problem.words if len(problem.words) <= most else (*problem.words[:most], texts.and_more))
+            reason, part = texts.reasons[problem.check], texts.parts.get(problem.part)
+            limit = longest(problem.part) if problem.part else None
+            return DraftReason(
+                check=problem.check, part=problem.part,
+                text=reason.text.format(words=words, limit=limit, part=part and part.text),
+                english=reason.english.format(limit=limit, part=part and part.english))
+
+        origin = texts.origins[kind]
+        return answer.model_copy(update={"origin": Origin(
+            kind=kind, text=origin.text, english=origin.english, reasons=[explained(problem) for problem in problems])})
+
+    def _template(
+        self, found: dict[str, object], order: Order | None, today: date, possible: dict[str, PossiblePolicy], picked: str | None,
+    ) -> Assistance:
+        """The draft that needs no language model: fixed text and order facts."""
+        template = self._choose(found["team"], found["urgency"], order, possible.keys(), picked)
         facts = _facts(order, self._policies.time_limits, today) if order else {}
         reply = [self._replies.greeting, template.reply.format(**facts)]
         missing = list(template.missing_information)
@@ -113,7 +197,9 @@ class StoreAssistant:
             **found, what_to_do_now=[], picked_policy=picked, cited_policies=[possible[policy] for policy in template.policies],
             summary=template.summary.format(**facts), reply="\n".join(reply), missing_information=missing)
 
-    def _warnings(self, ticket: str, sorted_team: RoutingLabel, corrections: Corrections) -> list[TicketWarning]:
+    def _warnings(
+        self, ticket: str, sorted_team: RoutingLabel, corrections: Corrections, *, writer_saw_danger: bool = False,
+    ) -> list[TicketWarning]:
         """What the support agent must notice, the most serious first."""
         team = corrections.team or sorted_team
         triggers = self._review_rule.triggers(ticket, self._classifier.scores(ticket, "urgency"))
@@ -124,7 +210,7 @@ class StoreAssistant:
         outside_billing = urgent and {sorted_team, team} != {RoutingLabel.BILLING}
         applies: dict[WarningReason, bool] = {
             "danger_words": bool(words), "urgent_outside_billing": outside_billing,
-            "support_agent": corrections.danger or corrections.policy == SAFE}
+            "support_agent": corrections.danger or corrections.policy == SAFE, "writer": writer_saw_danger}
         danger: list[WarningReason] = [reason for reason, applied in applies.items() if applied]
         if corrections.danger_shown and not danger:
             danger = ["shown_before"]

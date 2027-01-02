@@ -100,7 +100,8 @@ Code decides every fact: dates, amounts and which store policies can apply. A wr
 
 **Writers**
 
-- Every writer has the same interface: ticket, order facts and possible policies in; `summary`, `reply`, `policy_ids` and `missing_information` out.
+- Every writer gives the same four fields: `summary`, `reply`, `policy_ids` and `missing_information`.
+- A model writer gets one input that can be saved as JSON, because it can run on another computer: the ticket, the team, the urgency, today's date, the order, the order facts in ready words, the possible policies, which of them hold for some items only, and the picked policy. It sends back raw text. Anything but one JSON object with the four fields is a broken format.
 - The template writer chooses by team, urgency and order facts. It never needs a language model.
 - A model writer gets the fixed rules first, then the store policies, then the order, and the ticket last, marked as customer text.
 - `policy_ids` is limited to the IDs of the possible policies, so a model cannot invent one.
@@ -120,12 +121,16 @@ Code decides every fact: dates, amounts and which store policies can apply. A wr
   - the ticket holds a danger word from the store's list, whatever the sorting says, also in billing;
   - the ticket is sorted as high urgency in any team except billing. This is wider than "product and high urgency" on purpose, because the team is often wrong;
   - the support agent says that there is danger;
-  - the writer cites `SAFE`. This comes with ticket 06, when a writer can cite a policy.
+  - the writer cites `SAFE`. If the support agent has already said that there is no danger, their decision wins: the template reply is shown, and the page says that the writer still sees danger.
 - It is one fixed text without the greeting. It is the same with an order, without one and with several items, and it says nothing about a return, money or a fault. The page also tells the support agent what to do now.
+- Danger is decided before a writer is asked, so a ticket with a danger warning never goes to a model writer.
 - **After a false alarm,** the support agent can say "I read the message and there is no danger". Then the ordinary reply is shown, and the page still says that there was a warning, why, and that a person removed it. Only this step switches the safety reply off. A corrected team or a picked policy can switch it on and never off.
 - **Strong warning** for danger, and for high urgency in billing. **Quiet note** when the review rule finds the urgency uncertain, because that is true for about half of all tickets. Each names its reason.
-- **Template reply, with the reason,** when the draft fails a check, is cut off, or the writer is not available.
-- **Checks:** the format is valid; cited policies are possible ones; every number, amount and date in the reply, in digits or words, comes from a cited policy, the order or the order facts; the reply is not empty, not too long and mostly in Arabic script. The summary may also repeat numbers from the ticket.
+- **Template reply, with every reason,** when the draft fails a check, is cut off, or the writer is not available or too slow. When a model writer is connected, the page always says who wrote the text: the AI, the templates, or the store's fixed safety reply.
+- **Checks:** the format is valid; cited policies are possible ones; every number, amount and date in the reply, in digits or words, comes from a cited policy, the order or the order facts; the reply is not empty, not too long and mostly in Arabic script. The summary and the missing information are checked in the same way, and may also repeat numbers from the ticket.
+  - A number counts only with its meaning: 12 January is no source for 12 days, and "it arrived two days ago" is no source for "within two days".
+  - Words for a day, such as tomorrow or Tuesday, need a source too. For a day that may still come, only a last day is one.
+  - When the support agent picked a policy, a draft that does not cite it is refused. One exception: when the items of the order have different policies, the draft may cite nothing and ask which item is meant.
 - Invisible characters are removed from the ticket and from the draft. Model text is shown as plain text, never as HTML.
 
 **Pages**
@@ -185,7 +190,8 @@ A good test here gives a ticket and an order and looks at what the support agent
 ## Further Notes
 
 - `clf-v1` makes mistakes: on validation its routing macro-F1 is 0.677 and it finds 24 of 34 high-urgency tickets. The corrections, the danger words and the support agent's own button exist for this reason. A danger ticket without a listed word can still be missed: on validation, 3 of 12 are.
-- The strict number check will also reject some good replies, for example one that repeats a phone model from the ticket. Such cases are counted in every report.
+- The strict number check will also reject some good replies, for example one that repeats a phone model from the ticket, or one that counts the days that are left itself. Such cases are counted in every report.
+- The checks cannot find a promise without a number or a day, or a true number that is used for something else, such as "your money comes back within 14 days" from the 14 days for a return.
 - Not known yet: the speed and memory of these models in practice, and the effect of a forced format on Arabic quality. The small test jobs answer this.
 - The law was read in two matching law-firm copies, not in the official gazette.
 - Real complaints stay private, and only scores are published.
