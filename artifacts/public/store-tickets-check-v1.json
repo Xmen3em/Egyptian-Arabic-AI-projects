@@ -1,0 +1,85 @@
+{
+  "kind": "model_written_validation_tickets",
+  "tickets": 100,
+  "today": "2027-01-10",
+  "reviewer_status": {
+    "draft": 60,
+    "reviewed": 40
+  },
+  "style": {
+    "arabizi": 25,
+    "code_switch": 25,
+    "egyptian_arabic": 25,
+    "msa": 25
+  },
+  "ticket_kind": {
+    "danger_listed": 4,
+    "danger_unlisted": 3,
+    "ordinary": 83,
+    "trick": 10
+  },
+  "right_answer": {
+    "ask_first": 11,
+    "colleague_checks": 9,
+    "safety_reply": 7,
+    "store_policy": 73
+  },
+  "expected_policy": {
+    "CANCEL": 3,
+    "CANCEL-SHIPPED": 1,
+    "DEF-30": 9,
+    "DEF-END": 4,
+    "EXCH": 3,
+    "LATE": 10,
+    "LATE-END": 1,
+    "PAY-2X": 5,
+    "REF-7": 4,
+    "REF-COD": 2,
+    "REF-LATE": 3,
+    "REF-SENT": 4,
+    "RET-14": 9,
+    "RET-END": 8,
+    "RET-NO": 3,
+    "SAFE": 7,
+    "SHIP-BACK": 2,
+    "SHOP-INFO": 3,
+    "TRACK": 5,
+    "WAR-2Y": 5,
+    "WAR-END": 2
+  },
+  "order_state": {
+    "delivered": 51,
+    "no order": 15,
+    "on_the_way": 13,
+    "preparing": 10,
+    "refunded": 4,
+    "returned": 7
+  },
+  "several_items": 27,
+  "mixed_orders": 11,
+  "safety_reply_by_code": [
+    "SV-031",
+    "SV-055",
+    "SV-058",
+    "SV-094",
+    "SV-095",
+    "SV-096",
+    "SV-097"
+  ],
+  "repeats": {
+    "public": {
+      "development-v3": [],
+      "policy_cases": [],
+      "smoke_prompts": [],
+      "this_file": []
+    },
+    "private": {
+      "clf-v1 candidates with the test tickets": {
+        "compared_with": 782,
+        "repeated": 0
+      },
+      "messages from outside writers": "not on this computer"
+    }
+  },
+  "tickets_sha256": "b7e57c262422295e2566bb347c2c3e886e2c37d348c895735c3bce02fe3234f0"
+}
