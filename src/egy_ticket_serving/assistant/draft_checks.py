@@ -47,6 +47,9 @@ def _policy_problems(draft: Draft, given: WriterInput, store_policies: Set[str])
     # An invented ID can hold any text, so it is not repeated on the page.
     if len(known) < len(impossible):
         problems.append(Problem(check="unknown_policy"))
+    # It holds for some items of the order only, and code cannot see which item the reply promises it for.
+    if partly := tuple(policy for policy in given.not_for_every_item if policy in draft.policy_ids):
+        problems.append(Problem(check="policy_not_for_every_item", words=partly))
     picked = given.picked_policy
     # When the items of an order have different policies, a draft may ask which one is meant and cite nothing yet.
     asks_first = not draft.policy_ids and draft.missing_information and given.not_for_every_item

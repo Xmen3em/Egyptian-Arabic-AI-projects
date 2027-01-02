@@ -519,6 +519,9 @@ drafts:
     policy_not_possible:
       text: "المسودة مبنية على سياسة مش ممكنة هنا: {words}."
       english: The draft uses a policy that is not possible here.
+    policy_not_for_every_item:
+      text: "المسودة مبنية على سياسة مش بتسري على كل منتجات الأوردر: {words}."
+      english: The draft uses a policy that does not hold for every item of the order.
     picked_policy_not_cited:
       text: "المسودة مش مبنية على السياسة اللي موظف الدعم اختارها: {words}."
       english: The draft does not use the policy that the support agent picked.

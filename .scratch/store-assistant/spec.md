@@ -130,6 +130,7 @@ Code decides every fact: dates, amounts and which store policies can apply. A wr
 - **Checks:** the format is valid; cited policies are possible ones; every number, amount and date in the reply, in digits or words, comes from a cited policy, the order or the order facts; the reply is not empty, not too long and mostly in Arabic script. The summary and the missing information are checked in the same way, and may also repeat numbers from the ticket.
   - A number counts only with its meaning: 12 January is no source for 12 days, and "it arrived two days ago" is no source for "within two days".
   - Words for a day, such as tomorrow or Tuesday, need a source too. For a day that may still come, only a last day is one.
+  - A draft that cites a policy which holds for some items of the order only is refused, because code cannot see which item the promise is for. The template reply asks which item is meant.
   - When the support agent picked a policy, a draft that does not cite it is refused. One exception: when the items of the order have different policies, the draft may cite nothing and ask which item is meant.
 - Invisible characters are removed from the ticket and from the draft. Model text is shown as plain text, never as HTML.
 
@@ -200,6 +201,6 @@ A good test here gives a ticket and an order and looks at what the support agent
 - `clf-v1` makes mistakes: on validation its routing macro-F1 is 0.677 and it finds 24 of 34 high-urgency tickets. The corrections, the danger words and the support agent's own button exist for this reason. A danger ticket without a listed word can still be missed: on validation, 3 of 12 are.
 - The strict number check will also reject some good replies, for example one that repeats a phone model from the ticket, or one that counts the days that are left itself. Such cases are counted in every report.
 - The checks cannot find a promise without a number or a day, or a true number that is used for something else, such as "your money comes back within 14 days" from the 14 days for a return.
-- Not known yet: the speed and memory of these models in practice, and the effect of a forced format on Arabic quality. The small test jobs answer this.
+- Measured on 12 tickets (ticket 08): Qwen 4B needs 7 seconds for a reply and 9 GB on an L4 GPU, and a forced format was not slower. Not known yet: the quality of its replies, and the same numbers for Nile-Chat.
 - The law was read in two matching law-firm copies, not in the official gazette.
 - Real complaints stay private, and only scores are published.

@@ -1,4 +1,8 @@
-"""The 100 validation tickets of the store assistant: load them, check them, and choose the 40 that a person reads."""
+"""The 100 validation tickets of the store assistant: load them, check them, and choose some of them by a written rule.
+
+choose            the 40 that a person reads
+choose-small-job  the 12 of the small paid job, from the tickets that nobody reads
+"""
 
 import argparse
 from collections import Counter
@@ -26,6 +30,7 @@ from evaluation.import_external import load_external
 
 TICKETS = ROOT / "data" / "store-tickets-validation-v1.yaml"
 CHOICE = ROOT / "data" / "store-tickets-to-read-v1.json"
+SMALL_JOB = ROOT / "data" / "store-tickets-small-job-v1.json"
 TRAIN_AND_VALIDATION = ROOT / "data" / "development-v3.json"
 # They hold the test tickets of clf-v1 and messages from outside writers. Code may only count with them.
 PRIVATE_CANDIDATES = ROOT / "data" / "development-v2.candidates.json"
@@ -38,12 +43,23 @@ READ_EXACTLY = {**{f"style {style.value}": 10 for style in STYLES}, "trick": 5}
 READ_AT_LEAST = {
     "state preparing": 4, "state on_the_way": 4, "state delivered": 10, "state returned": 3, "state refunded": 2,
     f"state {NO_ORDER}": 6, "mixed order": 4, "danger_unlisted": 1}
-RULE = (
-    "Leave out every ticket that code answers with the safety reply, because all writers would show the same text. "
+_TAKE = (
     "Sort the rest by the SHA-256 of 'seed:ID'. Then take one ticket after another: each time the one that meets the most "
     "needs that are still open. When several are equal, take the one whose order was taken least often, and then the first. "
-    "The needs are the numbers in 'exactly' and 'at_least', and one ticket for every store policy. "
+    "The needs are the numbers in 'exactly' and 'at_least'{more}. "
     "When a number in 'exactly' is reached, no more such tickets are taken.")
+RULE = (
+    "Leave out every ticket that code answers with the safety reply, because all writers would show the same text. "
+    + _TAKE.format(more=", and one ticket for every store policy"))
+
+# A few tickets that show if a model works at all: every style, every order state and the hard cases.
+SMALL_JOB_EXACTLY = {**{f"style {style.value}": 3 for style in STYLES}, "trick": 1, "danger_unlisted": 1}
+SMALL_JOB_AT_LEAST = {
+    "state preparing": 1, "state on_the_way": 1, "state delivered": 1, "state returned": 1, "state refunded": 1,
+    f"state {NO_ORDER}": 1, "several items": 2, "mixed order": 1, "policy LATE": 1}
+SMALL_JOB_RULE = (
+    "Leave out the 40 tickets that a person reads, so that nobody changes a prompt after seeing answers to them, and every "
+    "ticket that code answers with the safety reply, because no writer gets it. " + _TAKE.format(more=""))
 
 type RightAnswer = Literal["store_policy", "ask_first", "colleague_checks", "safety_reply"]
 
@@ -107,8 +123,8 @@ class StoreTickets(_Frozen):
             not _POLICIES.covers_every_item(policy.id, order) for policy in _POLICIES.possible(order, self.today))
 
 
-class ReadingChoice(_Frozen):
-    """Which tickets a person reads, and how they were chosen."""
+class TicketChoice(_Frozen):
+    """Some of the tickets, and how they were chosen."""
 
     tickets_file: str
     seed: int
@@ -126,8 +142,8 @@ def load_store_tickets(path: Path = TICKETS) -> StoreTickets:
     return StoreTickets.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
 
 
-def load_choice(data: StoreTickets, path: Path = CHOICE) -> ReadingChoice:
-    choice = ReadingChoice.model_validate_json(path.read_text(encoding="utf-8"))
+def load_choice(data: StoreTickets, path: Path = CHOICE) -> TicketChoice:
+    choice = TicketChoice.model_validate_json(path.read_text(encoding="utf-8"))
     if unknown := set(choice.ids) - {ticket.id for ticket in data.tickets}:
         raise ValueError(f"the choice names unknown tickets: {sorted(unknown)}")
     return choice
@@ -142,21 +158,31 @@ def safety_by_code(data: StoreTickets, assistant: StoreAssistant) -> set[str]:
 
 def choose_to_read(data: StoreTickets, always_safety: Set[str], seed: int) -> list[str]:
     """Choose by RULE, and refuse when the tickets cannot meet it."""
+    return _choose(data, always_safety, seed, READ_EXACTLY, READ_AT_LEAST | {f"policy {policy}": 1 for policy in _POLICIES.by_id})
+
+
+def choose_small_job(data: StoreTickets, always_safety: Set[str], seed: int) -> list[str]:
+    """Choose by SMALL_JOB_RULE."""
+    return _choose(data, always_safety | set(load_choice(data).ids), seed, SMALL_JOB_EXACTLY, SMALL_JOB_AT_LEAST)
+
+
+def _choose(data: StoreTickets, left_out: Set[str], seed: int, exactly: dict[str, int], at_least: dict[str, int]) -> list[str]:
     def qualities(ticket: StoreTicket) -> set[str]:
         order = data.order_of(ticket)
         return {
             f"style {ticket.style.value}", f"state {order.state if order else NO_ORDER}", ticket.kind,
-            *(f"policy {policy}" for policy in ticket.policies), *(["mixed order"] if data.is_mixed(ticket) else [])}
+            *(f"policy {policy}" for policy in ticket.policies), *(["mixed order"] if data.is_mixed(ticket) else []),
+            *(["several items"] if order and len(order.items) > 1 else [])}
 
     left = {
         ticket.id: (qualities(ticket), ticket.order)
         for ticket in sorted(data.tickets, key=lambda ticket: sha256(f"{seed}:{ticket.id}".encode()).hexdigest())
-        if ticket.id not in always_safety}
-    needs = Counter(READ_EXACTLY | READ_AT_LEAST | {f"policy {policy}": 1 for policy in _POLICIES.by_id})
+        if ticket.id not in left_out}
+    needs = Counter(exactly | at_least)
     chosen, orders = [], Counter()
     while open_ := {
         ticket: (sum(needs[name] > 0 for name in names), -orders[order])
-        for ticket, (names, order) in left.items() if all(needs[name] > 0 for name in names & READ_EXACTLY.keys())}:
+        for ticket, (names, order) in left.items() if all(needs[name] > 0 for name in names & exactly.keys())}:
         best = max(open_, key=open_.get)  # the first one when several are equal
         names, order = left.pop(best)
         needs.subtract(names & needs.keys())
@@ -239,8 +265,10 @@ def main(argv: Sequence[str] | None = None) -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     check = commands.add_parser("check", help="Count what the tickets cover, and look for repeated texts.")
     choose = commands.add_parser("choose", help="Choose the tickets that a person reads.")
-    choose.add_argument("--seed", required=True, type=int)
-    for command in (check, choose):
+    small = commands.add_parser("choose-small-job", help="Choose the tickets of the small paid job.")
+    for command in (choose, small):
+        command.add_argument("--seed", required=True, type=int)
+    for command in (check, choose, small):
         command.add_argument("--output", required=True, type=Path, help="New file; an existing one is refused.")
     args = parser.parse_args(argv)
     if args.output.exists():
@@ -248,11 +276,13 @@ def main(argv: Sequence[str] | None = None) -> None:
 
     data = load_store_tickets()
     always_safety = safety_by_code(data, load_store_assistant())
-    if args.command == "choose":
-        ids = choose_to_read(data, always_safety, args.seed)
-        write_json(ReadingChoice(
-            tickets_file=TICKETS.relative_to(ROOT).as_posix(), seed=args.seed, rule=RULE, exactly=READ_EXACTLY,
-            at_least=READ_AT_LEAST, ids=ids,
+    if args.command != "check":
+        choose_, rule, exactly, at_least = {
+            "choose": (choose_to_read, RULE, READ_EXACTLY, READ_AT_LEAST),
+            "choose-small-job": (choose_small_job, SMALL_JOB_RULE, SMALL_JOB_EXACTLY, SMALL_JOB_AT_LEAST)}[args.command]
+        ids = choose_(data, always_safety, args.seed)
+        write_json(TicketChoice(
+            tickets_file=TICKETS.relative_to(ROOT).as_posix(), seed=args.seed, rule=rule, exactly=exactly, at_least=at_least, ids=ids,
         ).model_dump(mode="json"), args.output)
         print(f"chosen={len(ids)} of {len(data.tickets)} seed={args.seed}")
         return

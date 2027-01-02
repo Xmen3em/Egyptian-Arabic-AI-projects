@@ -1,0 +1,39 @@
+{
+  "kind": "prompt_length_without_the_reply",
+  "inputs": 93,
+  "nile_chat_training_tokens": 2048,
+  "models": {
+    "Qwen/Qwen3.5-4B": {
+      "rules": {
+        "shortest": 921,
+        "median": 1232,
+        "longest": 1502,
+        "prompts_longer_than_nile_chat_training": 0
+      },
+      "examples": {
+        "shortest": 1354,
+        "median": 1665,
+        "longest": 1935,
+        "prompts_longer_than_nile_chat_training": 0
+      }
+    },
+    "MBZUAI-Paris/Nile-Chat-4B": {
+      "rules": {
+        "shortest": 924,
+        "median": 1238,
+        "longest": 1512,
+        "prompts_longer_than_nile_chat_training": 0
+      },
+      "examples": {
+        "shortest": 1354,
+        "median": 1668,
+        "longest": 1942,
+        "prompts_longer_than_nile_chat_training": 0
+      }
+    }
+  },
+  "sha256": {
+    "configs/store-writer-prompts-v1.yaml": "485ed53a2a67d2cb88776252694d3170da98af1b1be36480b46440ef9a412a6a",
+    "data/store-tickets-validation-v1.yaml": "b7e57c262422295e2566bb347c2c3e886e2c37d348c895735c3bce02fe3234f0"
+  }
+}

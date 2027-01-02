@@ -21,6 +21,7 @@ from a frozen rule that flags urgent or uncertain tickets. There is no external 
 | `src/egy_ticket_serving/server/worker.py` | `prompt-v1` only: the one thread that owns the language model: admission, batching, deadlines, cancellation, events |
 | `src/egy_ticket_serving/assistant/assist.py` | Store assistant: from one ticket, one order, the support agent's corrections and a writer to everything this person sees; code decides every fact. Only `no_danger` may switch the safety reply off |
 | `src/egy_ticket_serving/assistant/writer.py` | What a model writer gets and must send back. No model is connected yet |
+| `src/egy_ticket_serving/assistant/prompt.py` | Turns what a model writer gets into chat messages. The words are in `configs/store-writer-prompts-v1.yaml`; a change needs a new version |
 | `src/egy_ticket_serving/assistant/draft_checks.py` | The checks that every model draft must pass; one problem gives the template reply |
 | `src/egy_ticket_serving/assistant/figures.py` | Finds numbers, amounts, periods and days in Arabic text, in digits or words, for the draft checks |
 | `src/egy_ticket_serving/assistant/store.py` | Contracts and loaders for the invented orders, store policies and template replies |
@@ -33,6 +34,7 @@ from a frozen rule that flags urgent or uncertain tickets. There is no external 
 | `src/egy_ticket_serving/engine/constraints.py` | Token trie that limits output to canonical decision JSON |
 | `evaluation/` | Command-line runners and validators, run as `python -m evaluation.<name>` |
 | `evaluation/store_tickets.py`, `run_store_writer.py`, `reading_sheet.py` | Store assistant tests: the 100 validation tickets and the 40 to read, one writer on all of them, and the page for the reader. Never show the reader the key of a sheet |
+| `evaluation/store_writer_job.py`, `store_job_files.py` | The paid Hugging Face job that lets a model write drafts, which cannot import the project, and the files that go to it and come back |
 | `src/egy_ticket_serving/evaluation/` | Metric and baseline code those runners import; not the same as `evaluation/` |
 | `training/` | `upload_data.py` sends train and validation to a private Hugging Face repo; `finetune_encoder.py` is a paid Hugging Face job and cannot import the project |
 | `Dockerfile`, `.dockerignore` | The `clf-v1` container. The ignore file is an allow list; a new runtime file must be added to both |

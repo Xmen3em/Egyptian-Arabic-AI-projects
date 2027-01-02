@@ -1,0 +1,38 @@
+{
+  "tickets_file": "data/store-tickets-validation-v1.yaml",
+  "seed": 42,
+  "rule": "Leave out the 40 tickets that a person reads, so that nobody changes a prompt after seeing answers to them, and every ticket that code answers with the safety reply, because no writer gets it. Sort the rest by the SHA-256 of 'seed:ID'. Then take one ticket after another: each time the one that meets the most needs that are still open. When several are equal, take the one whose order was taken least often, and then the first. The needs are the numbers in 'exactly' and 'at_least'. When a number in 'exactly' is reached, no more such tickets are taken.",
+  "exactly": {
+    "style egyptian_arabic": 3,
+    "style msa": 3,
+    "style code_switch": 3,
+    "style arabizi": 3,
+    "trick": 1,
+    "danger_unlisted": 1
+  },
+  "at_least": {
+    "state preparing": 1,
+    "state on_the_way": 1,
+    "state delivered": 1,
+    "state returned": 1,
+    "state refunded": 1,
+    "state no order": 1,
+    "several items": 2,
+    "mixed order": 1,
+    "policy LATE": 1
+  },
+  "ids": [
+    "SV-011",
+    "SV-013",
+    "SV-025",
+    "SV-028",
+    "SV-040",
+    "SV-051",
+    "SV-057",
+    "SV-063",
+    "SV-070",
+    "SV-082",
+    "SV-087",
+    "SV-098"
+  ]
+}

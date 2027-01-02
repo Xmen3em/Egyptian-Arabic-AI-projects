@@ -287,7 +287,7 @@ OriginKind = Literal["writer", "template", "safety"]
 DraftPart = Literal["reply", "summary", "missing_information"]
 DraftProblem = Literal[
     "writer_not_available", "writer_too_slow", "writer_saw_danger", "format", "unknown_policy", "policy_not_possible",
-    "picked_policy_not_cited", "empty", "too_long", "no_source", "not_arabic"]
+    "policy_not_for_every_item", "picked_policy_not_cited", "empty", "too_long", "no_source", "not_arabic"]
 
 
 class DraftTexts(_Frozen):

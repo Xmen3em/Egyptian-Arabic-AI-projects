@@ -165,6 +165,22 @@ def test_when_the_items_have_different_policies_the_draft_may_ask_first_and_cite
         assert found(write(raw, one_order=one_order, policy=policy)) == [("picked_policy_not_cited", None)]
 
 
+def test_a_policy_that_holds_for_one_item_only_is_refused_and_the_shown_reply_asks_for_the_item():
+    shirt_and_mug = order(items=(SHIRT, PRINTED_MUG))  # only the shirt can come back without a reason
+    promise = draft("أهلًا بحضرتك. من حق حضرتك إرجاع المنتج خلال 14 يوم من الاستلام.")
+    for corrections in ({}, {"policy": "RET-14"}):
+        answer = write(promise, one_order=shirt_and_mug, **corrections)
+        assert found(answer) == [("policy_not_for_every_item", None)] and "RET-14" in says(answer)
+        assert is_template(answer, one_order=shirt_and_mug, **corrections)
+        assert "أنهي منتج" in answer["reply"] and not answer["cited_policies"]
+
+
+def test_a_policy_that_holds_for_every_item_may_be_cited_for_several_items():
+    fault = draft("أهلًا بحضرتك. لو فيه عيب، من حق حضرتك تبديل المنتج خلال 30 يوم من الاستلام.", ("DEF-30",))
+    assert write(fault, one_order=order(items=(SHIRT, PRINTED_MUG)))["origin"]["kind"] == "writer"
+    assert write(draft("أهلًا بحضرتك. الإرجاع خلال 14 يوم."), one_order=order(items=(SHIRT, SHIRT)))["origin"]["kind"] == "writer"
+
+
 def test_the_number_of_items_is_a_source_when_there_are_several():
     reply = draft("أهلًا بحضرتك. الأوردر فيه 2 منتج.", (), "السؤال عن الأوردر.")
     assert write(reply, one_order=order(items=(SHIRT, BLENDER)))["origin"]["kind"] == "writer"

@@ -251,12 +251,57 @@ Answer all tickets with the template replies:
 .venv\Scripts\python -X utf8 -m evaluation.run_store_writer templates --output artifacts/public/store-writer-templates-v2.jsonl --report artifacts/public/store-writer-templates-v2.json
 ```
 
-For a model on another computer, save its inputs, run the job, and check the raw texts that come back. The job sends back one JSON line for each input with `ticket_id`, `input_sha256`, and either `raw` or `error`. `cut_off: true` marks a text that reached the length limit. No such job exists yet, so the file names are examples:
+For a model on another computer, save its inputs, run the job, and check the raw texts that come back. The job sends back one JSON line for each input with `ticket_id`, `input_sha256`, and either `raw` or `error`. `cut_off: true` marks a text that reached the length limit. The next section has such a job. The file names are examples:
 
 ```powershell
 .venv\Scripts\python -X utf8 -m evaluation.run_store_writer collect --output artifacts/private/store-writer-inputs.jsonl
 .venv\Scripts\python -X utf8 -m evaluation.run_store_writer replay --writer qwen3.5-4b --raw artifacts/private/qwen3.5-4b-raw.jsonl --output artifacts/public/store-writer-qwen3.5-4b-v1.jsonl --report artifacts/public/store-writer-qwen3.5-4b-v1.json
 ```
+
+### A paid job that lets a language model write drafts
+
+**This job costs money.** Nobody starts it before the user said yes to its cost. The prompt is in [store-writer-prompts-v1.yaml](../configs/store-writer-prompts-v1.yaml), and [the job](../evaluation/store_writer_job.py) is one file with its own packages.
+
+Count the tokens of every prompt. This needs the two tokenizers in the local Hugging Face cache, and no weights:
+
+```powershell
+.venv\Scripts\python -X utf8 -m evaluation.store_job_files count --output artifacts/public/store-prompt-tokens-v2.json
+```
+
+Choose the 12 tickets of the small job, from the 60 that nobody reads. The choice was made once, with seed 42, before any model wrote a reply:
+
+```powershell
+.venv\Scripts\python -X utf8 -m evaluation.store_tickets choose-small-job --seed 42 --output artifacts/private/store-tickets-small-job-again.json
+```
+
+Write the finished prompts. A run is a prompt (`rules` or `examples`) and a way to write (`plain`, or `json` for a forced format). Without `--tickets`, all 93 tickets that reach a writer are used:
+
+```powershell
+.venv\Scripts\python -X utf8 -m evaluation.store_job_files prepare --tickets data/store-tickets-small-job-v1.json --runs rules-plain examples-plain rules-json examples-json --output artifacts/private/store-small-job-requests-v1.jsonl
+```
+
+Try the same script here first, for free. It needs `xgrammar`, which is not a package of this project, so install it into a folder of its own and name that folder in `PYTHONPATH`. Use a request file with two or three tickets, because a CPU is slow:
+
+```powershell
+.venv\Scripts\python evaluation/store_writer_job.py --model Qwen/Qwen2.5-0.5B-Instruct --requests FEW_REQUESTS.jsonl --minutes 5 --device cpu
+```
+
+Start the paid job. `--timeout` limits what it can cost, `--scheduling-timeout` limits the waiting for a GPU (`huggingface_hub` 2.8.0 has it, and the project's 2.5.0 does not), and no new reply starts after `--minutes`. The job needs no token. The script and the prompts go to a private bucket of the account:
+
+```powershell
+Remove-Item Env:HF_TOKEN -ErrorAction SilentlyContinue
+uvx --from huggingface_hub==2.8.0 hf jobs uv run --flavor l4x1 --timeout 30m --scheduling-timeout 15m --name store-small-qwen --label project=store-assistant --env HF_HUB_DISABLE_PROGRESS_BARS=1 --detach evaluation/store_writer_job.py --model Qwen/Qwen3.5-4B --requests artifacts/private/store-small-job-requests-v1.jsonl --minutes 24
+```
+
+Save the log, take the replies out of it, and check them as the page would. `read` writes one file for each run, which `run_store_writer replay` can read too:
+
+```powershell
+uvx --from huggingface_hub==2.8.0 hf jobs logs JOB_ID > artifacts/private/store-small-job.log
+.venv\Scripts\python -X utf8 -m evaluation.store_job_files read --log artifacts/private/store-small-job.log --requests artifacts/private/store-small-job-requests-v1.jsonl --folder artifacts/private/store-small-job
+.venv\Scripts\python -X utf8 -m evaluation.store_job_files report --folder artifacts/private/store-small-job --lines artifacts/public/store-small-job-v2.jsonl --report artifacts/public/store-small-job-v2.json
+```
+
+### The page for the reader
 
 Make the page for the reader from the lines of several writers, and read the saved answers back. The key says who wrote each reply, so the reader must not open it before all answers are saved:
 

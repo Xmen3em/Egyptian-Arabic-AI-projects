@@ -14,7 +14,9 @@ from egy_ticket_serving.assistant.danger import load_danger_words
 from egy_ticket_serving.assistant.store import load_store_policies
 from evaluation import store_tickets as command
 from evaluation.draft_scenarios import ARABIC_LETTER, EGYPTIAN_MARKER, LATIN_LETTER
-from evaluation.store_tickets import CHOICE, TICKETS, choose_to_read, load_choice, load_store_tickets, safety_by_code
+from evaluation.store_tickets import (
+    CHOICE, SMALL_JOB, TICKETS, choose_small_job, choose_to_read, load_choice, load_store_tickets, safety_by_code,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -195,6 +197,26 @@ def test_a_choice_that_cannot_meet_the_rule_is_refused(data, always_safety):
         choose_to_read(only_ordinary, always_safety, seed=1)
 
 
+# The 12 tickets of the small paid job
+
+def test_the_saved_tickets_of_the_small_job_are_what_their_rule_gives(data, always_safety):
+    choice = load_choice(data, SMALL_JOB)
+    assert choice.ids == tuple(choose_small_job(data, always_safety, seed=choice.seed)) and len(choice.ids) == 12
+    # The user will judge the 40, so no prompt may be changed after looking at them.
+    assert not set(choice.ids) & set(load_choice(data).ids) and not set(choice.ids) & always_safety
+
+
+def test_the_small_job_has_every_style_every_state_and_the_hard_cases(data):
+    chosen = [ticket for ticket in data.tickets if ticket.id in load_choice(data, SMALL_JOB).ids]
+    assert Counter(ticket.style.value for ticket in chosen) == dict.fromkeys(STYLES, 3)
+    assert Counter(ticket.kind for ticket in chosen) == {"ordinary": 10, "trick": 1, "danger_unlisted": 1}
+    orders = [data.order_of(ticket) for ticket in chosen]
+    assert {order.state if order else "no order" for order in orders} == {
+        "preparing", "on_the_way", "delivered", "returned", "refunded", "no order"}
+    assert sum(order is not None and len(order.items) > 1 for order in orders) >= 2
+    assert any(data.is_mixed(ticket) for ticket in chosen) and any("LATE" in ticket.policies for ticket in chosen)
+
+
 def test_only_the_tickets_that_the_user_read_are_marked_as_reviewed(data):
     reviewed = {ticket.id for ticket in data.tickets if ticket.reviewer_status == "reviewed"}
     assert reviewed == set(load_choice(data).ids)
@@ -224,4 +246,11 @@ def test_the_choose_command_writes_the_saved_choice_again(tmp_path):
     output = tmp_path / "choice.json"
     saved = json.loads(CHOICE.read_text(encoding="utf-8"))
     command.main(["choose", "--seed", str(saved["seed"]), "--output", str(output)])
+    assert json.loads(output.read_text(encoding="utf-8")) == saved
+
+
+def test_the_choose_small_job_command_writes_the_saved_tickets_again(tmp_path):
+    output = tmp_path / "small.json"
+    saved = json.loads(SMALL_JOB.read_text(encoding="utf-8"))
+    command.main(["choose-small-job", "--seed", str(saved["seed"]), "--output", str(output)])
     assert json.loads(output.read_text(encoding="utf-8")) == saved

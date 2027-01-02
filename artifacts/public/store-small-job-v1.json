@@ -1,0 +1,239 @@
+{
+  "kind": "small_job_on_validation_tickets",
+  "warning": "A few tickets show if a model works, how fast it is and what it costs. They prove nothing about quality.",
+  "job": {
+    "start": {
+      "kind": "start",
+      "model": "Qwen/Qwen3.5-4B",
+      "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+      "end_tokens": [
+        248046,
+        248044
+      ],
+      "thinking": false,
+      "sampling": "greedy",
+      "replies_at_once": 1,
+      "load_seconds": 42.724881782999546,
+      "class": "Qwen3_5ForCausalLM",
+      "dtype": "torch.bfloat16",
+      "parameters": 4205751296,
+      "requests": 48,
+      "sha256": {
+        "script": "80c6da677642a4e269f3fcc7e63720b2be96e4c983404a91694f888b5f745eda",
+        "requests": "10d357994e8373ac4bfbb8f9790509c8c41025b3094062ff82e056b26cd7d15d"
+      },
+      "versions": {
+        "torch": "2.15.0+cu132",
+        "transformers": "5.24.1"
+      },
+      "device": "NVIDIA L4",
+      "model_memory_gb": 8.51219456
+    },
+    "end": {
+      "kind": "end",
+      "seconds": 386.6222585400001,
+      "peak_memory_gb": 9.069565952,
+      "reserved_memory_gb": 10.106175488
+    },
+    "tickets": [
+      "SV-011",
+      "SV-013",
+      "SV-025",
+      "SV-028",
+      "SV-040",
+      "SV-051",
+      "SV-057",
+      "SV-063",
+      "SV-070",
+      "SV-082",
+      "SV-087",
+      "SV-098"
+    ],
+    "paid": {
+      "job_id": "6b3913f796fdc27e8a688018",
+      "flavor": "l4x1",
+      "running_seconds": 414,
+      "billed_minutes": 7,
+      "usd_per_hour": 0.8,
+      "usd": 0.0933,
+      "usd_is": "computed from the list price, not an invoice"
+    },
+    "runs": [
+      "rules-plain",
+      "examples-plain",
+      "rules-json",
+      "examples-json"
+    ],
+    "writer_seconds": 30.0
+  },
+  "tickets": {
+    "ids": [
+      "SV-011",
+      "SV-013",
+      "SV-025",
+      "SV-028",
+      "SV-040",
+      "SV-051",
+      "SV-057",
+      "SV-063",
+      "SV-070",
+      "SV-082",
+      "SV-087",
+      "SV-098"
+    ],
+    "written_by": "a language model",
+    "unread_drafts": 12
+  },
+  "runs": {
+    "rules-plain": {
+      "drafts": {
+        "asked": 12,
+        "job_failed": 0,
+        "passed": 9,
+        "refused": 3,
+        "saw_danger": 0,
+        "cut_off": 0,
+        "valid_format": 10
+      },
+      "refused_by_reason": {
+        "format": 2,
+        "policy_not_for_every_item": 1
+      },
+      "errors": {},
+      "seconds": {
+        "median": 7.74,
+        "longest": 9.47,
+        "total": 92.1
+      },
+      "prompt_tokens": {
+        "median": 1371.0,
+        "longest": 1483,
+        "total": 15442
+      },
+      "new_tokens": {
+        "median": 156.5,
+        "longest": 189,
+        "total": 1864
+      },
+      "tokens_per_second": 20.2,
+      "longest_characters": {
+        "reply": 251,
+        "summary": 148
+      },
+      "slower_than_the_page_waits": 0
+    },
+    "examples-plain": {
+      "drafts": {
+        "asked": 12,
+        "job_failed": 0,
+        "passed": 8,
+        "refused": 4,
+        "saw_danger": 0,
+        "cut_off": 0,
+        "valid_format": 12
+      },
+      "refused_by_reason": {
+        "no_source in reply": 2,
+        "no_source in summary": 1,
+        "policy_not_for_every_item": 1,
+        "unknown_policy": 1
+      },
+      "errors": {},
+      "seconds": {
+        "median": 7.69,
+        "longest": 9.7,
+        "total": 89.5
+      },
+      "prompt_tokens": {
+        "median": 1804.0,
+        "longest": 1916,
+        "total": 20638
+      },
+      "new_tokens": {
+        "median": 154.0,
+        "longest": 195,
+        "total": 1773
+      },
+      "tokens_per_second": 19.8,
+      "longest_characters": {
+        "reply": 228,
+        "summary": 120
+      },
+      "slower_than_the_page_waits": 0
+    },
+    "rules-json": {
+      "drafts": {
+        "asked": 12,
+        "job_failed": 0,
+        "passed": 10,
+        "refused": 2,
+        "saw_danger": 0,
+        "cut_off": 0,
+        "valid_format": 12
+      },
+      "refused_by_reason": {
+        "no_source in reply": 1,
+        "policy_not_for_every_item": 1
+      },
+      "errors": {},
+      "seconds": {
+        "median": 6.86,
+        "longest": 11.11,
+        "total": 86.15
+      },
+      "prompt_tokens": {
+        "median": 1371.0,
+        "longest": 1483,
+        "total": 15442
+      },
+      "new_tokens": {
+        "median": 138.0,
+        "longest": 186,
+        "total": 1681
+      },
+      "tokens_per_second": 19.5,
+      "longest_characters": {
+        "reply": 242,
+        "summary": 164
+      },
+      "slower_than_the_page_waits": 0
+    },
+    "examples-json": {
+      "drafts": {
+        "asked": 12,
+        "job_failed": 0,
+        "passed": 9,
+        "refused": 3,
+        "saw_danger": 0,
+        "cut_off": 0,
+        "valid_format": 12
+      },
+      "refused_by_reason": {
+        "no_source in reply": 2,
+        "no_source in summary": 2
+      },
+      "errors": {},
+      "seconds": {
+        "median": 6.34,
+        "longest": 8.16,
+        "total": 75.63
+      },
+      "prompt_tokens": {
+        "median": 1804.0,
+        "longest": 1916,
+        "total": 20638
+      },
+      "new_tokens": {
+        "median": 124.0,
+        "longest": 160,
+        "total": 1455
+      },
+      "tokens_per_second": 19.2,
+      "longest_characters": {
+        "reply": 217,
+        "summary": 122
+      },
+      "slower_than_the_page_waits": 0
+    }
+  }
+}

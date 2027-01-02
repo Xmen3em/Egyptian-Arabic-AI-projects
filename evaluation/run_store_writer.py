@@ -181,7 +181,7 @@ def load_lines(path: Path) -> list[Line]:
     return [Line.model_validate_json(line) for line in path.read_text(encoding="utf-8").splitlines()]
 
 
-def _write_lines(rows: Iterable[str], path: Path) -> None:
+def write_lines(rows: Iterable[str], path: Path) -> None:
     with path.open("x", encoding="utf-8", newline="\n") as output:
         output.writelines(row + "\n" for row in rows)
 
@@ -216,7 +216,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         rows = [
             json.dumps({"ticket_id": ticket, "input_sha256": input_sha256(given), "input": given}, ensure_ascii=False)
             for ticket, given in inputs.items()]
-        _write_lines(rows, args.output)
+        write_lines(rows, args.output)
         sizes = sorted(map(len, rows))
         print(f"inputs={len(rows)} of {len(data.tickets)} tickets. characters: median={sizes[len(sizes) // 2]} longest={sizes[-1]}")
         return
@@ -225,7 +225,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     else:
         lines = replay(data, assistant, args.writer, read_raw_texts(args.raw, collect(data, assistant)))
     report = build_report(data, lines)
-    _write_lines((line.model_dump_json() for line in lines), args.output)
+    write_lines((line.model_dump_json() for line in lines), args.output)
     write_json(report, args.report)
     print(f"writer={report['writer']} tickets={len(lines)} shown={report['shown']} drafts={report['drafts']}")
     print(f"refused_by_reason={report['refused_by_reason']} unread_drafts={report['tickets']['unread_drafts']}")
